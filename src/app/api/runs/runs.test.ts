@@ -30,6 +30,7 @@ vi.mock("@/lib/server/credits/workspace-store", () => ({ getWorkspaceIdForUser: 
 vi.mock("@/lib/logger", () => ({ logger: { api: vi.fn(), apiError: vi.fn(), warn: vi.fn(), info: vi.fn(), error: vi.fn() } }));
 
 import { getDictionary } from "@/i18n/dictionaries";
+import { REFUNDS_PER_MONTH, refundMonthKey } from "@/lib/refund-affordance";
 import { POST as save } from "./save/route";
 import { POST as del } from "./delete/route";
 import { GET as list } from "./list/route";
@@ -325,5 +326,154 @@ describe("S1 Löschen löscht", () => {
     expect((await lesen()).status).toBe(404);
     expect((await listen()).json.runs).toEqual([]);
     expect(h.refund).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Owner-Entscheid 30.11.2026: „Analyse löschen und Credit zurück“ ging beliebig oft (analysieren, binnen 10 Minuten
+ * löschen, Credit zurück, wieder von vorn). Jetzt höchstens drei Rückgaben je Person und Kalendermonat. Löschen
+ * selbst geht immer.
+ */
+describe("Monatsgrenze der Rückgabe", () => {
+  const rid = (n: number) => `lauf-grenze-000${n}`;
+  const zaehlerId = (uid = h.uid, monat = refundMonthKey(Date.now())) => `${uid}_rueckgaben_${monat}`;
+  const zaehler = (uid = h.uid) => db.get<Record<string, any>>("usage", zaehlerId(uid), zaehlerId(uid));
+  const zaehlerSetzen = (anzahl: number, monat = refundMonthKey(Date.now())) =>
+    db.put("usage", { id: zaehlerId(h.uid, monat), uid: h.uid, docType: "rueckgabe-zaehler", monat, anzahl, updatedAt: vor(MIN) });
+  const frisch = (n: number, extra: Record<string, unknown> = {}) => analyse({ id: rid(n), centralSpendTxId: `tx-${n}`, ...extra });
+
+  it("Ablauf aus dem Befund: drei Rückgaben gehen, die vierte Löschung löscht ohne Rückgabe und sagt warum", async () => {
+    for (let n = 1; n <= REFUNDS_PER_MONTH; n++) {
+      frisch(n);
+      expect((await loeschen(SID, rid(n))).json).toMatchObject({ deleted: true, refunded: true });
+    }
+    expect(h.refund).toHaveBeenCalledTimes(3);
+
+    frisch(4);
+    const r = await loeschen(SID, rid(4));
+    expect(r).toMatchObject({ status: 200, json: { ok: true, deleted: true, refunded: false, refundLimitReached: true } });
+    // Löschen geht weiter: Das Dokument ist weg, nur der Credit bleibt verbraucht.
+    expect(db.get("runs", SID, rid(4))).toBeNull();
+    expect(h.refund).toHaveBeenCalledTimes(3);
+    expect(db.vermerke()).toEqual([]);
+    // Der Zähler trägt Person, Monat und Anzahl, keine Kennung einer Analyse.
+    expect(zaehler()).toMatchObject({ uid: h.uid, docType: "rueckgabe-zaehler", monat: refundMonthKey(Date.now()), anzahl: 3 });
+    expect(Object.keys(zaehler()!).sort()).toEqual(["anzahl", "docType", "id", "monat", "ttl", "uid", "updatedAt"]);
+    expect(JSON.stringify(zaehler())).not.toContain("lauf-");
+  });
+
+  it("vor der Grenze trägt die Antwort keinen Hinweis", async () => {
+    frisch(1);
+    const r = await loeschen(SID, rid(1));
+    expect(r.json).toMatchObject({ refunded: true });
+    expect(r.json).not.toHaveProperty("refundLimitReached");
+    expect(zaehler()).toMatchObject({ anzahl: 1 });
+  });
+
+  it("der Knopf erfährt die Grenze vom Server: /api/runs/get meldet sie, solange das Fenster offen ist", async () => {
+    frisch(1);
+    expect((await lesen(SID, rid(1))).json).toMatchObject({ refundOnDelete: true, refundLimitReached: false });
+    zaehlerSetzen(2);
+    expect((await lesen(SID, rid(1))).json).toMatchObject({ refundOnDelete: true, refundLimitReached: false });
+    zaehlerSetzen(3);
+    expect((await lesen(SID, rid(1))).json).toMatchObject({ refundOnDelete: true, refundLimitReached: true });
+    // Fenster abgelaufen: Es gibt nichts zu versprechen, also auch keinen Hinweis auf die Grenze.
+    frisch(2, { createdAt: vor(11 * MIN) });
+    expect((await lesen(SID, rid(2))).json).toMatchObject({ refundOnDelete: true, refundLimitReached: false });
+    // Lauf ohne Buchungsnummer: nie erstattbar.
+    frisch(3, { centralSpendTxId: null });
+    expect((await lesen(SID, rid(3))).json).toMatchObject({ refundOnDelete: false, refundLimitReached: false });
+  });
+
+  it("Löschen außerhalb des Fensters oder ohne Buchungsnummer verbraucht keinen Platz", async () => {
+    frisch(1, { createdAt: vor(11 * MIN) });
+    frisch(2, { centralSpendTxId: null });
+    for (const n of [1, 2]) {
+      const r = await loeschen(SID, rid(n));
+      expect(r.json).toMatchObject({ deleted: true, refunded: false });
+      expect(r.json).not.toHaveProperty("refundLimitReached");
+    }
+    expect(zaehler()).toBeNull();
+  });
+
+  it("gezählt wird erst die gelungene Rückgabe: Eine gescheiterte verbraucht keinen Platz", async () => {
+    h.refund.mockImplementationOnce(async () => ({ ok: false }));
+    frisch(1);
+    expect((await loeschen(SID, rid(1))).json).toMatchObject({ deleted: true, refunded: false });
+    expect(zaehler()).toMatchObject({ anzahl: 0 });
+    // Der Vermerk der gescheiterten Rückgabe bleibt wie bisher stehen.
+    expect(db.vermerke()).toHaveLength(1);
+    for (const n of [2, 3, 4]) {
+      frisch(n);
+      expect((await loeschen(SID, rid(n))).json).toMatchObject({ refunded: true });
+    }
+    expect(zaehler()).toMatchObject({ anzahl: 3 });
+  });
+
+  it("ein neuer Monat beginnt bei null", async () => {
+    zaehlerSetzen(3, "2026-10");
+    frisch(1);
+    expect((await loeschen(SID, rid(1))).json).toMatchObject({ refunded: true });
+    expect(zaehler()).toMatchObject({ anzahl: 1 });
+  });
+
+  it("jede Person hat ihre eigene Grenze", async () => {
+    zaehlerSetzen(3);
+    const erste = h.uid;
+    h.uid = `${erste}-kollegin`;
+    frisch(1);
+    expect((await loeschen(SID, rid(1))).json).toMatchObject({ refunded: true });
+    expect(zaehler(erste)).toMatchObject({ anzahl: 3 });
+    expect(zaehler()).toMatchObject({ anzahl: 1 });
+  });
+
+  it("fünf Löschungen zur selben Zeit, ein Platz frei: genau eine Rückgabe", async () => {
+    zaehlerSetzen(2);
+    for (let n = 1; n <= 5; n++) frisch(n);
+    const antworten = await Promise.all([1, 2, 3, 4, 5].map((n) => loeschen(SID, rid(n))));
+    expect(antworten.map((a) => a.status)).toEqual([200, 200, 200, 200, 200]);
+    expect(antworten.filter((a) => a.json.refunded === true)).toHaveLength(1);
+    expect(antworten.filter((a) => a.json.refundLimitReached === true)).toHaveLength(4);
+    expect(h.refund).toHaveBeenCalledTimes(1);
+    expect(zaehler()).toMatchObject({ anzahl: 3 });
+    // Alle fünf Analysen sind gelöscht; es bleibt kein Vermerk einer Rückgabe stehen, die nie fällig war.
+    expect(db.all("runs")).toEqual([]);
+  });
+
+  it("ist der Zähler nicht erreichbar, läuft die Rückgabe wie früher", async () => {
+    db.stoere((_vorgang, container) => {
+      if (container === "usage") throw new Error("Datenbank nicht erreichbar");
+    });
+    frisch(1);
+    expect((await lesen(SID, rid(1))).json).toMatchObject({ refundOnDelete: true, refundLimitReached: false });
+    const r = await loeschen(SID, rid(1));
+    expect(r.json).toMatchObject({ deleted: true, refunded: true });
+    expect(h.refund).toHaveBeenCalledTimes(1);
+  });
+
+  it("ohne Bezahlsystem gibt es weder Rückgabe noch Zähler", async () => {
+    h.central = false;
+    frisch(1);
+    const r = await loeschen(SID, rid(1));
+    expect(r.json).toMatchObject({ deleted: true, refunded: false });
+    expect(r.json).not.toHaveProperty("refundLimitReached");
+    expect(zaehler()).toBeNull();
+  });
+
+  it("die beiden neuen Sätze stehen in allen 22 Sprachen und nennen die Zahl über {max}", () => {
+    const sprachen = ["ca", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "ga", "hu", "it", "lv", "nb", "nl", "pl", "pt", "ro", "ru", "sv", "uk"] as const;
+    const en = getDictionary("en").report;
+    for (const s of sprachen) {
+      const r = getDictionary(s).report;
+      for (const satz of [r.refundLimitNote, r.deleteLimitReached]) expect(satz, s).toContain("{max}");
+      // Kein englischer Platzhalter in den anderen Sprachen.
+      if (s !== "en") {
+        expect(r.refundLimitNote, s).not.toBe(en.refundLimitNote);
+        expect(r.deleteLimitReached, s).not.toBe(en.deleteLimitReached);
+      }
+    }
+    expect(getDictionary("de").report.refundLimitNote).toBe(
+      "Diesen Monat hast Du schon {max} Analysen mit Credit-Rückgabe gelöscht. Löschen geht weiter, der Credit bleibt verbraucht."
+    );
   });
 });

@@ -571,6 +571,8 @@
     "refundClosed": "Tá an tréimhse aisíoca istigh — ní thugtar aon chreidmheas ar ais",
     "deleteAndRefund": "Scrios agus faigh an creidmheas ar ais",
     "refundUntil": "Aisíoc go dtí {time}",
+    "refundLimitNote": "An mhí seo, tá an teorainn scriosta le haisíoc creidmheasa bainte amach agat cheana ({max} sa mhí). Is féidir leat scriosadh fós, ach fanann an creidmheas caite.",
+    "deleteLimitReached": "Níor tugadh aon chreidmheas ar ais: tá an teorainn scriosta le haisíoc creidmheasa bainte amach an mhí seo ({max} sa mhí).",
     "studioNextStep": "An chéad chéim eile: oiliúint spriocdhírithe",
     "studioPotential": "An acmhainneacht is mó: {id} · {name}. Cruthaigh modúl foghlama faoi sa Learning Studio i gceann cúpla nóiméad.",
     "studioCta": "Cruthaigh modúl foghlama sa Studio",

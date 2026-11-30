@@ -6,7 +6,8 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { deleteRun, getOwnRun, sessionAccess } from "@/lib/server/runs-store";
 import { creditsCentralEnabled, centralRefund } from "@/lib/server/credits/credit-service";
 import { rueckbuchenMitVermerk, vermerkAnlegen, vermerkAustragen } from "@/lib/server/credits/buchungsvermerk";
-import { refundWindowFrom } from "@/lib/refund-affordance";
+import { rueckgabePlatzFreigeben, rueckgabePlatzNehmen, rueckgabenImMonat } from "@/lib/server/credits/rueckgabe-zaehler";
+import { refundDecision, refundEligibleOnDelete, refundLimitReached, refundWindowFrom } from "@/lib/refund-affordance";
 import { deleteCoachMeasurement } from "@/lib/server/radar-emit";
 import { getApiMessages } from "@/lib/server/get-request-locale";
 import { logger } from "@/lib/logger";
@@ -25,13 +26,18 @@ const bodySchema = z.object({
  *
  * Reihenfolge:
  *   1. Sitzung und Lauf gehören der Person (B3), sonst 403 oder 404.
- *   2. Ist eine Rückgabe fällig (Bezahlsystem an, Lauf jünger als 10 Minuten, Buchungsnummer am Lauf), steht VOR dem
- *      Löschen ein Vermerk ohne Inhalte (Lauf-Kennung, Buchungsnummer, Arbeitsbereich, Person, Zeit).
+ *   2. Ist eine Rückgabe fällig (Bezahlsystem an, Lauf jünger als 10 Minuten, Buchungsnummer am Lauf, Monatsgrenze
+ *      nicht erreicht), steht VOR dem Löschen ein Vermerk ohne Inhalte (Lauf-Kennung, Buchungsnummer, Arbeitsbereich,
+ *      Person, Zeit).
  *   3. Messpunkt und Dokument löschen. Nur der Aufruf, der das Dokument selbst entfernt hat, gibt den Credit zurück:
  *      Ein zweiter Klick findet nichts mehr und erstattet nicht noch einmal.
- *   4. Rückgabe gelungen: Vermerk weg. Gescheitert: Die Analyse bleibt gelöscht, der Vermerk bleibt stehen und
- *      `scripts/credits-abgleich.mts` listet ihn. Einen Nachlauf, der die Rückgabe von selbst nachholt, gibt es nicht.
- * Die Rückgabe selbst (Fenster, Betrag, Schlüssel `refund:<runId>`) ist unverändert.
+ *   4. Monatsgrenze (Owner-Entscheid 30.11.2026, höchstens REFUNDS_PER_MONTH Rückgaben je Person und Kalendermonat):
+ *      Der Aufruf nimmt einen Platz des Monats (eine Operation mit Bedingung, siehe rueckgabe-zaehler.ts). Ist keiner
+ *      mehr frei, bleibt die Analyse gelöscht und der Credit verbraucht; die Antwort trägt `refundLimitReached`.
+ *   5. Rückgabe gelungen: Vermerk weg. Gescheitert: Die Analyse bleibt gelöscht, der Vermerk bleibt stehen und
+ *      `scripts/credits-abgleich.mts` listet ihn; der Platz des Monats wird wieder frei. Einen Nachlauf, der die
+ *      Rückgabe von selbst nachholt, gibt es nicht.
+ * Die Rückgabe selbst (Fenster, Betrag, Schlüssel `refund:<runId>`) ist unverändert. Löschen geht immer.
  */
 export async function POST(req: NextRequest) {
   const apiMsg = getApiMessages(req);
@@ -64,11 +70,17 @@ export async function POST(req: NextRequest) {
     // Rückgabe-Fenster (10 Min) aus der geteilten SSOT refund-affordance — dieselbe Rechnung steuert die Anzeige am
     // Löschknopf. Zurückgegeben wird zentral MIT der gespeicherten Buchungsnummer (Pflicht); ohne sie keine Rückgabe.
     // KK-1: Bei CREDITS_CENTRAL=off ist Löschen neutral (keine Rückgabe).
-    const { withinWindow } = refundWindowFrom(run.createdAt, Date.now());
-    const spendTxId = creditsCentralEnabled() && withinWindow ? run.centralSpendTxId : null;
-    if (creditsCentralEnabled() && withinWindow && !spendTxId) {
+    // Monatsgrenze: Der Blick auf den Zähler hier ist die Vorprüfung (dieselbe Rechnung wie am Knopf, refundDecision).
+    // Verbindlich ist der Platz, den der Aufruf NACH dem Löschen nimmt.
+    const jetzt = Date.now();
+    const { withinWindow } = refundWindowFrom(run.createdAt, jetzt);
+    const eligible = refundEligibleOnDelete(creditsCentralEnabled(), run.centralSpendTxId);
+    if (creditsCentralEnabled() && withinWindow && !run.centralSpendTxId) {
       logger.api("/api/runs/delete", "central-refund-skipped-no-txid", { uid, sessionId, runId });
     }
+    let limitReached = eligible && withinWindow && refundLimitReached(await rueckgabenImMonat(uid, jetzt));
+    const entscheid = refundDecision({ eligible, createdAt: run.createdAt, nowMs: jetzt, limitReached });
+    const spendTxId = entscheid === "refund" ? (run.centralSpendTxId as string) : null;
 
     // Spur VOR dem Löschen: Endet der Prozess zwischen Löschen und Rückgabe, steht die fällige Rückgabe im Abgleich.
     const vermerk = spendTxId
@@ -97,18 +109,27 @@ export async function POST(req: NextRequest) {
 
     let refunded = false;
     if (spendTxId) {
-      refunded = await rueckbuchenMitVermerk({ art: "analyse-rueckgabe", kennung: runId, vermerk }, () =>
-        centralRefund({
-          amount: 1,
-          description: "coach:refund_user_delete",
-          spendTransactionId: spendTxId,
-          idempotencyKey: `refund:${runId}`,
-        })
-      );
+      const platz = await rueckgabePlatzNehmen(uid, jetzt);
+      if (platz.ergebnis === "voll") {
+        // Eine gleichzeitige Löschung hat den letzten Platz des Monats genommen: keine Rückgabe fällig, Vermerk weg.
+        limitReached = true;
+        await vermerkAustragen(vermerk);
+      } else {
+        refunded = await rueckbuchenMitVermerk({ art: "analyse-rueckgabe", kennung: runId, vermerk }, () =>
+          centralRefund({
+            amount: 1,
+            description: "coach:refund_user_delete",
+            spendTransactionId: spendTxId,
+            idempotencyKey: `refund:${runId}`,
+          })
+        );
+        // Gezählt bleibt nur, was wirklich zurückkam.
+        if (!refunded && platz.ergebnis === "genommen") await rueckgabePlatzFreigeben(uid, platz.monat);
+      }
     }
 
-    logger.api("/api/runs/delete", "deleted", { uid, sessionId, runId, refunded });
-    return NextResponse.json({ ok: true, deleted: true, refunded }, { status: 200 });
+    logger.api("/api/runs/delete", "deleted", { uid, sessionId, runId, refunded, ...(limitReached ? { refundLimitReached: true } : {}) });
+    return NextResponse.json({ ok: true, deleted: true, refunded, ...(limitReached ? { refundLimitReached: true } : {}) }, { status: 200 });
   } catch (err: any) {
     logger.apiError("/api/runs/delete", err);
     return NextResponse.json(

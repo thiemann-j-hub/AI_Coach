@@ -7,7 +7,7 @@ import { authFetch } from "@/lib/api-client";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/i18n/useTranslation";
 import { localeBcp47, type Locale } from "@/i18n/config";
-import { refundWindowFrom } from "@/lib/refund-affordance";
+import { REFUNDS_PER_MONTH, refundDecision, refundWindowFrom } from "@/lib/refund-affordance";
 
 /**
  * Löscht einen Run und macht das 10-Min-Erstattungsfenster im UI eindeutig
@@ -20,6 +20,7 @@ export function DeleteRunButton({
   runId,
   createdAt,
   refundOnDelete = false,
+  refundLimitReached = false,
 }: {
   sessionId: string;
   runId: string;
@@ -27,6 +28,8 @@ export function DeleteRunButton({
   /** Server-Wahrheit aus /api/runs/get: Run ist im zentralen Credit-Pfad
    *  grundsätzlich erstattbar (CREDITS_CENTRAL an + spend-Transaktion gespeichert). */
   refundOnDelete?: boolean;
+  /** Server-Wahrheit aus /api/runs/get: Die Rückgaben dieses Monats sind verbraucht (Monatsgrenze, 30.11.2026). */
+  refundLimitReached?: boolean;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -39,8 +42,13 @@ export function DeleteRunButton({
   // Refund-Affordanz NUR zeigen, wenn der Run zentral erstattbar ist UND im
   // 10-Min-Fenster liegt — sonst verspräche der Button eine Erstattung, die
   // der Server nie ausführt.
-  const { withinWindow, windowEndsAtMs } = refundWindowFrom(createdAt, Date.now());
-  const refundable = refundOnDelete && withinWindow;
+  // Monatsgrenze: Im Fenster, aber die Rückgaben des Monats sind verbraucht → kein Versprechen, dafür der Hinweis.
+  // Dieselbe Rechnung (refundDecision) entscheidet in /api/runs/delete.
+  const jetzt = Date.now();
+  const { windowEndsAtMs } = refundWindowFrom(createdAt, jetzt);
+  const entscheid = refundDecision({ eligible: refundOnDelete, createdAt, nowMs: jetzt, limitReached: refundLimitReached });
+  const refundable = entscheid === "refund";
+  const limitNote = entscheid === "limit" ? t.report.refundLimitNote.replace("{max}", String(REFUNDS_PER_MONTH)) : null;
   const refundUntil =
     refundable && windowEndsAtMs !== null
       ? new Date(windowEndsAtMs).toLocaleTimeString(bcp47, {
@@ -64,9 +72,11 @@ export function DeleteRunButton({
       // wenn der Run erstattbar war (sonst gab es nie eine Refund-Erwartung).
       const description = j?.refunded
         ? t.report.deleteRefunded
-        : refundOnDelete
-          ? t.report.deleteNotRefunded
-          : undefined;
+        : j?.refundLimitReached
+          ? t.report.deleteLimitReached.replace("{max}", String(REFUNDS_PER_MONTH))
+          : refundOnDelete
+            ? t.report.deleteNotRefunded
+            : undefined;
       toast({
         title: t.report.deleted,
         ...(description ? { description } : {}),
@@ -110,7 +120,7 @@ export function DeleteRunButton({
     <div className="flex flex-col items-end gap-0.5">
       <button
         onClick={() => setConfirming(true)}
-        title={refundable ? t.report.refundOpen : t.report.refundClosed}
+        title={refundable ? t.report.refundOpen : limitNote ?? t.report.refundClosed}
         className={
           refundable
             ? "pn-none inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/20"
@@ -124,6 +134,9 @@ export function DeleteRunButton({
         <span className="text-[11px] text-muted-foreground">
           {t.report.refundUntil.replace("{time}", refundUntil)}
         </span>
+      )}
+      {limitNote && (
+        <span className="max-w-xs text-right text-[11px] text-muted-foreground">{limitNote}</span>
       )}
     </div>
   );

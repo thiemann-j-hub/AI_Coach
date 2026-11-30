@@ -571,6 +571,8 @@
     "refundClosed": "Atmaksas termiņš beidzies — kredīts netiek atmaksāts",
     "deleteAndRefund": "Dzēst un atgūt kredītu",
     "refundUntil": "Atmaksa līdz {time}",
+    "refundLimitNote": "Šomēnes dzēšanas ar kredīta atmaksu limits jau ir izmantots ({max} mēnesī). Dzēst joprojām varat, taču kredīts paliek izlietots.",
+    "deleteLimitReached": "Kredīts netika atmaksāts: šomēnes dzēšanas ar kredīta atmaksu limits ir izmantots ({max} mēnesī).",
     "studioNextStep": "Nākamais solis: mērķtiecīgs treniņš",
     "studioPotential": "Lielākais potenciāls: {id} · {name}. Dažu minūšu laikā izveidojiet par to mācību moduli Learning Studio.",
     "studioCta": "Izveidot mācību moduli Studio",

@@ -571,6 +571,8 @@
     "refundClosed": "Délai de remboursement dépassé — aucun crédit restitué",
     "deleteAndRefund": "Supprimer et récupérer le crédit",
     "refundUntil": "Remboursement jusqu'à {time}",
+    "refundLimitNote": "Ce mois-ci, vous avez déjà supprimé {max} analyses avec remboursement du crédit. Vous pouvez toujours supprimer, mais le crédit reste utilisé.",
+    "deleteLimitReached": "Aucun crédit remboursé : ce mois-ci, vous avez déjà supprimé {max} analyses avec remboursement du crédit.",
     "studioNextStep": "Prochaine étape : un entraînement ciblé",
     "studioPotential": "Plus grand potentiel : {id} · {name}. Créez en quelques minutes un module d'apprentissage sur ce thème dans le Learning Studio.",
     "studioCta": "Créer un module dans le Studio",

@@ -571,6 +571,8 @@
     "refundClosed": "Återbetalningsfristen har gått ut — ingen kredit tillbaka",
     "deleteAndRefund": "Radera och få tillbaka krediten",
     "refundUntil": "Återbetalning till {time}",
+    "refundLimitNote": "Den här månaden har du redan raderat {max} analyser med återbetalning av krediten. Du kan fortfarande radera, men krediten förblir förbrukad.",
+    "deleteLimitReached": "Ingen kredit återbetalad: den här månaden har du redan raderat {max} analyser med återbetalning av krediten.",
     "studioNextStep": "Nästa steg: riktad träning",
     "studioPotential": "Störst potential: {id} · {name}. Skapa en lärmodul om det i Learning Studio på några minuter.",
     "studioCta": "Skapa lärmodul i Studio",

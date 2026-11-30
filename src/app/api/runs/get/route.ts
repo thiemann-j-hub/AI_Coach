@@ -5,7 +5,8 @@ import { requireAuth } from "@/lib/api-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { findPreviousMeasuredRun, getOwnRun, sessionAccess } from "@/lib/server/runs-store";
 import { creditsCentralEnabled } from "@/lib/server/credits/credit-service";
-import { refundEligibleOnDelete } from "@/lib/refund-affordance";
+import { refundEligibleOnDelete, refundLimitReached, refundWindowFrom } from "@/lib/refund-affordance";
+import { rueckgabenImMonat } from "@/lib/server/credits/rueckgabe-zaehler";
 import { computeMeasurementDelta } from "@/lib/measurement-delta";
 import { getApiMessages } from "@/lib/server/get-request-locale";
 import { logger } from "@/lib/logger";
@@ -103,6 +104,13 @@ export async function GET(req: NextRequest) {
       logger.apiError("/api/runs/get/delta", e, { runId });
     }
 
+    // Monatsgrenze der Rückgabe (Owner-Entscheid 30.11.2026): Der Zähler wird nur gelesen, wenn der Lauf sonst
+    // erstattbar wäre (Bezahlsystem an, Buchungsnummer, noch im Fenster) — dieselbe Rechnung wie in /api/runs/delete.
+    const jetzt = Date.now();
+    const eligible = refundEligibleOnDelete(creditsCentralEnabled(), data.centralSpendTxId);
+    const refundLimit =
+      eligible && refundWindowFrom(data.createdAt, jetzt).withinWindow && refundLimitReached(await rueckgabenImMonat(uid, jetzt));
+
     return NextResponse.json(
       {
         ok: true,
@@ -129,7 +137,10 @@ export async function GET(req: NextRequest) {
         // 10-Min-Fenster real erstattet. Das Fenster selbst rechnet der Client
         // live aus createdAt (geteilte SSOT refund-affordance); ein serverseitig
         // eingefrorenes Fenster-Flag wuerde zwischen Fetch und Klick veralten.
-        refundOnDelete: refundEligibleOnDelete(creditsCentralEnabled(), data.centralSpendTxId),
+        refundOnDelete: eligible,
+        // true: Die Person hat die Rückgaben dieses Monats schon verbraucht. Der Knopf verspricht dann keine
+        // Rückgabe und zeigt den Hinweis; /api/runs/delete löscht ohne Rückgabe.
+        refundLimitReached: refundLimit,
       },
       { status: 200 }
     );

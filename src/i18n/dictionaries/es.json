@@ -571,6 +571,8 @@
     "refundClosed": "Plazo de devolución vencido — no se devuelve ningún crédito",
     "deleteAndRefund": "Eliminar y recuperar el crédito",
     "refundUntil": "Devolución hasta: {time}",
+    "refundLimitNote": "Este mes ya ha eliminado {max} análisis con devolución del crédito. Puede seguir eliminando, pero el crédito queda gastado.",
+    "deleteLimitReached": "No se ha devuelto ningún crédito: este mes ya ha eliminado {max} análisis con devolución del crédito.",
     "studioNextStep": "Siguiente paso: entrenar de forma específica",
     "studioPotential": "Mayor potencial: {id} · {name}. Cree en pocos minutos un módulo de aprendizaje sobre ello en el Learning Studio.",
     "studioCta": "Crear módulo en el Studio",

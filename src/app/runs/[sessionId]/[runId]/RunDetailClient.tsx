@@ -108,6 +108,8 @@ export default function RunDetailClient({
   // Refund-Affordanz des Delete-Buttons (Server-Wahrheit aus /api/runs/get:
   // zentraler Credit-Pfad aktiv + spend-Transaktion am Run gespeichert).
   const [refundOnDelete, setRefundOnDelete] = useState(false);
+  // Monatsgrenze der Rückgabe erreicht (Server-Wahrheit aus /api/runs/get, 30.11.2026).
+  const [refundLimitReached, setRefundLimitReached] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,6 +133,7 @@ export default function RunDetailClient({
           setRun(j.run as RunData);
           setPreviousComparison(j.previousComparison ?? null);
           setRefundOnDelete(j.refundOnDelete === true);
+          setRefundLimitReached(j.refundLimitReached === true);
         }
       } catch (e: any) {
         if (!cancelled) setError(e?.message ?? "Unbekannter Fehler");
@@ -180,6 +183,7 @@ export default function RunDetailClient({
                   runId={runId}
                   createdAt={run.createdAt}
                   refundOnDelete={refundOnDelete}
+                  refundLimitReached={refundLimitReached}
                 />
               )}
             </div>

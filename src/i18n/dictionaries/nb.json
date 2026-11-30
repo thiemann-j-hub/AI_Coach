@@ -571,6 +571,8 @@
     "refundClosed": "Refusjonsfristen er utløpt — ingen kreditt tilbake",
     "deleteAndRefund": "Slett og få kreditten tilbake",
     "refundUntil": "Refusjon til {time}",
+    "refundLimitNote": "Denne måneden har du allerede slettet {max} analyser med refusjon av kreditten. Du kan fortsatt slette, men kreditten forblir brukt.",
+    "deleteLimitReached": "Ingen kreditt refundert: Denne måneden har du allerede slettet {max} analyser med refusjon av kreditten.",
     "studioNextStep": "Neste steg: målrettet trening",
     "studioPotential": "Størst potensial: {id} · {name}. Lag en læringsmodul om det i Learning Studio på få minutter.",
     "studioCta": "Lag læringsmodul i Studio",

@@ -571,6 +571,8 @@
     "refundClosed": "Terugboektermijn verstreken — geen credit terug",
     "deleteAndRefund": "Verwijderen en credit terug",
     "refundUntil": "Terugboeking tot {time}",
+    "refundLimitNote": "Deze maand heeft u al {max} analyses verwijderd met terugboeking van de credit. Verwijderen kan nog steeds, maar de credit blijft verbruikt.",
+    "deleteLimitReached": "Geen credit teruggeboekt: deze maand heeft u al {max} analyses verwijderd met terugboeking van de credit.",
     "studioNextStep": "Volgende stap: gericht trainen",
     "studioPotential": "Grootste potentieel: {id} · {name}. Maak hiervoor in enkele minuten een leermodule in de Learning Studio.",
     "studioCta": "Leermodule in Studio maken",

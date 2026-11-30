@@ -1,7 +1,8 @@
 /**
  * Go-Live-Prüfung 12.11.2026 (B1–B3, S1, S3): Speicher im Arbeitsspeicher für die Tests der Transkript-Analyse.
- * Er ersetzt `@/lib/cosmos` für die Container `sessions` (Partition = id) und `runs` (Partition = sessionId), damit
- * in den Tests der echte `runs-store` und der echte Buchungsvermerk laufen. Er versteht genau die Abfragen, die
+ * Er ersetzt `@/lib/cosmos` für die Container `sessions` (Partition = id), `runs` (Partition = sessionId) und
+ * `usage` (Partition = id, seit 30.11.2026 für den Zähler der Credit-Rückgaben), damit in den Tests der echte
+ * `runs-store`, der echte Buchungsvermerk und der echte Rückgabe-Zähler laufen. Er versteht genau die Abfragen, die
  * der Code heute stellt; eine unbekannte Bedingung lässt den Test scheitern, statt still ignoriert zu werden.
  * Wie Cosmos vergibt er je Schreibung eine neue Version (`_etag`, nur beim Lesen sichtbar); ein Ersetzen mit
  * veralteter Version scheitert mit 412, das Ersetzen eines fehlenden Dokuments mit 404.
@@ -11,8 +12,10 @@
  */
 type Doc = Record<string, unknown> & { id: string };
 type Params = Record<string, unknown>;
-type Vorgang = "read" | "upsert" | "delete" | "query";
-type ContainerName = "runs" | "sessions";
+type Vorgang = "read" | "upsert" | "delete" | "query" | "patch" | "create";
+type ContainerName = "runs" | "sessions" | "usage";
+type PatchOp = { op: string; path: string; value?: unknown };
+type PatchBody = PatchOp[] | { condition?: string; operations: PatchOp[] };
 
 const FILTER: Record<string, (d: Doc, p: Params) => boolean> = {
   "c.sessionId = @sid": (d, p) => d.sessionId === p["@sid"],
@@ -56,10 +59,47 @@ export function neuerAnalyseSpeicher() {
         if (!entferne(name, pk, id)) throw Object.assign(new Error("Entity with the specified id does not exist"), { code: 404 });
         return {};
       },
+      /**
+       * Teil-Änderung wie im SDK (`incr`, `set`), auf Wunsch mit Bedingung. Fehlt das Dokument: 404. Gilt die
+       * Bedingung nicht: 412. Prüfen und Schreiben geschehen ohne Unterbrechung, wie in der Datenbank.
+       */
+      patch: async (body: PatchBody) => {
+        pruefe("patch", name, { id, sessionId: pk });
+        const hit = of(name).get(key(pk, id));
+        if (!hit) throw Object.assign(new Error("Entity with the specified id does not exist"), { code: 404 });
+        const ops = Array.isArray(body) ? body : body.operations;
+        const bedingung = Array.isArray(body) ? undefined : body.condition;
+        if (bedingung) {
+          const m = /^from c where c\.(\w+) (<|>) (-?\d+)$/.exec(bedingung.trim());
+          if (!m) throw new Error(`Attrappe kennt die Bedingung nicht: ${bedingung}`);
+          const wert = Number(hit[m[1]]);
+          const gilt = m[2] === "<" ? wert < Number(m[3]) : wert > Number(m[3]);
+          if (!gilt) throw Object.assign(new Error("precondition failed"), { code: 412 });
+        }
+        const neu = structuredClone(hit) as Doc;
+        for (const o of ops) {
+          const feld = o.path.replace(/^\//, "");
+          if (o.op === "incr") neu[feld] = Number(neu[feld] ?? 0) + Number(o.value);
+          else if (o.op === "set") neu[feld] = o.value;
+          else throw new Error(`Attrappe kennt die Operation nicht: ${o.op}`);
+        }
+        lege(name, neu);
+        return { resource: structuredClone(neu) };
+      },
     }),
+    items: {
+      /** Anlegen wie im SDK: Gibt es das Dokument schon, 409. */
+      create: async (doc: Doc) => {
+        pruefe("create", name, doc);
+        if (of(name).has(key(pkOf(name, doc), doc.id))) throw Object.assign(new Error("Entity with the specified id already exists"), { code: 409 });
+        lege(name, doc);
+        return { resource: structuredClone(doc) };
+      },
+    },
   });
   const runs = container("runs");
   const sessions = container("sessions");
+  const usage = container("usage");
 
   const speicher = {
     /** Dokument ablegen, wie es in der Datenbank stünde. */
@@ -94,6 +134,7 @@ export function neuerAnalyseSpeicher() {
     cosmos: {
       runsContainer: () => runs,
       sessionsContainer: () => sessions,
+      usageContainer: () => usage,
       readItem: async (c: { name: ContainerName }, id: string, pk: string) => {
         pruefe("read", c.name, { id, sessionId: pk });
         const hit = of(c.name).get(key(pk, id));

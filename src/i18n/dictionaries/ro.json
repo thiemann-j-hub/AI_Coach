@@ -571,6 +571,8 @@
     "refundClosed": "Termenul de returnare a expirat — niciun credit returnat",
     "deleteAndRefund": "Ștergeți și recuperați creditul",
     "refundUntil": "Returnare până la {time}",
+    "refundLimitNote": "Luna aceasta ați șters deja {max} analize cu returnarea creditului. Puteți șterge în continuare, dar creditul rămâne consumat.",
+    "deleteLimitReached": "Niciun credit returnat: luna aceasta ați șters deja {max} analize cu returnarea creditului.",
     "studioNextStep": "Pasul următor: antrenament țintit",
     "studioPotential": "Cel mai mare potențial: {id} · {name}. Creați în câteva minute un modul de învățare pe această temă în Learning Studio.",
     "studioCta": "Creați modul în Studio",

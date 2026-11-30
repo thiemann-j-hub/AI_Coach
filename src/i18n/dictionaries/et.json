@@ -571,6 +571,8 @@
     "refundClosed": "Tagastusaeg on möödas — krediiti ei tagastata",
     "deleteAndRefund": "Kustuta ja saa krediit tagasi",
     "refundUntil": "Tagastus kuni {time}",
+    "refundLimitNote": "Sel kuul olete juba kustutanud {max} analüüsi koos krediidi tagastusega. Kustutada saate endiselt, kuid krediit jääb kasutatuks.",
+    "deleteLimitReached": "Krediiti ei tagastatud: sel kuul olete juba kustutanud {max} analüüsi koos krediidi tagastusega.",
     "studioNextStep": "Järgmine samm: sihipärane harjutamine",
     "studioPotential": "Suurim potentsiaal: {id} · {name}. Looge selle kohta mõne minutiga õppemoodul Learning Studios.",
     "studioCta": "Loo õppemoodul Studios",

@@ -13,6 +13,9 @@
  *   entscheidet in /api/runs/delete über den Refund und im Delete-Button
  *   über die Anzeige.
  *
+ * - Monatsgrenze (Owner-Entscheid 30.11.2026): höchstens REFUNDS_PER_MONTH Rückgaben je Person und Kalendermonat.
+ *   refundDecision bündelt alle drei Zutaten (erstattbar, im Fenster, Grenze) zu EINER Antwort für Server und Knopf.
+ *
  * Bewusst ohne Server-Imports (kein "server-only"), damit der Client-Button
  * dieselben Konstanten/Regeln nutzen kann.
  */
@@ -50,4 +53,44 @@ export function refundWindowFrom(
     withinWindow: Number.isFinite(ageMs) && ageMs <= REFUND_WINDOW_MS,
     windowEndsAtMs: Number.isFinite(createdMs) ? createdMs + REFUND_WINDOW_MS : null,
   };
+}
+
+/**
+ * Monatsgrenze (Owner-Entscheid 30.11.2026): höchstens so viele Credit-Rückgaben durch Löschen je Person und
+ * Kalendermonat. Vorher ging „analysieren, binnen 10 Minuten löschen, Credit zurück“ beliebig oft.
+ * Löschen selbst bleibt immer möglich; ist die Grenze erreicht, bleibt der Credit verbraucht.
+ */
+export const REFUNDS_PER_MONTH = 3;
+
+/** Kalendermonat in deutscher Ortszeit (Europe/Berlin), z. B. „2026-11“: Die Grenze beginnt am Monatsersten um 0 Uhr neu. */
+export function refundMonthKey(nowMs: number): string {
+  const teile = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit" }).formatToParts(
+    new Date(nowMs)
+  );
+  const teil = (typ: string) => teile.find((t) => t.type === typ)?.value ?? "";
+  return `${teil("year")}-${teil("month")}`;
+}
+
+/** Ist die Monatsgrenze erreicht? `usedThisMonth` = schon gezählte Rückgaben der Person im laufenden Monat. */
+export function refundLimitReached(usedThisMonth: number): boolean {
+  return Number.isFinite(usedThisMonth) && usedThisMonth >= REFUNDS_PER_MONTH;
+}
+
+/**
+ * Die EINE Antwort für Server und Knopf:
+ *  - "refund": erstattbar, im Fenster, Grenze nicht erreicht → Löschen gibt den Credit zurück.
+ *  - "limit":  erstattbar und im Fenster, aber die Monatsgrenze ist erreicht → Löschen ohne Rückgabe, mit Hinweis.
+ *  - "none":   nicht erstattbar oder Fenster abgelaufen → Löschen ohne Rückgabe.
+ */
+export type RefundDecision = "refund" | "limit" | "none";
+
+export function refundDecision(a: {
+  /** refundEligibleOnDelete: Bezahlsystem an und Buchungsnummer am Lauf. */
+  eligible: boolean;
+  createdAt: string | null | undefined;
+  nowMs: number;
+  limitReached: boolean;
+}): RefundDecision {
+  if (!a.eligible || !refundWindowFrom(a.createdAt, a.nowMs).withinWindow) return "none";
+  return a.limitReached ? "limit" : "refund";
 }

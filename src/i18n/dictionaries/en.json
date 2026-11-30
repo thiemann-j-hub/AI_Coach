@@ -571,6 +571,8 @@
     "refundClosed": "Refund window expired — no credit returned",
     "deleteAndRefund": "Delete & refund credit",
     "refundUntil": "Refund until {time}",
+    "refundLimitNote": "You have already deleted {max} analyses with a credit refund this month. You can still delete, but the credit stays used.",
+    "deleteLimitReached": "No credit refunded: you have already deleted {max} analyses with a credit refund this month.",
     "studioNextStep": "Next step: targeted training",
     "studioPotential": "Biggest potential: {id} · {name}. Create a matching learning module in minutes.",
     "studioCta": "Create module in Studio",

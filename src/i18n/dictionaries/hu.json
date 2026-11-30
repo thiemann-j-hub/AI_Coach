@@ -571,6 +571,8 @@
     "refundClosed": "A visszatérítési idő lejárt — a kredit nem jár vissza",
     "deleteAndRefund": "Törlés és kredit vissza",
     "refundUntil": "Visszatérítés eddig: {time}",
+    "refundLimitNote": "Ebben a hónapban már {max} elemzést törölt kredit-visszatérítéssel. Törölni továbbra is lehet, de a kredit felhasználva marad.",
+    "deleteLimitReached": "Nem történt kredit-visszatérítés: ebben a hónapban már {max} elemzést törölt kredit-visszatérítéssel.",
     "studioNextStep": "Következő lépés: célzott gyakorlás",
     "studioPotential": "Legnagyobb fejlődési lehetőség: {id} · {name}. Készítsen hozzá percek alatt tanulási modult a Learning Studióban.",
     "studioCta": "Tanulási modul létrehozása a Studióban",

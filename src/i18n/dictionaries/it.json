@@ -571,6 +571,8 @@
     "refundClosed": "Termine di rimborso scaduto — nessun credito restituito",
     "deleteAndRefund": "Elimina e recupera il credito",
     "refundUntil": "Rimborso fino a: {time}",
+    "refundLimitNote": "Questo mese ha già eliminato {max} analisi con restituzione del credito. Può continuare a eliminare, ma il credito resta consumato.",
+    "deleteLimitReached": "Nessun credito restituito: questo mese ha già eliminato {max} analisi con restituzione del credito.",
     "studioNextStep": "Prossimo passo: allenamento mirato",
     "studioPotential": "Maggior potenziale: {id} · {name}. Crei in pochi minuti un modulo formativo su questo tema nel Learning Studio.",
     "studioCta": "Crea modulo nello Studio",

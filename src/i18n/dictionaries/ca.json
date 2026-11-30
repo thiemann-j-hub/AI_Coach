@@ -571,6 +571,8 @@
     "refundClosed": "Termini de devolució vençut — no es retorna cap crèdit",
     "deleteAndRefund": "Elimina i recupera el crèdit",
     "refundUntil": "Devolució fins: {time}",
+    "refundLimitNote": "Aquest mes ja heu eliminat {max} anàlisis amb devolució del crèdit. Podeu continuar eliminant, però el crèdit queda gastat.",
+    "deleteLimitReached": "No s'ha retornat cap crèdit: aquest mes ja heu eliminat {max} anàlisis amb devolució del crèdit.",
     "studioNextStep": "Pas següent: entrenar de manera específica",
     "studioPotential": "Potencial més gran: {id} · {name}. Creeu-hi en pocs minuts un mòdul d'aprenentatge al Learning Studio.",
     "studioCta": "Crea un mòdul a l'Studio",

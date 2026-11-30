@@ -571,6 +571,8 @@
     "refundClosed": "Lhůta pro vrácení vypršela — kredit se nevrátí",
     "deleteAndRefund": "Smazat a vrátit kredit",
     "refundUntil": "Vrácení do {time}",
+    "refundLimitNote": "Tento měsíc je limit smazání s vrácením kreditu už vyčerpán ({max} za měsíc). Mazat můžete dál, kredit ale zůstane spotřebovaný.",
+    "deleteLimitReached": "Žádný kredit nebyl vrácen: limit smazání s vrácením kreditu je tento měsíc vyčerpán ({max} za měsíc).",
     "studioNextStep": "Další krok: cílený trénink",
     "studioPotential": "Největší potenciál: {id} · {name}. Vytvořte k tomu během několika minut výukový modul v Learning Studiu.",
     "studioCta": "Vytvořit výukový modul ve Studiu",

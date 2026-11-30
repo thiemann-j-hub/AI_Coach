@@ -571,6 +571,8 @@
     "refundClosed": "Okres zwrotu minął — kredyt nie wróci",
     "deleteAndRefund": "Usuń i odzyskaj kredyt",
     "refundUntil": "Zwrot do {time}",
+    "refundLimitNote": "W tym miesiącu limit usunięć ze zwrotem kredytu jest już wykorzystany ({max} na miesiąc). Nadal możesz usuwać, ale kredyt pozostaje zużyty.",
+    "deleteLimitReached": "Nie zwrócono kredytu: limit usunięć ze zwrotem kredytu w tym miesiącu jest wykorzystany ({max} na miesiąc).",
     "studioNextStep": "Następny krok: ukierunkowany trening",
     "studioPotential": "Największy potencjał: {id} · {name}. Stwórz do tego w kilka minut moduł szkoleniowy w Learning Studio.",
     "studioCta": "Stwórz moduł w Studio",

@@ -571,6 +571,8 @@
     "refundClosed": "Erstattungsfenster abgelaufen — kein Credit zurück",
     "deleteAndRefund": "Löschen & Credit zurück",
     "refundUntil": "Erstattung bis {time}",
+    "refundLimitNote": "Diesen Monat hast Du schon {max} Analysen mit Credit-Rückgabe gelöscht. Löschen geht weiter, der Credit bleibt verbraucht.",
+    "deleteLimitReached": "Kein Credit erstattet: Diesen Monat hast Du schon {max} Analysen mit Credit-Rückgabe gelöscht.",
     "studioNextStep": "Nächster Schritt: gezielt trainieren",
     "studioPotential": "Größtes Potenzial: {id} · {name}. Erstelle dazu in Minuten ein Lernmodul im Learning Studio.",
     "studioCta": "Lernmodul im Studio erstellen",

@@ -571,6 +571,8 @@
     "refundClosed": "Palautusaika on umpeutunut — krediittiä ei palauteta",
     "deleteAndRefund": "Poista ja saa krediitti takaisin",
     "refundUntil": "Palautus {time} asti",
+    "refundLimitNote": "Olet tässä kuussa jo poistanut {max} analyysia niin, että krediitti palautettiin. Voit edelleen poistaa analyyseja, mutta krediitti pysyy käytettynä.",
+    "deleteLimitReached": "Krediittiä ei palautettu: olet tässä kuussa jo poistanut {max} analyysia niin, että krediitti palautettiin.",
     "studioNextStep": "Seuraava askel: kohdennettu harjoittelu",
     "studioPotential": "Suurin potentiaali: {id} · {name}. Luo aiheesta oppimismoduuli Learning Studiossa muutamassa minuutissa.",
     "studioCta": "Luo oppimismoduuli Studiossa",
