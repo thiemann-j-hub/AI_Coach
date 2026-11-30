@@ -72,7 +72,7 @@ const STRINGS = {
     fbCatFeature: "Neue Funktion",
     fbCatUsability: "Bedienung",
     fbTitleField: "Kurz: worum geht's?",
-    fbProblem: "Was ist das Problem oder dein Vorschlag?",
+    fbProblem: "Was ist das Problem oder Dein Vorschlag?",
     fbDesired: "Wie sollte es idealerweise sein?",
     fbRepro: "Schritte zum Nachstellen (optional)",
     fbScreenshot: "Screenshot anhängen (optional)",
@@ -85,7 +85,7 @@ const STRINGS = {
     fbChipIntro: "💡 Problem oder Idee melden",
     fbOffer: "→ Als Hinweis an die Entwicklung senden",
     fbDoneMsg: "✅ Danke! Dein Hinweis ist angekommen (Referenz {ref}). Wir schauen ihn uns an — bei Rückfragen melden wir uns.",
-    fbDoneNoShot: "Hinweis: Der Screenshot konnte nicht übertragen werden — dein Hinweis selbst ist angekommen.",
+    fbDoneNoShot: "Hinweis: Der Screenshot konnte nicht übertragen werden — Dein Hinweis selbst ist angekommen.",
     // W1-13 (14.10.2026): Ich-Form beim Warten (LXT Anhang F §4.4) + KI-Grenze in einem Satz.
     thinking1: "Ich suche in den PulseNorth-Inhalten …",
     thinking2: "Ich lese die passenden Stellen …",
