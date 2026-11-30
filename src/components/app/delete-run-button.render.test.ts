@@ -35,7 +35,9 @@ describe("Löschknopf und Monatsgrenze der Rückgabe", () => {
     expect(html).not.toContain("Löschen &amp; Credit zurück");
     expect(html).not.toContain("Credit kommt zurück");
     expect(html).not.toContain("Erstattung bis");
-    expect(html).toContain(SATZ);
+    // Der Satz steht genau einmal da (sichtbar unter dem Knopf, nicht noch einmal als Tooltip).
+    expect(html.split(SATZ).length - 1).toBe(1);
+    expect(html).not.toContain("title=");
     expect(html).not.toContain("{max}");
     // Löschen bleibt möglich.
     expect(html).toContain(">Löschen</button>");

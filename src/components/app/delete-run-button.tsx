@@ -120,7 +120,8 @@ export function DeleteRunButton({
     <div className="flex flex-col items-end gap-0.5">
       <button
         onClick={() => setConfirming(true)}
-        title={refundable ? t.report.refundOpen : limitNote ?? t.report.refundClosed}
+        // An der Monatsgrenze steht der Satz sichtbar unter dem Knopf: kein zweites Mal als Tooltip.
+        title={refundable ? t.report.refundOpen : limitNote ? undefined : t.report.refundClosed}
         className={
           refundable
             ? "pn-none inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/20"
