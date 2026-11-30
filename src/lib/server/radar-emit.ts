@@ -118,12 +118,16 @@ export async function emitCoachMeasurement(args: {
  * das Doc kann aus der Emit- ODER der Backfill-Phase existieren — ein 404 ist
  * der Normalfall und ok. Mehrere Kandidaten-Partitionen, weil Emit-Pfad
  * (grant.workspaceId) und Backfill (Owner-oid) unterschiedliche pk-Werte
- * geschrieben haben koennen. Fail-soft: wirft NIE.
+ * geschrieben haben koennen. Wirft NIE.
+ *
+ * 30.11.2026: Ein echter Fehler (nicht 404) wird nicht mehr nur geschluckt. Je Partition gibt es einen zweiten
+ * Versuch; scheitert auch der, zaehlt `failed`. Die Aufrufer loeschen den Lauf dann NICHT (messpunkt-luecke.ts),
+ * sonst bliebe der Messpunkt mit den Belegzitaten ohne den Lauf liegen, der auf ihn zeigt.
  */
 export async function deleteCoachMeasurement(
   runId: string,
   workspaceIdCandidates: Array<string | null | undefined>
-): Promise<{ deleted: number }> {
+): Promise<{ deleted: number; failed: number }> {
   const candidates = [
     ...new Set(
       workspaceIdCandidates.filter(
@@ -132,15 +136,21 @@ export async function deleteCoachMeasurement(
     ),
   ];
   let deleted = 0;
+  let failed = 0;
   for (const workspaceId of candidates) {
-    try {
-      await io.container().item(coachMeasurementDocId(runId), workspaceId).delete();
-      deleted++;
-      logger.api("radar/delete", "measurement-deleted", { runId, workspaceId });
-    } catch (e) {
-      if ((e as { code?: number })?.code === 404) continue; // kein Messpunkt hier — ok
-      logger.apiError("radar/delete", e, { runId, workspaceId });
+    for (let versuch = 1; versuch <= 2; versuch++) {
+      try {
+        await io.container().item(coachMeasurementDocId(runId), workspaceId).delete();
+        deleted++;
+        logger.api("radar/delete", "measurement-deleted", { runId, workspaceId });
+        break;
+      } catch (e) {
+        if ((e as { code?: number })?.code === 404) break; // kein Messpunkt hier — ok
+        if (versuch < 2) continue;
+        failed++;
+        logger.apiError("radar/delete", e, { runId, workspaceId });
+      }
     }
   }
-  return { deleted };
+  return { deleted, failed };
 }

@@ -616,7 +616,8 @@ export default function AnalyzeClient() {
               <h4 className="text-sm font-bold text-foreground mb-4">{t.analyze.privacy}</h4>
 
               {/* CP-3.3 (M17, EU-KI-VO Art. 50): dauerhafter KI-Hinweis. */}
-              <p className="mb-4 text-xs text-muted-foreground">{t.analyze.aiNotice}</p>
+              {/* 30.11.2026: dazu der Satz, keine Angaben zu Gesundheit oder ähnlich Persönlichem einzugeben. */}
+              <p className="mb-4 text-xs text-muted-foreground" data-testid="analyze-ai-notice">{t.analyze.aiNotice} {t.common.sensitiveHint}</p>
 
               <label className="flex items-start gap-3 cursor-pointer select-none mb-4">
                 <input

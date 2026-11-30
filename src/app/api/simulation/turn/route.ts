@@ -180,7 +180,9 @@ export async function POST(req: NextRequest) {
         } catch (e) {
           logger.apiError("/api/simulation/turn/wdh", e, { simId: d.simId });
         }
-        logger.api("/api/simulation/turn", "ende-abgelehnt", { uid: auth.uid, simId: d.simId, fehlt: pruefung.fehlt.slice(0, 120) });
+        // 30.11.2026: Der KI-Satz „was noch fehlt“ ist ein Urteil über das Gespräch und steht nicht mehr im Protokoll
+        // (Vertrag: technische Protokolle ohne Ergebnisse und Bewertungen). Es bleibt, DASS abgelehnt wurde, und die Länge.
+        logger.api("/api/simulation/turn", "ende-abgelehnt", { uid: auth.uid, simId: d.simId, fehltZeichen: pruefung.fehlt.length });
       }
     }
 
@@ -229,13 +231,16 @@ export async function POST(req: NextRequest) {
 
     // Paket 1, C2 (12.11.2026): Antwort und Protokoll nennen das GEPRÜFTE Ende. Bis heute stand hier das ungeprüfte
     // Ende der Rolle (Fehler vom 01.11.2026): Ein vom Torwächter abgelehntes Ende erschien im Browser als beendet.
+    // 30.11.2026: ohne Ergebnis des Gesprächs („Ziel erreicht“ …) und ohne Öffnungsstufe der Rolle. Beides sagt etwas
+    // darüber, wie gut das Gespräch lief, und steht neben der Benutzerkennung nicht im Protokoll. Es bleibt, DASS das
+    // Gespräch endete und DASS die Regie eine Stufe gesetzt hat; die Werte selbst stehen am Lauf der Person.
     logger.api("/api/simulation/turn", "ok", {
       uid: auth.uid,
       simId: d.simId,
       turns: saved.turns.length,
       ...(timeSignal ? { timeSignal } : {}),
-      ...(geprueftesEnde ? { ende: geprueftesEnde.ergebnis } : {}),
-      ...(regie ? { regieStufe: regie.stufe } : {}),
+      ...(geprueftesEnde ? { beendet: true } : {}),
+      ...(regie ? { regie: true } : {}),
     });
     return NextResponse.json({
       ok: true,

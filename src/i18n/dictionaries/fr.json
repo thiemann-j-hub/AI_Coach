@@ -28,7 +28,8 @@
     "sessionExpired": "Session expirée — veuillez vous reconnecter",
     "reLogin": "Se reconnecter",
     "languageLoadFailed": "La langue n'a pas pu être chargée. Veuillez réessayer.",
-    "deleteFailed": "Échec de la suppression"
+    "deleteFailed": "Échec de la suppression",
+    "sensitiveHint": "N'indiquez aucune information sur la santé ou d'autres sujets aussi personnels, y compris concernant d'autres personnes."
   },
   "nav": {
     "analyze": "Analyse de transcription",
@@ -471,7 +472,7 @@
     "statusSaving": "Enregistrement du run…",
     "statusOpening": "Ouverture du rapport…",
     "saveTranscript": "Enregistrer la transcription",
-    "saveTranscriptHint": "Le texte analysé (anonymisé) est enregistré pour que vous puissiez le consulter plus tard dans le rapport.",
+    "saveTranscriptHint": "Le texte est enregistré tel qu'il est transmis à l'IA, pour que vous puissiez le consulter plus tard dans le rapport. Sans anonymisation, il contient les vrais noms.",
     "retrySave": "Réessayer l'enregistrement",
     "saveFailed": "Analyse réussie, mais l'enregistrement a échoué. Votre résultat est conservé — réessayez l'enregistrement.",
     "anonymizeOffWarning": "Sans anonymisation, les noms réels de la transcription sont transmis au modèle d'IA.",
@@ -585,7 +586,8 @@
     "notFound": "Introuvable",
     "internalError": "Erreur interne du serveur",
     "rateLimited": "Trop de requêtes. Veuillez réessayer plus tard.",
-    "sessionExpired": "Session expirée — veuillez vous reconnecter"
+    "sessionExpired": "Session expirée — veuillez vous reconnecter",
+    "deleteIncomplete": "La suppression n'a pas abouti complètement. Veuillez réessayer dans un instant."
   },
   "entry": {
     "title": "S'entraîner",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "{runs} analyses et {points} points de mesure du radar ont été supprimés.",
     "deleting": "Suppression…",
     "tryAgainLater": "Veuillez réessayer plus tard.",
-    "accountDeleteTitle": "Supprimer le compte et toutes les données",
-    "accountDeleteBody": "Supprime définitivement vos données personnelles : historique d'apprentissage, sessions, profil et jetons d'accès enregistrés. Pour des raisons légales, les factures sont conservées pendant la durée légale de conservation (§ 147 AO, code fiscal allemand). Votre session sera ensuite fermée.",
-    "accountDelete": "Supprimer le compte",
-    "accountConfirmTitle": "Supprimer définitivement le compte ?",
-    "accountConfirmBody": "Cette action est irréversible. L'historique d'apprentissage, les sessions, le profil et les jetons d'accès enregistrés seront supprimés.",
-    "accountDeleted": "Compte supprimé",
-    "accountDeletedBody": "Vos données ont été supprimées. Votre session va maintenant être fermée."
+    "accountDeleteTitle": "Supprimer toutes les données dans Coach",
+    "accountDeleteBody": "Supprime définitivement vos données dans Coach : historique d'apprentissage, sessions, profil Coach et jetons d'accès enregistrés. Votre compte PulseNorth est conservé. Pour faire supprimer l'ensemble de votre compte, rendez-vous dans le Hub sous « Profil › Mes données ». Pour des raisons légales, les factures sont conservées pendant la durée légale de conservation (§ 147 AO, code fiscal allemand). Votre session sera ensuite fermée.",
+    "accountDelete": "Supprimer les données Coach",
+    "accountConfirmTitle": "Supprimer définitivement toutes les données dans Coach ?",
+    "accountConfirmBody": "Cette action est irréversible. L'historique d'apprentissage, les sessions, le profil Coach et les jetons d'accès enregistrés seront supprimés. Votre compte PulseNorth est conservé.",
+    "accountDeleted": "Données Coach supprimées",
+    "accountDeletedBody": "Vos données dans Coach ont été supprimées. Votre session va maintenant être fermée."
   },
   "noAccess": {
     "title": "Aucun accès à Coach de conversation IA",

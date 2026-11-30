@@ -28,7 +28,8 @@
     "sessionExpired": "Seisiún imithe in éag – logáil isteach arís, le do thoil",
     "reLogin": "Logáil isteach arís",
     "languageLoadFailed": "Níorbh fhéidir an teanga a lódáil. Bain triail eile as.",
-    "deleteFailed": "Theip ar an scriosadh"
+    "deleteFailed": "Theip ar an scriosadh",
+    "sensitiveHint": "Ná cuir isteach eolas faoi shláinte ná sonraí eile atá chomh pearsanta céanna, fiú faoi dhaoine eile."
   },
   "nav": {
     "analyze": "Anailís tras-scríbhinne",
@@ -471,7 +472,7 @@
     "statusSaving": "An toradh á shábháil…",
     "statusOpening": "An tuairisc á hoscailt…",
     "saveTranscript": "Sábháil an tras-scríbhinn in éineacht leis an toradh",
-    "saveTranscriptHint": "Sábhálann sé an téacs a ndearnadh anailís air (anaithnidithe), ionas gur féidir leat é a athbhreithniú sa tuairisc níos déanaí.",
+    "saveTranscriptHint": "Sábhálann sé an téacs díreach mar a sheoltar chuig an IS é, ionas gur féidir leat é a athbhreithniú sa tuairisc níos déanaí. Gan anaithnidiú, bíonn na fíor-ainmneacha ann.",
     "retrySave": "Bain triail eile as an sábháil",
     "saveFailed": "D'éirigh leis an anailís, ach theip ar an sábháil. Coinnítear do thoradh — bain triail eile as an sábháil.",
     "anonymizeOffWarning": "Gan anaithnidiú, seoltar fíorainmneacha ón tras-scríbhinn chuig an tsamhail IS.",
@@ -585,7 +586,8 @@
     "notFound": "Níor aimsíodh é",
     "internalError": "Earráid inmheánach freastalaí",
     "rateLimited": "An iomarca iarratas. Bain triail eile as ar ball, le do thoil.",
-    "sessionExpired": "Seisiún imithe in éag – logáil isteach arís, le do thoil"
+    "sessionExpired": "Seisiún imithe in éag – logáil isteach arís, le do thoil",
+    "deleteIncomplete": "Níor críochnaíodh an scriosadh go hiomlán. Bain triail eile as i gceann nóiméid, le do thoil."
   },
   "entry": {
     "title": "Cleachtadh",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "Baineadh: anailísí {runs}, pointí tomhais radair {points}.",
     "deleting": "Á scriosadh…",
     "tryAgainLater": "Bain triail eile as ar ball, le do thoil.",
-    "accountDeleteTitle": "Scrios an cuntas agus na sonraí go léir",
-    "accountDeleteBody": "Baintear do shonraí pearsanta go buan: stair foghlama, seisiúin, próifíl agus comharthaí rochtana sábháilte. Ar chúiseanna dlí, coinnítear sonraisc ar feadh na tréimhse coinneála reachtúla (§ 147 AO, cód cánach na Gearmáine). Logálfar amach thú ina dhiaidh sin.",
-    "accountDelete": "Scrios an cuntas",
-    "accountConfirmTitle": "Scrios an cuntas go buan?",
-    "accountConfirmBody": "Ní féidir an gníomh seo a aisiompú. Bainfear an stair foghlama, na seisiúin, an phróifíl agus na comharthaí rochtana sábháilte.",
-    "accountDeleted": "Scriosadh an cuntas",
-    "accountDeletedBody": "Baineadh do shonraí. Logálfar amach anois thú."
+    "accountDeleteTitle": "Scrios na sonraí go léir in Coach",
+    "accountDeleteBody": "Baintear do shonraí in Coach go buan: stair foghlama, seisiúin, próifíl Coach agus comharthaí rochtana sábháilte. Fanann do chuntas PulseNorth. Is féidir leat scriosadh an chuntais iomláin a iarraidh sa Hub faoi “Próifíl › Mo chuid sonraí”. Ar chúiseanna dlí, coinnítear sonraisc ar feadh na tréimhse coinneála reachtúla (§ 147 AO, cód cánach na Gearmáine). Logálfar amach thú ina dhiaidh sin.",
+    "accountDelete": "Scrios sonraí Coach",
+    "accountConfirmTitle": "Scrios na sonraí go léir in Coach go buan?",
+    "accountConfirmBody": "Ní féidir an gníomh seo a aisiompú. Bainfear an stair foghlama, na seisiúin, próifíl Coach agus na comharthaí rochtana sábháilte. Fanann do chuntas PulseNorth.",
+    "accountDeleted": "Scriosadh sonraí Coach",
+    "accountDeletedBody": "Baineadh do shonraí in Coach. Logálfar amach anois thú."
   },
   "noAccess": {
     "title": "Gan rochtain ar Cóitseálaí comhrá IS",

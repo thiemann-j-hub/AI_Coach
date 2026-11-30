@@ -82,7 +82,10 @@ describe("Gesprächszug: Ende der Rolle und Torwächter (C2)", () => {
 
     expect(lauf().closedByPersona).toMatchObject(ENDE);
     expect(lauf().turns.map((t) => t.role)).toEqual(["persona", "user", "persona"]);
-    expect(logZeile("ok")?.ende).toBe("ziel");
+    // 30.11.2026: Das Protokoll sagt, DASS das Gespräch endete, nicht mit welchem Ergebnis.
+    expect(logZeile("ok")).toMatchObject({ beendet: true });
+    expect(logZeile("ok")).not.toHaveProperty("ende");
+    expect(JSON.stringify(logZeile("ok"))).not.toContain("ziel");
 
     const danach = await zug("Noch etwas?");
     expect(danach.status).toBe(409);
@@ -116,7 +119,11 @@ describe("Gesprächszug: Ende der Rolle und Torwächter (C2)", () => {
 
     // Protokoll: kein Ende im „ok“, dafür die Ablehnung.
     expect(logZeile("ok")).not.toHaveProperty("ende");
+    expect(logZeile("ok")).not.toHaveProperty("beendet");
     expect(logZeile("ende-abgelehnt")).toBeTruthy();
+    // 30.11.2026: Der KI-Satz „was noch fehlt“ steht nicht im Protokoll, nur seine Länge.
+    expect(logZeile("ende-abgelehnt")).not.toHaveProperty("fehlt");
+    expect(typeof logZeile("ende-abgelehnt")?.fehltZeichen).toBe("number");
 
     // Das Gespräch ist offen: der nächste Zug läuft.
     h.runPersonaTurn.mockResolvedValue({ reply: "Gut, Freitag passt.", ende: null });

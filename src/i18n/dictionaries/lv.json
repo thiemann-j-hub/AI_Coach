@@ -28,7 +28,8 @@
     "sessionExpired": "Sesija beigusies — lūdzu, pierakstieties vēlreiz",
     "reLogin": "Pierakstīties vēlreiz",
     "languageLoadFailed": "Valodu neizdevās ielādēt. Mēģiniet vēlreiz.",
-    "deleteFailed": "Dzēšana neizdevās"
+    "deleteFailed": "Dzēšana neizdevās",
+    "sensitiveHint": "Neievadiet ziņas par veselību vai citu tikpat personisku informāciju, arī par citiem cilvēkiem ne."
   },
   "nav": {
     "analyze": "Transkripta analīze",
@@ -471,7 +472,7 @@
     "statusSaving": "Notiek analīzes saglabāšana…",
     "statusOpening": "Notiek pārskata atvēršana…",
     "saveTranscript": "Saglabāt transkriptu kopā ar analīzi",
-    "saveTranscriptHint": "Saglabā analizēto (anonimizēto) tekstu, lai vēlāk to varētu apskatīt pārskatā.",
+    "saveTranscriptHint": "Saglabā tekstu tādu, kāds tas tiek nosūtīts MI, lai vēlāk to varētu apskatīt pārskatā. Bez anonimizēšanas tajā ir īstie vārdi.",
     "retrySave": "Mēģināt saglabāt vēlreiz",
     "saveFailed": "Analīze izdevās, bet saglabāšana neizdevās. Jūsu rezultāts netiek zaudēts — mēģiniet saglabāt vēlreiz.",
     "anonymizeOffWarning": "Bez anonimizācijas īstie vārdi no transkripcijas tiek nosūtīti MI modelim.",
@@ -585,7 +586,8 @@
     "notFound": "Nav atrasts",
     "internalError": "Iekšēja servera kļūda",
     "rateLimited": "Pārāk daudz pieprasījumu. Lūdzu, mēģiniet vēlāk.",
-    "sessionExpired": "Sesija beigusies — lūdzu, pierakstieties vēlreiz"
+    "sessionExpired": "Sesija beigusies — lūdzu, pierakstieties vēlreiz",
+    "deleteIncomplete": "Dzēšana netika pabeigta pilnībā. Lūdzu, pēc brīža mēģiniet vēlreiz."
   },
   "entry": {
     "title": "Trenējieties",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "Noņemts: analīzes {runs}, radara mērījumu punkti {points}.",
     "deleting": "Notiek dzēšana…",
     "tryAgainLater": "Lūdzu, mēģiniet vēlreiz vēlāk.",
-    "accountDeleteTitle": "Dzēst kontu un visus datus",
-    "accountDeleteBody": "Neatgriezeniski noņem jūsu personas datus: mācību vēsturi, sesijas, profilu un saglabātos piekļuves marķierus. Juridisku iemeslu dēļ rēķini tiek glabāti likumā noteikto glabāšanas termiņu (§ 147 AO, Vācijas nodokļu kodekss). Pēc tam notiks izrakstīšanās.",
-    "accountDelete": "Dzēst kontu",
-    "accountConfirmTitle": "Vai neatgriezeniski dzēst kontu?",
-    "accountConfirmBody": "Šī darbība ir neatgriezeniska. Mācību vēsture, sesijas, profils un saglabātie piekļuves marķieri tiks noņemti.",
-    "accountDeleted": "Konts dzēsts",
-    "accountDeletedBody": "Jūsu dati ir noņemti. Tagad notiks izrakstīšanās."
+    "accountDeleteTitle": "Dzēst visus datus rīkā Coach",
+    "accountDeleteBody": "Neatgriezeniski noņem jūsu datus rīkā Coach: mācību vēsturi, sesijas, Coach profilu un saglabātos piekļuves marķierus. Jūsu PulseNorth konts saglabājas. Visa konta dzēšanu varat pieprasīt Hub sadaļā „Profils › Mani dati”. Juridisku iemeslu dēļ rēķini tiek glabāti likumā noteikto glabāšanas termiņu (§ 147 AO, Vācijas nodokļu kodekss). Pēc tam notiks izrakstīšanās.",
+    "accountDelete": "Dzēst Coach datus",
+    "accountConfirmTitle": "Vai neatgriezeniski dzēst visus datus rīkā Coach?",
+    "accountConfirmBody": "Šī darbība ir neatgriezeniska. Mācību vēsture, sesijas, Coach profils un saglabātie piekļuves marķieri tiks noņemti. Jūsu PulseNorth konts saglabājas.",
+    "accountDeleted": "Coach dati dzēsti",
+    "accountDeletedBody": "Jūsu dati rīkā Coach ir noņemti. Tagad notiks izrakstīšanās."
   },
   "noAccess": {
     "title": "Nav piekļuves rīkam MI sarunu treneris",

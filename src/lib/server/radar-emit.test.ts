@@ -150,13 +150,33 @@ describe("radar-emit: Delete-Konsistenz (Analyse löschen = Messpunkt löschen)"
     expect(deleteAttempts).toHaveLength(2);
   });
 
-  it("fail-soft: anderer Cosmos-Fehler wird geloggt und geschluckt (wirft NIE)", async () => {
+  it("anderer Cosmos-Fehler: wirft NIE, meldet aber `failed` (30.11.2026: der Aufrufer löscht den Lauf dann nicht)", async () => {
     deleteImpl = async () => {
       throw new Error("cosmos down");
     };
     await expect(
       deleteCoachMeasurement("run-abc", ["ws-a"])
-    ).resolves.toEqual({ deleted: 0 });
+    ).resolves.toEqual({ deleted: 0, failed: 1 });
+    // Zwei Versuche je Partition, erst dann gilt es als gescheitert.
+    expect(deleteAttempts).toHaveLength(2);
+  });
+
+  it("ein vorübergehender Fehler: der zweite Versuch gelingt, nichts bleibt offen", async () => {
+    let n = 0;
+    deleteImpl = async () => {
+      if (++n === 1) throw new Error("zeitweise nicht erreichbar");
+      return {};
+    };
+    await expect(deleteCoachMeasurement("run-abc", ["ws-a"])).resolves.toEqual({ deleted: 1, failed: 0 });
+  });
+
+  it("404 zählt nie als gescheitert, auch neben einer gescheiterten Partition", async () => {
+    deleteImpl = async (_id, pk) => {
+      const err = new Error(pk === "ws-a" ? "NotFound" : "cosmos down") as Error & { code?: number };
+      if (pk === "ws-a") err.code = 404;
+      throw err;
+    };
+    await expect(deleteCoachMeasurement("run-abc", ["ws-a", "ws-b"])).resolves.toEqual({ deleted: 0, failed: 1 });
   });
 
   it("laeuft auch bei RADAR_EMIT=off (Loeschrecht ist NICHT flag-gated)", async () => {

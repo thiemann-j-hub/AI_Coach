@@ -2,6 +2,7 @@ import "server-only";
 
 import { deleteItem, queryItems, readItem, replaceItemIfMatch, runsContainer, upsertItem } from "@/lib/cosmos";
 import { deleteCoachMeasurement } from "@/lib/server/radar-emit";
+import { MesspunktLoeschFehler, messpunktLuecke } from "@/lib/server/messpunkt-luecke";
 import type { SimulationTurn } from "@/lib/simulation/types";
 import { einzeilig } from "@/lib/simulation/beitrag";
 import type { Commitment, TransferCheck } from "@/lib/simulation/transfer";
@@ -331,13 +332,14 @@ export async function deleteSimulation(
   if (!doc) return false;
   // CP-3.1 (M8, Compliance-Blueprint 31.08.): Löschen räumt auf — der bei
   // SIMULATION_RADAR_EMIT=on emittierte Radar-Messpunkt (runId = simId, samt
-  // Belegzitaten) wird MIT dem Rollenspiel gelöscht. Spiegelt exakt das
-  // Muster aus account-delete.ts; fail-soft, damit das Löschen des
-  // Rollenspiels nie am Messpunkt scheitert. Der Analyse-Pfad
-  // (runs/delete) macht das seit jeher richtig — hier fehlte die Zeile.
-  await deleteCoachMeasurement(simId, [doc.workspaceId, opts?.oid]).catch(
-    () => ({ deleted: 0 })
+  // Belegzitaten) wird MIT dem Rollenspiel gelöscht.
+  // 30.11.2026: erst der Messpunkt, dann das Rollenspiel. Lässt sich der Messpunkt nicht löschen, bleibt das
+  // Rollenspiel stehen und der Aufrufer bekommt MesspunktLoeschFehler (Route: 503 DELETE_INCOMPLETE). Vorher wurde
+  // der Fehler geschluckt, und der Messpunkt mit den Zitaten blieb ohne sein Rollenspiel liegen.
+  const messpunkt = await deleteCoachMeasurement(simId, [doc.workspaceId, opts?.oid]).catch(
+    () => ({ deleted: 0, failed: 1 })
   );
+  if (messpunktLuecke(messpunkt)) throw new MesspunktLoeschFehler(simId);
   await deleteItem(runsContainer(), simId, simPartitionKey(uid));
   return true;
 }

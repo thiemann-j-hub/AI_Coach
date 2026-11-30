@@ -28,7 +28,8 @@
     "sessionExpired": "Sitzung abgelaufen – bitte neu anmelden",
     "reLogin": "Neu anmelden",
     "languageLoadFailed": "Die Sprache ließ sich nicht laden. Bitte versuche es erneut.",
-    "deleteFailed": "Löschen fehlgeschlagen"
+    "deleteFailed": "Löschen fehlgeschlagen",
+    "sensitiveHint": "Gib keine Angaben zu Gesundheit oder ähnlich Persönlichem ein, auch nicht über andere."
   },
   "nav": {
     "analyze": "Transkript-Analyse",
@@ -471,7 +472,7 @@
     "statusSaving": "Run wird gespeichert…",
     "statusOpening": "Bericht wird geöffnet…",
     "saveTranscript": "Transkript mit speichern",
-    "saveTranscriptHint": "Speichert den analysierten (anonymisierten) Text, damit Du ihn später im Bericht einsehen kannst.",
+    "saveTranscriptHint": "Speichert den Text so, wie er an die KI geht, damit Du ihn später im Bericht einsehen kannst. Ohne Anonymisierung steht er dort mit Klarnamen.",
     "retrySave": "Speichern wiederholen",
     "saveFailed": "Analyse erfolgreich, aber Speichern fehlgeschlagen. Dein Ergebnis bleibt erhalten — wiederhole das Speichern.",
     "anonymizeOffWarning": "Ohne Anonymisierung werden Klarnamen aus dem Transkript an das KI-Modell übertragen.",
@@ -585,7 +586,8 @@
     "notFound": "Nicht gefunden",
     "internalError": "Interner Serverfehler",
     "rateLimited": "Zu viele Anfragen. Bitte versuch es später noch einmal.",
-    "sessionExpired": "Sitzung abgelaufen – bitte neu anmelden"
+    "sessionExpired": "Sitzung abgelaufen – bitte neu anmelden",
+    "deleteIncomplete": "Das Löschen hat nicht vollständig geklappt. Bitte versuche es gleich noch einmal."
   },
   "entry": {
     "title": "Üben",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "{runs} Analysen und {points} Radar-Messpunkte wurden entfernt.",
     "deleting": "Wird gelöscht…",
     "tryAgainLater": "Bitte versuche es später erneut.",
-    "accountDeleteTitle": "Account & alle Daten löschen",
-    "accountDeleteBody": "Entfernt Deine personenbezogenen Daten dauerhaft: Lern-Historie, Sitzungen, Profil und gespeicherte Zugriffs-Token. Aus gesetzlichen Gründen bleiben Rechnungen für die Aufbewahrungsfrist (§ 147 AO) erhalten. Du wirst anschließend abgemeldet.",
-    "accountDelete": "Account löschen",
-    "accountConfirmTitle": "Account endgültig löschen?",
-    "accountConfirmBody": "Diese Aktion ist unwiderruflich. Lern-Historie, Sitzungen, Profil und gespeicherte Zugriffs-Token werden entfernt.",
-    "accountDeleted": "Account gelöscht",
-    "accountDeletedBody": "Deine Daten wurden entfernt. Du wirst jetzt abgemeldet."
+    "accountDeleteTitle": "Alle Daten im Coach löschen",
+    "accountDeleteBody": "Entfernt Deine Daten im Coach dauerhaft: Lern-Historie, Sitzungen, Coach-Profil und gespeicherte Zugriffs-Token. Dein PulseNorth-Konto bleibt bestehen. Die Löschung Deines ganzen Kontos beantragst Du im Hub unter „Profil › Meine Daten“. Aus gesetzlichen Gründen bleiben Rechnungen für die Aufbewahrungsfrist (§ 147 AO) erhalten. Du wirst anschließend abgemeldet.",
+    "accountDelete": "Coach-Daten löschen",
+    "accountConfirmTitle": "Alle Daten im Coach endgültig löschen?",
+    "accountConfirmBody": "Diese Aktion ist unwiderruflich. Lern-Historie, Sitzungen, Coach-Profil und gespeicherte Zugriffs-Token werden entfernt. Dein PulseNorth-Konto bleibt bestehen.",
+    "accountDeleted": "Coach-Daten gelöscht",
+    "accountDeletedBody": "Deine Daten im Coach wurden entfernt. Du wirst jetzt abgemeldet."
   },
   "noAccess": {
     "title": "Kein Zugang zu KI-Gesprächs-Coach",

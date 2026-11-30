@@ -2373,7 +2373,8 @@ export default function SimulationClient() {
                       der Rolle das Kennzeichen „KI-Rolle“. */}
                   <div className="text-[11px] text-white/85 inline-flex items-center justify-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                    <span>{ts.aiStartNotice}</span>
+                    {/* 30.11.2026: dazu der Satz, keine Angaben zu Gesundheit oder ähnlich Persönlichem einzugeben. */}
+                    <span>{ts.aiStartNotice} {t.common.sensitiveHint}</span>
                   </div>
                 </div>
               </div>

@@ -28,7 +28,8 @@
     "sessionExpired": "Sesiune expirată – vă rugăm să vă conectați din nou",
     "reLogin": "Reconectare",
     "languageLoadFailed": "Limba nu a putut fi încărcată. Încercați din nou.",
-    "deleteFailed": "Ștergerea a eșuat"
+    "deleteFailed": "Ștergerea a eșuat",
+    "sensitiveHint": "Nu introduceți informații despre sănătate sau alte date la fel de personale, nici despre alte persoane."
   },
   "nav": {
     "analyze": "Analiza transcriptului",
@@ -471,7 +472,7 @@
     "statusSaving": "Se salvează rularea…",
     "statusOpening": "Se deschide raportul…",
     "saveTranscript": "Salvați transcriptul împreună cu rularea",
-    "saveTranscriptHint": "Stochează textul analizat (anonimizat), ca să îl puteți revedea mai târziu în raport.",
+    "saveTranscriptHint": "Stochează textul așa cum este trimis către IA, ca să îl puteți revedea mai târziu în raport. Fără anonimizare, conține numele reale.",
     "retrySave": "Reîncercați salvarea",
     "saveFailed": "Analiza a reușit, dar salvarea a eșuat. Rezultatul se păstrează — reîncercați salvarea.",
     "anonymizeOffWarning": "Fără anonimizare, numele reale din transcriere sunt trimise modelului IA.",
@@ -585,7 +586,8 @@
     "notFound": "Nu a fost găsit",
     "internalError": "Eroare internă de server",
     "rateLimited": "Prea multe cereri. Încercați din nou mai târziu.",
-    "sessionExpired": "Sesiune expirată – vă rugăm să vă conectați din nou"
+    "sessionExpired": "Sesiune expirată – vă rugăm să vă conectați din nou",
+    "deleteIncomplete": "Ștergerea nu s-a finalizat complet. Încercați din nou peste câteva momente."
   },
   "entry": {
     "title": "Exersați",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "Eliminat: analize {runs}, puncte de măsurare radar {points}.",
     "deleting": "Se șterge…",
     "tryAgainLater": "Încercați din nou mai târziu.",
-    "accountDeleteTitle": "Ștergeți contul și toate datele",
-    "accountDeleteBody": "Elimină definitiv datele dvs. personale: istoricul de învățare, sesiunile, profilul și tokenurile de acces salvate. Din motive legale, facturile se păstrează pe durata perioadei legale de păstrare (§ 147 AO, codul fiscal german). Apoi are loc deconectarea.",
-    "accountDelete": "Ștergeți contul",
-    "accountConfirmTitle": "Ștergeți definitiv contul?",
-    "accountConfirmBody": "Această acțiune este ireversibilă. Istoricul de învățare, sesiunile, profilul și tokenurile de acces salvate vor fi eliminate.",
-    "accountDeleted": "Contul a fost șters",
-    "accountDeletedBody": "Datele dvs. au fost eliminate. Acum are loc deconectarea."
+    "accountDeleteTitle": "Ștergeți toate datele din Coach",
+    "accountDeleteBody": "Elimină definitiv datele dvs. din Coach: istoricul de învățare, sesiunile, profilul Coach și tokenurile de acces salvate. Contul dvs. PulseNorth rămâne. Ștergerea întregului cont o puteți solicita în Hub, la „Profil › Datele mele”. Din motive legale, facturile se păstrează pe durata perioadei legale de păstrare (§ 147 AO, codul fiscal german). Apoi are loc deconectarea.",
+    "accountDelete": "Ștergeți datele Coach",
+    "accountConfirmTitle": "Ștergeți definitiv toate datele din Coach?",
+    "accountConfirmBody": "Această acțiune este ireversibilă. Istoricul de învățare, sesiunile, profilul Coach și tokenurile de acces salvate vor fi eliminate. Contul dvs. PulseNorth rămâne.",
+    "accountDeleted": "Datele Coach au fost șterse",
+    "accountDeletedBody": "Datele dvs. din Coach au fost eliminate. Acum are loc deconectarea."
   },
   "noAccess": {
     "title": "Fără acces la Coach de conversație cu AI",

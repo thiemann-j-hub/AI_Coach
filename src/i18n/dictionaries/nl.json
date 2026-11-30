@@ -28,7 +28,8 @@
     "sessionExpired": "Sessie verlopen – meld u opnieuw aan",
     "reLogin": "Opnieuw aanmelden",
     "languageLoadFailed": "De taal kon niet worden geladen. Probeer het opnieuw.",
-    "deleteFailed": "Verwijderen mislukt"
+    "deleteFailed": "Verwijderen mislukt",
+    "sensitiveHint": "Voer geen gegevens in over gezondheid of andere even persoonlijke zaken, ook niet over anderen."
   },
   "nav": {
     "analyze": "Transcriptanalyse",
@@ -471,7 +472,7 @@
     "statusSaving": "Run wordt opgeslagen…",
     "statusOpening": "Rapport wordt geopend…",
     "saveTranscript": "Transcript mee opslaan",
-    "saveTranscriptHint": "Slaat de geanalyseerde (geanonimiseerde) tekst op, zodat u die later in het rapport kunt bekijken.",
+    "saveTranscriptHint": "Slaat de tekst op zoals die naar de AI gaat, zodat u die later in het rapport kunt bekijken. Zonder anonimisering staan de echte namen erin.",
     "retrySave": "Opslaan opnieuw proberen",
     "saveFailed": "Analyse gelukt, maar opslaan mislukt. Uw resultaat blijft bewaard — probeer het opslaan opnieuw.",
     "anonymizeOffWarning": "Zonder anonimisering worden echte namen uit het transcript naar het AI-model gestuurd.",
@@ -585,7 +586,8 @@
     "notFound": "Niet gevonden",
     "internalError": "Interne serverfout",
     "rateLimited": "Te veel verzoeken. Probeer het later opnieuw.",
-    "sessionExpired": "Sessie verlopen – meld u opnieuw aan"
+    "sessionExpired": "Sessie verlopen – meld u opnieuw aan",
+    "deleteIncomplete": "Het verwijderen is niet volledig gelukt. Probeer het zo meteen opnieuw."
   },
   "entry": {
     "title": "Oefenen",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "{runs} analyses en {points} radarmeetpunten zijn verwijderd.",
     "deleting": "Wordt verwijderd…",
     "tryAgainLater": "Probeer het later opnieuw.",
-    "accountDeleteTitle": "Account en alle gegevens verwijderen",
-    "accountDeleteBody": "Verwijdert uw persoonsgegevens definitief: leergeschiedenis, sessies, profiel en opgeslagen toegangstokens. Om wettelijke redenen blijven facturen bewaard gedurende de wettelijke bewaartermijn (§ 147 AO, Duitse belastingwet). Daarna wordt u afgemeld.",
-    "accountDelete": "Account verwijderen",
-    "accountConfirmTitle": "Account definitief verwijderen?",
-    "accountConfirmBody": "Deze actie is onherroepelijk. Leergeschiedenis, sessies, profiel en opgeslagen toegangstokens worden verwijderd.",
-    "accountDeleted": "Account verwijderd",
-    "accountDeletedBody": "Uw gegevens zijn verwijderd. U wordt nu afgemeld."
+    "accountDeleteTitle": "Alle gegevens in Coach verwijderen",
+    "accountDeleteBody": "Verwijdert uw gegevens in Coach definitief: leergeschiedenis, sessies, Coach-profiel en opgeslagen toegangstokens. Uw PulseNorth-account blijft bestaan. Uw hele account laat u verwijderen in de Hub onder 'Profiel › Mijn gegevens'. Om wettelijke redenen blijven facturen bewaard gedurende de wettelijke bewaartermijn (§ 147 AO, Duitse belastingwet). Daarna wordt u afgemeld.",
+    "accountDelete": "Coach-gegevens verwijderen",
+    "accountConfirmTitle": "Alle gegevens in Coach definitief verwijderen?",
+    "accountConfirmBody": "Deze actie is onherroepelijk. Leergeschiedenis, sessies, Coach-profiel en opgeslagen toegangstokens worden verwijderd. Uw PulseNorth-account blijft bestaan.",
+    "accountDeleted": "Coach-gegevens verwijderd",
+    "accountDeletedBody": "Uw gegevens in Coach zijn verwijderd. U wordt nu afgemeld."
   },
   "noAccess": {
     "title": "Geen toegang tot AI-gesprekscoach",

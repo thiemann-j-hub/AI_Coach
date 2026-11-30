@@ -28,7 +28,8 @@
     "sessionExpired": "Seanss on aegunud – palun logige uuesti sisse",
     "reLogin": "Logi uuesti sisse",
     "languageLoadFailed": "Keele laadimine ebaõnnestus. Proovige uuesti.",
-    "deleteFailed": "Kustutamine ebaõnnestus"
+    "deleteFailed": "Kustutamine ebaõnnestus",
+    "sensitiveHint": "Ärge sisestage andmeid tervise ega muu sama isikliku kohta, ka mitte teiste inimeste kohta."
   },
   "nav": {
     "analyze": "Transkriptsioonianalüüs",
@@ -471,7 +472,7 @@
     "statusSaving": "Analüüsi salvestamine…",
     "statusOpening": "Raporti avamine…",
     "saveTranscript": "Salvesta transkriptsioon koos analüüsiga",
-    "saveTranscriptHint": "Salvestab analüüsitud (anonümiseeritud) teksti, et saaksite seda hiljem raportis üle vaadata.",
+    "saveTranscriptHint": "Salvestab teksti sellisena, nagu see tehisintellektile saadetakse, et saaksite seda hiljem raportis üle vaadata. Ilma anonüümimiseta sisaldab see pärisnimesid.",
     "retrySave": "Proovi salvestamist uuesti",
     "saveFailed": "Analüüs õnnestus, kuid salvestamine ebaõnnestus. Teie tulemus säilib — proovige salvestamist uuesti.",
     "anonymizeOffWarning": "Ilma anonüümimiseta saadetakse transkriptsioonis olevad pärisnimed AI-mudelile.",
@@ -585,7 +586,8 @@
     "notFound": "Ei leitud",
     "internalError": "Serveri sisemine viga",
     "rateLimited": "Liiga palju päringuid. Palun proovige hiljem uuesti.",
-    "sessionExpired": "Seanss on aegunud – palun logige uuesti sisse"
+    "sessionExpired": "Seanss on aegunud – palun logige uuesti sisse",
+    "deleteIncomplete": "Kustutamine ei õnnestunud täielikult. Palun proovige hetke pärast uuesti."
   },
   "entry": {
     "title": "Harjuta",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "Eemaldatud: analüüse {runs}, radari mõõtepunkte {points}.",
     "deleting": "Kustutamine…",
     "tryAgainLater": "Palun proovige hiljem uuesti.",
-    "accountDeleteTitle": "Kustuta konto ja kõik andmed",
-    "accountDeleteBody": "Eemaldab jäädavalt teie isikuandmed: õppeajaloo, seansid, profiili ja salvestatud juurdepääsutõendid. Seadusest tulenevalt säilitatakse arveid seadusjärgse säilitustähtaja jooksul (§ 147 AO, Saksamaa maksuseadustik). Seejärel logitakse teid välja.",
-    "accountDelete": "Kustuta konto",
-    "accountConfirmTitle": "Kas kustutada konto jäädavalt?",
-    "accountConfirmBody": "See toiming on pöördumatu. Õppeajalugu, seansid, profiil ja salvestatud juurdepääsutõendid eemaldatakse.",
-    "accountDeleted": "Konto kustutatud",
-    "accountDeletedBody": "Teie andmed on eemaldatud. Nüüd logitakse teid välja."
+    "accountDeleteTitle": "Kustuta kõik andmed Coachis",
+    "accountDeleteBody": "Eemaldab jäädavalt teie andmed Coachis: õppeajaloo, seansid, Coachi profiili ja salvestatud juurdepääsutõendid. Teie PulseNorthi konto jääb alles. Kogu konto kustutamist saate taotleda Hubis jaotises „Profiil › Minu andmed“. Seadusest tulenevalt säilitatakse arveid seadusjärgse säilitustähtaja jooksul (§ 147 AO, Saksamaa maksuseadustik). Seejärel logitakse teid välja.",
+    "accountDelete": "Kustuta Coachi andmed",
+    "accountConfirmTitle": "Kas kustutada kõik andmed Coachis jäädavalt?",
+    "accountConfirmBody": "See toiming on pöördumatu. Õppeajalugu, seansid, Coachi profiil ja salvestatud juurdepääsutõendid eemaldatakse. Teie PulseNorthi konto jääb alles.",
+    "accountDeleted": "Coachi andmed kustutatud",
+    "accountDeletedBody": "Teie andmed Coachis on eemaldatud. Nüüd logitakse teid välja."
   },
   "noAccess": {
     "title": "Ligipääs rakendusele AI-vestlustreener puudub",

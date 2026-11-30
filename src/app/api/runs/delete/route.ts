@@ -9,6 +9,7 @@ import { rueckbuchenMitVermerk, vermerkAnlegen, vermerkAustragen } from "@/lib/s
 import { rueckgabePlatzFreigeben, rueckgabePlatzNehmen, rueckgabenImMonat } from "@/lib/server/credits/rueckgabe-zaehler";
 import { refundDecision, refundEligibleOnDelete, refundLimitReached, refundWindowFrom } from "@/lib/refund-affordance";
 import { deleteCoachMeasurement } from "@/lib/server/radar-emit";
+import { LOESCHEN_UNVOLLSTAENDIG, messpunktLuecke } from "@/lib/server/messpunkt-luecke";
 import { getApiMessages } from "@/lib/server/get-request-locale";
 import { logger } from "@/lib/logger";
 
@@ -29,8 +30,10 @@ const bodySchema = z.object({
  *   2. Ist eine Rückgabe fällig (Bezahlsystem an, Lauf jünger als 10 Minuten, Buchungsnummer am Lauf, Monatsgrenze
  *      nicht erreicht), steht VOR dem Löschen ein Vermerk ohne Inhalte (Lauf-Kennung, Buchungsnummer, Arbeitsbereich,
  *      Person, Zeit).
- *   3. Messpunkt und Dokument löschen. Nur der Aufruf, der das Dokument selbst entfernt hat, gibt den Credit zurück:
- *      Ein zweiter Klick findet nichts mehr und erstattet nicht noch einmal.
+ *   3. Erst der Messpunkt (mit den Belegzitaten), dann das Dokument. Lässt sich der Messpunkt nicht löschen
+ *      (30.11.2026), bleibt die Analyse stehen: Antwort 503 DELETE_INCOMPLETE, kein Vermerk, keine Rückgabe, kein
+ *      Platz des Monats verbraucht. Die Person versucht es noch einmal. Nur der Aufruf, der das Dokument selbst
+ *      entfernt hat, gibt den Credit zurück: Ein zweiter Klick findet nichts mehr und erstattet nicht noch einmal.
  *   4. Monatsgrenze (Owner-Entscheid 30.11.2026, höchstens REFUNDS_PER_MONTH Rückgaben je Person und Kalendermonat):
  *      Der Aufruf nimmt einen Platz des Monats (eine Operation mit Bedingung, siehe rueckgabe-zaehler.ts). Ist keiner
  *      mehr frei, bleibt die Analyse gelöscht und der Credit verbraucht; die Antwort trägt `refundLimitReached`.
@@ -90,10 +93,20 @@ export async function POST(req: NextRequest) {
     // Analyse löschen = auch Messpunkt löschen (Nutzer-Löschrecht schlägt
     // append-only): das radar-events-Doc `coach:${runId}` mit entfernen.
     // IMMER versuchen (unabhaengig vom RADAR_EMIT-Flag — das Doc kann aus der
-    // Emit- ODER Backfill-Phase stammen), 404-tolerant, fail-soft (wirft nie).
+    // Emit- ODER Backfill-Phase stammen), 404-tolerant (wirft nie).
     // Kandidaten-Partitionen: run.workspaceId (Emit-Pfad = zentraler Workspace
     // aus dem Grant) + eigene Entra-oid (Backfill-Altbestand des Owners).
-    await deleteCoachMeasurement(runId, [run.workspaceId, oid]);
+    const messpunkt = await deleteCoachMeasurement(runId, [run.workspaceId, oid]);
+    if (messpunktLuecke(messpunkt)) {
+      // Der Messpunkt mit den Zitaten ließ sich nicht löschen: Die Analyse bleibt stehen, damit ein neuer Versuch ihn
+      // noch findet. Nichts gelöscht, also auch keine Rückgabe fällig: Der Vermerk wäre im Abgleich ein falscher Befund.
+      await vermerkAustragen(vermerk);
+      logger.api("/api/runs/delete", "messpunkt-nicht-geloescht", { uid, sessionId, runId });
+      return NextResponse.json(
+        { ok: false, error: apiMsg.deleteIncomplete, code: LOESCHEN_UNVOLLSTAENDIG.code },
+        { status: LOESCHEN_UNVOLLSTAENDIG.status }
+      );
+    }
 
     let removed: boolean;
     try {

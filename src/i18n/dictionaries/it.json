@@ -28,7 +28,8 @@
     "sessionExpired": "Sessione scaduta — acceda di nuovo",
     "reLogin": "Accedi di nuovo",
     "languageLoadFailed": "Non è stato possibile caricare la lingua. Riprovi.",
-    "deleteFailed": "Eliminazione non riuscita"
+    "deleteFailed": "Eliminazione non riuscita",
+    "sensitiveHint": "Non inserisca informazioni sulla salute o altri dati altrettanto personali, nemmeno su altre persone."
   },
   "nav": {
     "analyze": "Analisi della trascrizione",
@@ -471,7 +472,7 @@
     "statusSaving": "Salvataggio del run…",
     "statusOpening": "Apertura del report…",
     "saveTranscript": "Salva la trascrizione",
-    "saveTranscriptHint": "Salva il testo analizzato (anonimizzato) per poterlo consultare in seguito nel report.",
+    "saveTranscriptHint": "Salva il testo così come viene inviato all'IA, per poterlo consultare in seguito nel report. Senza anonimizzazione contiene i nomi reali.",
     "retrySave": "Riprova a salvare",
     "saveFailed": "Analisi riuscita, ma il salvataggio non è andato a buon fine. Il risultato è conservato — riprovi a salvare.",
     "anonymizeOffWarning": "Senza anonimizzazione, i nomi reali della trascrizione vengono inviati al modello di IA.",
@@ -585,7 +586,8 @@
     "notFound": "Non trovato",
     "internalError": "Errore interno del server",
     "rateLimited": "Troppe richieste. Riprovi più tardi.",
-    "sessionExpired": "Sessione scaduta — acceda di nuovo"
+    "sessionExpired": "Sessione scaduta — acceda di nuovo",
+    "deleteIncomplete": "L'eliminazione non è stata completata. Riprovi tra un momento."
   },
   "entry": {
     "title": "Allenamento",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "Elementi rimossi: {runs} analisi e {points} punti di misurazione del radar.",
     "deleting": "Eliminazione…",
     "tryAgainLater": "Riprovi più tardi.",
-    "accountDeleteTitle": "Elimina l'account e tutti i dati",
-    "accountDeleteBody": "Rimuove definitivamente i suoi dati personali: cronologia di apprendimento, sessioni, profilo e token di accesso salvati. Per motivi di legge, le fatture vengono conservate per il periodo di conservazione obbligatorio (§ 147 AO, codice tributario tedesco). Al termine verrà effettuata la disconnessione.",
-    "accountDelete": "Elimina l'account",
-    "accountConfirmTitle": "Eliminare definitivamente l'account?",
-    "accountConfirmBody": "Questa azione è irreversibile. Cronologia di apprendimento, sessioni, profilo e token di accesso salvati verranno rimossi.",
-    "accountDeleted": "Account eliminato",
-    "accountDeletedBody": "I suoi dati sono stati rimossi. Ora verrà effettuata la disconnessione."
+    "accountDeleteTitle": "Elimina tutti i dati in Coach",
+    "accountDeleteBody": "Rimuove definitivamente i suoi dati in Coach: cronologia di apprendimento, sessioni, profilo Coach e token di accesso salvati. Il suo account PulseNorth rimane. Per far eliminare l'intero account, vada nell'Hub in «Profilo › I miei dati». Per motivi di legge, le fatture vengono conservate per il periodo di conservazione obbligatorio (§ 147 AO, codice tributario tedesco). Al termine verrà effettuata la disconnessione.",
+    "accountDelete": "Elimina i dati di Coach",
+    "accountConfirmTitle": "Eliminare definitivamente tutti i dati in Coach?",
+    "accountConfirmBody": "Questa azione è irreversibile. Cronologia di apprendimento, sessioni, profilo Coach e token di accesso salvati verranno rimossi. Il suo account PulseNorth rimane.",
+    "accountDeleted": "Dati di Coach eliminati",
+    "accountDeletedBody": "I suoi dati in Coach sono stati rimossi. Ora verrà effettuata la disconnessione."
   },
   "noAccess": {
     "title": "Nessun accesso a Coach di conversazione IA",

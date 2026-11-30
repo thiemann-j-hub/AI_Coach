@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/api-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getApiMessages } from "@/lib/server/get-request-locale";
 import { deleteAccount } from "@/lib/server/account-delete";
+import { LOESCHEN_UNVOLLSTAENDIG } from "@/lib/server/messpunkt-luecke";
 import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
@@ -37,7 +38,15 @@ export async function DELETE(req: NextRequest) {
 
   const { uid, oid } = auth;
   try {
-    const result = await deleteAccount(uid, oid);
+    const result = await deleteAccount(uid, oid, { beiLueckeAnhalten: true });
+    // 30.11.2026: Unvollständig (ein Messpunkt ließ sich nicht löschen) ist kein Erfolg. Sitzungen und Profil stehen
+    // dann noch, die Person bleibt angemeldet und versucht es noch einmal.
+    if (result.runsKept > 0) {
+      return NextResponse.json(
+        { ok: false, error: "delete_incomplete", code: LOESCHEN_UNVOLLSTAENDIG.code, ...result },
+        { status: LOESCHEN_UNVOLLSTAENDIG.status }
+      );
+    }
     return NextResponse.json({ ok: true, ...result });
   } catch (e) {
     logger.apiError("/api/account", e);

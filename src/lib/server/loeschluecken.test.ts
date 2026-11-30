@@ -76,7 +76,9 @@ const claude = vi.hoisted(() => ({ message: vi.fn() }));
 const protokoll = vi.hoisted(() => ({ info: vi.fn(), apiError: vi.fn() }));
 
 vi.mock("@/lib/cosmos", () => db.cosmos);
-vi.mock("@/lib/server/radar-emit", () => ({ deleteCoachMeasurement: async () => ({ deleted: 0 }) }));
+// 30.11.2026: Die Attrappe ist steuerbar. Standard: Messpunkt-Löschung ohne Lücke.
+const radar = vi.hoisted(() => ({ loeschen: vi.fn(async (..._a: unknown[]): Promise<{ deleted: number; failed: number }> => ({ deleted: 0, failed: 0 })) }));
+vi.mock("@/lib/server/radar-emit", () => ({ deleteCoachMeasurement: (...a: unknown[]) => radar.loeschen(...a) }));
 vi.mock("@/lib/server/credits/cs-credential", () => ({ serviceRequestOk: () => true }));
 vi.mock("@/lib/server/claude-vertex", () => ({
   claudeVertexConfigured: () => true,
@@ -91,6 +93,8 @@ import { POST as workspacePurge } from "@/app/api/service/workspace-purge/route"
 import { POST as anonymize } from "@/app/api/service/anonymize/route";
 import { getScenario } from "@/lib/simulation/scenarios";
 import { deleteAccount, deleteLearningHistory } from "./account-delete";
+import { MesspunktLoeschFehler } from "./messpunkt-luecke";
+import { deleteSimulation } from "./simulation-store";
 import { ABGEBROCHEN_TAGE, AUFRAEUMEN_ABSTAND_MS, aufraeumenAnstossen, raeumeAuf } from "./aufraeumen";
 import {
   deletePrivateScenario,
@@ -127,6 +131,8 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
   db.reset();
+  radar.loeschen.mockReset();
+  radar.loeschen.mockImplementation(async () => ({ deleted: 0, failed: 0 }));
   claude.message.mockReset();
   protokoll.info.mockReset();
   protokoll.apiError.mockReset();
@@ -315,5 +321,78 @@ describe("(b)+(c) Gelegentlicher Aufräumer", () => {
     await tick();
     expect(db.queries.length).toBe(abfragen + 2);
     expect(protokoll.info).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Messpunkt verlässlich mitlöschen (30.11.2026)", () => {
+  /** Der Messpunkt genau dieses Laufs lässt sich nicht löschen; alle anderen schon. */
+  const luecke = (runId: string) =>
+    radar.loeschen.mockImplementation(async (id: unknown) => (id === runId ? { deleted: 0, failed: 1 } : { deleted: 1, failed: 0 }));
+
+  it("Rollenspiel: lässt sich der Messpunkt nicht löschen, bleibt das Rollenspiel stehen und der Aufrufer bekommt den Fehler", async () => {
+    lauf("u1", "sim-fertig01", "finished", -3);
+    luecke("sim-fertig01");
+    await expect(deleteSimulation("u1", "sim-fertig01", { oid: "u1" })).rejects.toBeInstanceOf(MesspunktLoeschFehler);
+    expect(hatLauf("u1", "sim-fertig01")).toBe(true);
+    // Zweiter Versuch ohne Störung: weg.
+    radar.loeschen.mockImplementation(async () => ({ deleted: 1, failed: 0 }));
+    expect(await deleteSimulation("u1", "sim-fertig01", { oid: "u1" })).toBe(true);
+    expect(hatLauf("u1", "sim-fertig01")).toBe(false);
+  });
+
+  it("Rollenspiel: wirft die Messpunkt-Löschung selbst, zählt das wie eine Lücke", async () => {
+    lauf("u1", "sim-fertig01", "finished", -3);
+    radar.loeschen.mockRejectedValue(new Error("unerwartet"));
+    await expect(deleteSimulation("u1", "sim-fertig01")).rejects.toBeInstanceOf(MesspunktLoeschFehler);
+    expect(hatLauf("u1", "sim-fertig01")).toBe(true);
+  });
+
+  it("Lern-Historie: der Lauf mit der Lücke bleibt und wird gezählt, alle anderen gehen", async () => {
+    lauf("u1", "sim-fertig01", "finished", -3);
+    lauf("u1", "sim-fertig02", "finished", -2);
+    luecke("sim-fertig01");
+    const r = await deleteLearningHistory("u1", "u1");
+    expect(r).toEqual({ runsDeleted: 1, measurementsDeleted: 1, runsKept: 1 });
+    expect(hatLauf("u1", "sim-fertig01")).toBe(true);
+    expect(hatLauf("u1", "sim-fertig02")).toBe(false);
+    // Neuer Versuch holt den Rest nach.
+    radar.loeschen.mockImplementation(async () => ({ deleted: 1, failed: 0 }));
+    expect(await deleteLearningHistory("u1", "u1")).toEqual({ runsDeleted: 1, measurementsDeleted: 1, runsKept: 0 });
+    expect(db.ids("runs")).toEqual([]);
+  });
+
+  it("Konto im Profil löschen: bei einer Lücke bleiben Profil und Sitzungen, damit die Person es noch einmal versuchen kann", async () => {
+    lauf("u1", "sim-fertig01", "finished", -3);
+    db.put("users", { id: "u1" });
+    db.put("sessions", { id: "sitzung-1", uid: "u1" });
+    luecke("sim-fertig01");
+    const r = await deleteAccount("u1", "u1", { beiLueckeAnhalten: true });
+    expect(r).toMatchObject({ runsKept: 1, runsDeleted: 0, sessionsDeleted: 0, profileDeleted: false });
+    expect(db.ids("users")).toEqual(["u1"]);
+    expect(db.ids("sessions")).toEqual(["sitzung-1"]);
+    expect(hatLauf("u1", "sim-fertig01")).toBe(true);
+  });
+
+  it("Dienst-Weg Anonymisieren: löscht so viel wie geht, meldet die Lücke aber als Fehler statt als Erfolg", async () => {
+    lauf("u1", "sim-fertig01", "finished", -3);
+    lauf("u1", "sim-fertig02", "finished", -2);
+    db.put("users", { id: "u1" });
+    luecke("sim-fertig01");
+    const res = await anonymize(new NextRequest("http://localhost/api/service/anonymize", { method: "POST", body: JSON.stringify({ oid: "u1" }) }));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ ok: false, error: "delete_incomplete", found: true, result: { runsDeleted: 1, runsKept: 1, profileDeleted: true } });
+    expect(hatLauf("u1", "sim-fertig01")).toBe(true);
+    expect(hatLauf("u1", "sim-fertig02")).toBe(false);
+  });
+
+  it("Dienst-Weg Vertragsende: die Lücke steht als Fehler im Bericht", async () => {
+    lauf("u1", "sim-fertig01", "finished", -3);
+    db.put("users", { id: "u1", workspaceId: "ws1" });
+    luecke("sim-fertig01");
+    const res = await workspacePurge(new NextRequest("http://localhost/api/service/workspace-purge", { method: "POST", body: JSON.stringify({ workspaceId: "ws1", oids: [] }) }));
+    const j = await res.json();
+    expect(j.ok).toBe(false);
+    expect(j.errors.join(" ")).toContain("1 Läufe nicht gelöscht");
+    expect(hatLauf("u1", "sim-fertig01")).toBe(true);
   });
 });

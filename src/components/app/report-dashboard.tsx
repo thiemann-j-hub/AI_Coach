@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Star, AlertTriangle, BarChart3, Download, AlarmClock, Check, Copy, CalendarPlus, GraduationCap, ArrowRight } from 'lucide-react';
+import { Star, AlertTriangle, BarChart3, Download, AlarmClock, Check, Copy, CalendarPlus, GraduationCap, ArrowRight, Sparkles } from 'lucide-react';
 import { ScoreRing } from './score-ring';
 import { InsightCard } from './insight-card';
 import { DeltaCard, type PreviousComparison } from './delta-card';
@@ -441,10 +441,16 @@ export default function ReportDashboard({
         {/* HERO */}
         <div className="pn-tile glass-panel rounded-2xl p-6 md:p-8">
           {/* Herkunfts-Pill (W1-8): woher diese Messung stammt */}
-          <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+          <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
             <BarChart3 className="h-3.5 w-3.5" />
             {t.evaluation.sourceRun}
           </span>
+          {/* 30.11.2026: derselbe KI-Hinweis wie auf der Rollenspiel-Auswertung (von einer KI erstellt, sie kann sich
+              irren). Auf dieser Seite fehlte er; die Eingabeseite sagte nur, dass eine KI auswertet. */}
+          <p className="mb-4 flex items-start gap-1.5 text-[11px] text-muted-foreground" data-testid="ai-limit">
+            <Sparkles className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+            {t.aiWait.aiLimit}
+          </p>
           <div className="flex flex-col md:flex-row items-center gap-8">
             <ScoreRing value={pct} label={t.report.overall} />
             <div className="flex-1 text-center md:text-left">

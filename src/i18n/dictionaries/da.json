@@ -28,7 +28,8 @@
     "sessionExpired": "Sessionen er udløbet – log ind igen",
     "reLogin": "Log ind igen",
     "languageLoadFailed": "Sproget kunne ikke indlæses. Prøv igen.",
-    "deleteFailed": "Sletningen mislykkedes"
+    "deleteFailed": "Sletningen mislykkedes",
+    "sensitiveHint": "Indtast ikke oplysninger om helbred eller andre lige så personlige forhold, heller ikke om andre."
   },
   "nav": {
     "analyze": "Transskriptionsanalyse",
@@ -471,7 +472,7 @@
     "statusSaving": "Gemmer kørslen…",
     "statusOpening": "Åbner rapporten…",
     "saveTranscript": "Gem transskriptionen med kørslen",
-    "saveTranscriptHint": "Gemmer den analyserede (anonymiserede) tekst, så du senere kan se den i rapporten.",
+    "saveTranscriptHint": "Gemmer teksten, som den sendes til AI'en, så du senere kan se den i rapporten. Uden anonymisering indeholder den de rigtige navne.",
     "retrySave": "Prøv at gemme igen",
     "saveFailed": "Analysen lykkedes, men den kunne ikke gemmes. Dit resultat er bevaret — prøv at gemme igen.",
     "anonymizeOffWarning": "Uden anonymisering sendes rigtige navne fra transskriptionen til AI-modellen.",
@@ -585,7 +586,8 @@
     "notFound": "Ikke fundet",
     "internalError": "Intern serverfejl",
     "rateLimited": "For mange forespørgsler. Prøv igen senere.",
-    "sessionExpired": "Sessionen er udløbet – log ind igen"
+    "sessionExpired": "Sessionen er udløbet – log ind igen",
+    "deleteIncomplete": "Sletningen blev ikke gennemført helt. Prøv igen om et øjeblik."
   },
   "entry": {
     "title": "Øv",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "{runs} analyser og {points} radarmålepunkter blev fjernet.",
     "deleting": "Sletter…",
     "tryAgainLater": "Prøv igen senere.",
-    "accountDeleteTitle": "Slet konto og alle data",
-    "accountDeleteBody": "Fjerner dine personoplysninger permanent: læringshistorik, sessioner, profil og gemte adgangstokens. Af juridiske grunde opbevares fakturaer i den lovpligtige opbevaringsperiode (§ 147 AO, den tyske skattelov). Derefter bliver du logget ud.",
-    "accountDelete": "Slet konto",
-    "accountConfirmTitle": "Vil du slette kontoen permanent?",
-    "accountConfirmBody": "Handlingen kan ikke fortrydes. Læringshistorik, sessioner, profil og gemte adgangstokens fjernes.",
-    "accountDeleted": "Konto slettet",
-    "accountDeletedBody": "Dine data er fjernet. Du bliver nu logget ud."
+    "accountDeleteTitle": "Slet alle data i Coach",
+    "accountDeleteBody": "Fjerner dine data i Coach permanent: læringshistorik, sessioner, Coach-profil og gemte adgangstokens. Din PulseNorth-konto består. Du kan få hele din konto slettet i Hub under »Profil › Mine data«. Af juridiske grunde opbevares fakturaer i den lovpligtige opbevaringsperiode (§ 147 AO, den tyske skattelov). Derefter bliver du logget ud.",
+    "accountDelete": "Slet Coach-data",
+    "accountConfirmTitle": "Vil du slette alle data i Coach permanent?",
+    "accountConfirmBody": "Handlingen kan ikke fortrydes. Læringshistorik, sessioner, Coach-profil og gemte adgangstokens fjernes. Din PulseNorth-konto består.",
+    "accountDeleted": "Coach-data slettet",
+    "accountDeletedBody": "Dine data i Coach er fjernet. Du bliver nu logget ud."
   },
   "noAccess": {
     "title": "Ingen adgang til AI-samtalecoach",

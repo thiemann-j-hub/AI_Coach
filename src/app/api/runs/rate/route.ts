@@ -61,7 +61,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    logger.api("/api/runs/rate", "saved", { uid, sessionId, runId, rating });
+    // 30.11.2026: ohne die Sterne. Die Bewertung steht am Lauf der Person, nicht neben ihrer Kennung im Protokoll.
+    logger.api("/api/runs/rate", "saved", { uid, sessionId, runId });
     return NextResponse.json({ ok: true, rating }, { status: 200 });
   } catch (err: any) {
     logger.apiError("/api/runs/rate", err);

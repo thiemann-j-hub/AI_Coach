@@ -28,7 +28,8 @@
     "sessionExpired": "La sessió ha caducat — torneu a iniciar la sessió",
     "reLogin": "Torna a iniciar la sessió",
     "languageLoadFailed": "No s'ha pogut carregar l'idioma. Torneu-ho a provar.",
-    "deleteFailed": "No s'ha pogut eliminar"
+    "deleteFailed": "No s'ha pogut eliminar",
+    "sensitiveHint": "No introduïu dades sobre la salut ni d'altres igual de personals, tampoc sobre altres persones."
   },
   "nav": {
     "analyze": "Anàlisi de transcripció",
@@ -471,7 +472,7 @@
     "statusSaving": "S'està desant el run…",
     "statusOpening": "S'està obrint l'informe…",
     "saveTranscript": "Desa la transcripció amb el run",
-    "saveTranscriptHint": "Desa el text analitzat (anonimitzat) perquè el pugueu consultar més tard a l'informe.",
+    "saveTranscriptHint": "Desa el text tal com s'envia a la IA perquè el pugueu consultar més tard a l'informe. Sense anonimització, conté els noms reals.",
     "retrySave": "Torna a intentar desar",
     "saveFailed": "L'anàlisi s'ha completat, però no s'ha pogut desar. El vostre resultat es conserva — torneu a intentar desar.",
     "anonymizeOffWarning": "Sense anonimització, els noms reals de la transcripció s'envien al model d'IA.",
@@ -585,7 +586,8 @@
     "notFound": "No s'ha trobat",
     "internalError": "Error intern del servidor",
     "rateLimited": "Massa sol·licituds. Torneu-ho a provar més tard.",
-    "sessionExpired": "La sessió ha caducat — torneu a iniciar la sessió"
+    "sessionExpired": "La sessió ha caducat — torneu a iniciar la sessió",
+    "deleteIncomplete": "L'eliminació no s'ha completat. Torneu-ho a provar d'aquí a un moment."
   },
   "entry": {
     "title": "Practicar",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "S'han eliminat {runs} anàlisis i {points} punts de mesura del radar.",
     "deleting": "S'està eliminant…",
     "tryAgainLater": "Torneu-ho a provar més tard.",
-    "accountDeleteTitle": "Elimina el compte i totes les dades",
-    "accountDeleteBody": "Elimina definitivament les vostres dades personals: historial d'aprenentatge, sessions, perfil i testimonis d'accés desats. Per motius legals, les factures es conserven durant el termini legal de conservació (§ 147 AO, codi tributari alemany). Després se us tancarà la sessió.",
-    "accountDelete": "Elimina el compte",
-    "accountConfirmTitle": "Voleu eliminar el compte definitivament?",
-    "accountConfirmBody": "Aquesta acció és irreversible. S'eliminaran l'historial d'aprenentatge, les sessions, el perfil i els testimonis d'accés desats.",
-    "accountDeleted": "Compte eliminat",
-    "accountDeletedBody": "Les vostres dades s'han eliminat. Ara se us tancarà la sessió."
+    "accountDeleteTitle": "Elimina totes les dades a Coach",
+    "accountDeleteBody": "Elimina definitivament les vostres dades a Coach: historial d'aprenentatge, sessions, perfil de Coach i testimonis d'accés desats. El vostre compte de PulseNorth es manté. Per demanar l'eliminació de tot el compte, aneu al Hub, a «Perfil › Les meves dades». Per motius legals, les factures es conserven durant el termini legal de conservació (§ 147 AO, codi tributari alemany). Després se us tancarà la sessió.",
+    "accountDelete": "Elimina les dades de Coach",
+    "accountConfirmTitle": "Voleu eliminar definitivament totes les dades a Coach?",
+    "accountConfirmBody": "Aquesta acció és irreversible. S'eliminaran l'historial d'aprenentatge, les sessions, el perfil de Coach i els testimonis d'accés desats. El vostre compte de PulseNorth es manté.",
+    "accountDeleted": "Dades de Coach eliminades",
+    "accountDeletedBody": "Les vostres dades a Coach s'han eliminat. Ara se us tancarà la sessió."
   },
   "noAccess": {
     "title": "Sense accés a Coach de conversa amb IA",

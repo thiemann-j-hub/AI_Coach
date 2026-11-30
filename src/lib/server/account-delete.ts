@@ -17,6 +17,10 @@ import "server-only";
  *
  * Robustheit: jede Einzel-Löschung ist gekapselt; ein 404/Fehler an einem Doc
  * stoppt die Kaskade nicht (best-effort, aber Zähler melden das Ergebnis).
+ *
+ * 30.11.2026: Ein Lauf wird nur gelöscht, wenn sein Messpunkt (mit den Belegzitaten) weg ist. Lässt sich der
+ * Messpunkt nicht löschen, bleibt der Lauf stehen (`runsKept`), damit ein neuer Versuch ihn noch findet; die Routen
+ * melden das als Fehler statt als Erfolg. Vorher blieb der Messpunkt dann für immer liegen.
  */
 import {
   runsContainer,
@@ -28,6 +32,7 @@ import {
   deleteItem,
 } from "@/lib/cosmos";
 import { deleteCoachMeasurement } from "@/lib/server/radar-emit";
+import { messpunktLuecke } from "@/lib/server/messpunkt-luecke";
 import { isPrivateScenarioId } from "@/lib/server/scenario-store";
 import { deleteSpielbuch } from "@/lib/server/spielbuch/store";
 import { logger } from "@/lib/logger";
@@ -46,6 +51,8 @@ async function safeDelete(fn: () => Promise<unknown>): Promise<boolean> {
 export interface HistoryDeletionResult {
   runsDeleted: number;
   measurementsDeleted: number;
+  /** Läufe, die stehen blieben, weil sich ihr Messpunkt nicht löschen ließ. Größer 0 heißt: unvollständig. */
+  runsKept: number;
 }
 
 /** Lern-Historie hart löschen: alle runs des uid + deren Radar-Messpunkte. */
@@ -63,11 +70,17 @@ export async function deleteLearningHistory(
 
   let runsDeleted = 0;
   let measurementsDeleted = 0;
+  let runsKept = 0;
   for (const r of runs) {
     if (!r.sessionId) continue;
     // Radar-Messpunkt (runId = r.id) über die möglichen workspaceId-pk-Werte löschen.
-    const measured = await deleteCoachMeasurement(r.id, [r.workspaceId, oid]).catch(() => ({ deleted: 0 }));
-    measurementsDeleted += measured.deleted;
+    const measured = await deleteCoachMeasurement(r.id, [r.workspaceId, oid]).catch(() => ({ deleted: 0, failed: 1 }));
+    measurementsDeleted += measured?.deleted ?? 0;
+    // Messpunkt nicht gelöscht: Der Lauf bleibt, sonst fände ihn kein neuer Versuch mehr.
+    if (messpunktLuecke(measured)) {
+      runsKept++;
+      continue;
+    }
     // Analyse-Run HART löschen (nicht soft) — echte Erasure.
     if (await safeDelete(() => deleteItem(runsContainer(), r.id, r.sessionId as string))) {
       runsDeleted++;
@@ -81,9 +94,10 @@ export async function deleteLearningHistory(
     uid,
     runsDeleted,
     measurementsDeleted,
+    runsKept,
     runsFound: runs.length,
   });
-  return { runsDeleted, measurementsDeleted };
+  return { runsDeleted, measurementsDeleted, runsKept };
 }
 
 /**
@@ -114,12 +128,24 @@ export interface AccountDeletionResult extends HistoryDeletionResult {
   profileDeleted: boolean;
 }
 
-/** Vollständige Account-Löschung (Lern-Historie + personenbezogene Konten-Daten). */
+/**
+ * Vollständige Account-Löschung (Lern-Historie + personenbezogene Konten-Daten).
+ *
+ * `beiLueckeAnhalten` (Selbstbedienung im Profil): Blieben Läufe stehen, weil sich ihr Messpunkt nicht löschen ließ,
+ * hält die Löschung hier an. Sitzungen und Profil bleiben, die Person bleibt angemeldet, sieht den Fehler und
+ * versucht es noch einmal. Die Dienst-Wege (Anonymisieren, Vertragsende) löschen dagegen weiter, so viel wie geht,
+ * und melden die Lücke.
+ */
 export async function deleteAccount(
   uid: string,
-  oid: string | null
+  oid: string | null,
+  opts?: { beiLueckeAnhalten?: boolean }
 ): Promise<AccountDeletionResult> {
   const history = await deleteLearningHistory(uid, oid);
+  if (opts?.beiLueckeAnhalten && history.runsKept > 0) {
+    logger.api("account/delete", "angehalten-messpunkt", { uid, ...history });
+    return { ...history, sessionsDeleted: 0, usageDeleted: 0, tokenStoreDeleted: false, profileDeleted: false };
+  }
 
   // Sessions (pk /id, Feld uid)
   const sessions = await queryItems<IdRow>(

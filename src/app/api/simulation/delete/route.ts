@@ -5,6 +5,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { getApiMessages } from "@/lib/server/get-request-locale";
 import { simulationEnabled } from "@/lib/simulation/flags";
 import { deleteSimulation } from "@/lib/server/simulation-store";
+import { LOESCHEN_UNVOLLSTAENDIG, MesspunktLoeschFehler } from "@/lib/server/messpunkt-luecke";
 import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
@@ -54,6 +55,14 @@ export async function POST(req: NextRequest) {
     });
     return NextResponse.json({ ok: true });
   } catch (err) {
+    // 30.11.2026: Der Messpunkt ließ sich nicht löschen, das Rollenspiel steht noch. Die Person versucht es noch einmal.
+    if (err instanceof MesspunktLoeschFehler) {
+      logger.api("/api/simulation/delete", "messpunkt-nicht-geloescht", { uid: auth.uid, simId: err.runId });
+      return NextResponse.json(
+        { ok: false, error: getApiMessages(req).deleteIncomplete, code: LOESCHEN_UNVOLLSTAENDIG.code },
+        { status: LOESCHEN_UNVOLLSTAENDIG.status }
+      );
+    }
     logger.apiError("/api/simulation/delete", err);
     return NextResponse.json(
       { ok: false, error: "Internal server error", code: "INTERNAL_ERROR" },

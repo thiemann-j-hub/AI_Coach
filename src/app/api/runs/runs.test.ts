@@ -477,3 +477,47 @@ describe("Monatsgrenze der Rückgabe", () => {
     );
   });
 });
+
+describe("Messpunkt verlässlich mitlöschen (30.11.2026)", () => {
+  const zaehlerId = (uid = h.uid) => `${uid}_rueckgaben_${refundMonthKey(Date.now())}`;
+  const zaehler = (uid = h.uid) => db.get<Record<string, any>>("usage", zaehlerId(uid), zaehlerId(uid));
+
+  it("lässt sich der Messpunkt nicht löschen, bleibt die Analyse stehen: Fehler, kein Credit, kein Vermerk, kein Platz des Monats", async () => {
+    analyse({ createdAt: vor(2 * MIN) });
+    h.messpunkt.mockImplementationOnce(async () => ({ deleted: 0, failed: 1 }));
+
+    const r = await loeschen();
+    expect(r.status).toBe(503);
+    expect(r.json).toMatchObject({ ok: false, code: "DELETE_INCOMPLETE", error: getDictionary("de").api.deleteIncomplete });
+    // Die Analyse steht noch, mit allem, was ein neuer Versuch braucht.
+    expect(laufDoc()).toMatchObject({ id: RID, centralSpendTxId: "tx-1", summary: "Zusammenfassung" });
+    expect(h.refund).not.toHaveBeenCalled();
+    expect(db.vermerke()).toEqual([]);
+    expect(zaehler()).toBeFalsy();
+  });
+
+  it("der zweite Versuch löscht und gibt den Credit genau einmal zurück", async () => {
+    analyse({ createdAt: vor(2 * MIN) });
+    h.messpunkt.mockImplementationOnce(async () => ({ deleted: 0, failed: 1 }));
+    expect((await loeschen()).status).toBe(503);
+
+    const r = await loeschen();
+    expect(r).toMatchObject({ status: 200, json: { ok: true, deleted: true, refunded: true } });
+    expect(laufDoc()).toBeFalsy();
+    expect(h.refund).toHaveBeenCalledTimes(1);
+    expect(db.vermerke()).toEqual([]);
+    expect(zaehler()).toMatchObject({ anzahl: 1 });
+  });
+
+  it("erst der Messpunkt, dann die Analyse", async () => {
+    analyse({ createdAt: vor(30 * MIN) });
+    let analyseDaBeimMesspunkt: unknown = null;
+    h.messpunkt.mockImplementationOnce(async () => {
+      analyseDaBeimMesspunkt = laufDoc();
+      return { deleted: 1, failed: 0 };
+    });
+    expect((await loeschen()).status).toBe(200);
+    expect(analyseDaBeimMesspunkt).toMatchObject({ id: RID });
+    expect(laufDoc()).toBeFalsy();
+  });
+});

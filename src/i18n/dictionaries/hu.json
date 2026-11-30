@@ -28,7 +28,8 @@
     "sessionExpired": "A munkamenet lejárt – kérjük, jelentkezzen be újra",
     "reLogin": "Újbóli bejelentkezés",
     "languageLoadFailed": "A nyelvet nem sikerült betölteni. Próbálja újra.",
-    "deleteFailed": "A törlés nem sikerült"
+    "deleteFailed": "A törlés nem sikerült",
+    "sensitiveHint": "Ne adjon meg egészségre vonatkozó vagy más, hasonlóan személyes adatot, másokról sem."
   },
   "nav": {
     "analyze": "Átirat-elemzés",
@@ -471,7 +472,7 @@
     "statusSaving": "Futtatás mentése…",
     "statusOpening": "Jelentés megnyitása…",
     "saveTranscript": "Átirat mentése a futtatással együtt",
-    "saveTranscriptHint": "Elmenti az elemzett (anonimizált) szöveget, hogy később megnézhesse a jelentésben.",
+    "saveTranscriptHint": "Úgy menti el a szöveget, ahogyan az a mesterséges intelligenciához kerül, hogy később megnézhesse a jelentésben. Anonimizálás nélkül a valódi neveket tartalmazza.",
     "retrySave": "Mentés újrapróbálása",
     "saveFailed": "Az elemzés sikerült, de a mentés nem. Az eredménye megmarad — próbálja újra a mentést.",
     "anonymizeOffWarning": "Anonimizálás nélkül az átirat valódi nevei az MI-modellhez kerülnek.",
@@ -585,7 +586,8 @@
     "notFound": "Nem található",
     "internalError": "Belső szerverhiba",
     "rateLimited": "Túl sok kérés. Próbálja újra később.",
-    "sessionExpired": "A munkamenet lejárt – kérjük, jelentkezzen be újra"
+    "sessionExpired": "A munkamenet lejárt – kérjük, jelentkezzen be újra",
+    "deleteIncomplete": "A törlés nem fejeződött be teljesen. Kérjük, próbálja meg rövidesen újra."
   },
   "entry": {
     "title": "Gyakorlás",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "{runs} elemzés és {points} radar-mérési pont törölve.",
     "deleting": "Törlés…",
     "tryAgainLater": "Kérjük, próbálja újra később.",
-    "accountDeleteTitle": "Fiók és minden adat törlése",
-    "accountDeleteBody": "Véglegesen eltávolítja a személyes adatait: tanulási előzmények, munkamenetek, profil és tárolt hozzáférési tokenek. Jogszabályi okokból a számlák a törvényes megőrzési idő végéig megmaradnak (§ 147 AO, német adótörvény). Ezután kijelentkeztetjük.",
-    "accountDelete": "Fiók törlése",
-    "accountConfirmTitle": "Véglegesen törli a fiókot?",
-    "accountConfirmBody": "Ez a művelet visszavonhatatlan. A tanulási előzmények, a munkamenetek, a profil és a tárolt hozzáférési tokenek törlődnek.",
-    "accountDeleted": "Fiók törölve",
-    "accountDeletedBody": "Az adatait eltávolítottuk. Most kijelentkeztetjük."
+    "accountDeleteTitle": "Minden adat törlése a Coachban",
+    "accountDeleteBody": "Véglegesen eltávolítja a Coachban tárolt adatait: tanulási előzmények, munkamenetek, Coach-profil és tárolt hozzáférési tokenek. PulseNorth-fiókja megmarad. A teljes fiók törlését a Hubban, a „Profil › Az adataim” részben kérheti. Jogszabályi okokból a számlák a törvényes megőrzési idő végéig megmaradnak (§ 147 AO, német adótörvény). Ezután kijelentkeztetjük.",
+    "accountDelete": "Coach-adatok törlése",
+    "accountConfirmTitle": "Véglegesen törli a Coachban tárolt összes adatot?",
+    "accountConfirmBody": "Ez a művelet visszavonhatatlan. A tanulási előzmények, a munkamenetek, a Coach-profil és a tárolt hozzáférési tokenek törlődnek. PulseNorth-fiókja megmarad.",
+    "accountDeleted": "Coach-adatok törölve",
+    "accountDeletedBody": "A Coachban tárolt adatait eltávolítottuk. Most kijelentkeztetjük."
   },
   "noAccess": {
     "title": "Nincs hozzáférés az MI-beszélgetéscoach alkalmazáshoz",

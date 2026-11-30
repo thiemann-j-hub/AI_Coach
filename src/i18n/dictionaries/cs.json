@@ -28,7 +28,8 @@
     "sessionExpired": "Relace vypršela — přihlaste se znovu",
     "reLogin": "Přihlásit znovu",
     "languageLoadFailed": "Jazyk se nepodařilo načíst. Zkuste to znovu.",
-    "deleteFailed": "Smazání se nezdařilo"
+    "deleteFailed": "Smazání se nezdařilo",
+    "sensitiveHint": "Nezadávejte údaje o zdraví ani jiné podobně osobní informace, a to ani o jiných lidech."
   },
   "nav": {
     "analyze": "Analýza přepisu",
@@ -471,7 +472,7 @@
     "statusSaving": "Ukládání runu…",
     "statusOpening": "Otevírání reportu…",
     "saveTranscript": "Uložit přepis",
-    "saveTranscriptHint": "Uloží analyzovaný (anonymizovaný) text, abyste si jej mohli později prohlédnout v reportu.",
+    "saveTranscriptHint": "Uloží text tak, jak se odesílá umělé inteligenci, abyste si jej mohli později prohlédnout v reportu. Bez anonymizace obsahuje skutečná jména.",
     "retrySave": "Zopakovat uložení",
     "saveFailed": "Analýza proběhla úspěšně, ale uložení selhalo. Výsledek zůstává zachován — zopakujte uložení.",
     "anonymizeOffWarning": "Bez anonymizace se modelu AI odesílají skutečná jména z přepisu.",
@@ -585,7 +586,8 @@
     "notFound": "Nenalezeno",
     "internalError": "Interní chyba serveru",
     "rateLimited": "Příliš mnoho požadavků. Zkuste to prosím později.",
-    "sessionExpired": "Relace vypršela — přihlaste se znovu"
+    "sessionExpired": "Relace vypršela — přihlaste se znovu",
+    "deleteIncomplete": "Smazání se nepodařilo dokončit. Zkuste to prosím za chvíli znovu."
   },
   "entry": {
     "title": "Trénovat",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "Odstraněno: analýzy {runs}, body měření radaru {points}.",
     "deleting": "Maže se…",
     "tryAgainLater": "Zkuste to prosím později znovu.",
-    "accountDeleteTitle": "Smazat účet a všechna data",
-    "accountDeleteBody": "Trvale odstraní vaše osobní údaje: historii učení, relace, profil a uložené přístupové tokeny. Ze zákonných důvodů zůstávají faktury uchovány po zákonnou dobu archivace (§ 147 AO, německý daňový řád). Poté proběhne odhlášení.",
-    "accountDelete": "Smazat účet",
-    "accountConfirmTitle": "Trvale smazat účet?",
-    "accountConfirmBody": "Tato akce je nevratná. Historie učení, relace, profil a uložené přístupové tokeny budou odstraněny.",
-    "accountDeleted": "Účet smazán",
-    "accountDeletedBody": "Vaše data byla odstraněna. Nyní proběhne odhlášení."
+    "accountDeleteTitle": "Smazat všechna data v aplikaci Coach",
+    "accountDeleteBody": "Trvale odstraní vaše data v aplikaci Coach: historii učení, relace, profil v aplikaci Coach a uložené přístupové tokeny. Váš účet PulseNorth zůstává zachován. O smazání celého účtu požádáte v Hubu v části „Profil › Moje údaje“. Ze zákonných důvodů zůstávají faktury uchovány po zákonnou dobu archivace (§ 147 AO, německý daňový řád). Poté proběhne odhlášení.",
+    "accountDelete": "Smazat data aplikace Coach",
+    "accountConfirmTitle": "Trvale smazat všechna data v aplikaci Coach?",
+    "accountConfirmBody": "Tato akce je nevratná. Historie učení, relace, profil v aplikaci Coach a uložené přístupové tokeny budou odstraněny. Váš účet PulseNorth zůstává zachován.",
+    "accountDeleted": "Data aplikace Coach smazána",
+    "accountDeletedBody": "Vaše data v aplikaci Coach byla odstraněna. Nyní proběhne odhlášení."
   },
   "noAccess": {
     "title": "Nemáte přístup k nástroji AI kouč rozhovorů",

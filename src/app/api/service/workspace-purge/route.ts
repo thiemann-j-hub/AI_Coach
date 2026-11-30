@@ -56,6 +56,8 @@ export async function POST(req: NextRequest) {
     try {
       const geloescht = await deleteAccount(uid, oid);
       jePerson.set(oid, (jePerson.get(oid) ?? false) || etwasGeloescht(geloescht));
+      // 30.11.2026: Läufe, deren Messpunkt sich nicht löschen ließ, blieben stehen. Das ist ein Fehler im Bericht.
+      if (geloescht.runsKept > 0) report.errors.push(`account ${uid.slice(0, 10)}…: ${geloescht.runsKept} Läufe nicht gelöscht (Messpunkt)`);
       // Szenario-Wünsche der Person (runs, Partition wish:<uid>)
       const wishes = await queryItems<{ id: string }>(runsContainer(), "SELECT c.id FROM c WHERE c.sessionId = @pk", [{ name: "@pk", value: `wish:${uid}` }]);
       for (const w of wishes) {

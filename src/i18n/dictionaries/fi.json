@@ -28,7 +28,8 @@
     "sessionExpired": "Istunto on vanhentunut – kirjaudu uudelleen",
     "reLogin": "Kirjaudu uudelleen",
     "languageLoadFailed": "Kielen lataaminen ei onnistunut. Yritä uudelleen.",
-    "deleteFailed": "Poistaminen epäonnistui"
+    "deleteFailed": "Poistaminen epäonnistui",
+    "sensitiveHint": "Älä kirjoita terveyteen liittyviä tai muita yhtä henkilökohtaisia tietoja, älä myöskään muista ihmisistä."
   },
   "nav": {
     "analyze": "Transkriptioanalyysi",
@@ -471,7 +472,7 @@
     "statusSaving": "Tallennetaan analyysia…",
     "statusOpening": "Avataan raporttia…",
     "saveTranscript": "Tallenna transkriptio analyysin mukana",
-    "saveTranscriptHint": "Tallentaa analysoidun (anonymisoidun) tekstin, jotta voit tarkastella sitä myöhemmin raportissa.",
+    "saveTranscriptHint": "Tallentaa tekstin sellaisena kuin se lähetetään tekoälylle, jotta voit tarkastella sitä myöhemmin raportissa. Ilman anonymisointia siinä ovat oikeat nimet.",
     "retrySave": "Yritä tallennusta uudelleen",
     "saveFailed": "Analyysi onnistui, mutta tallennus epäonnistui. Tuloksesi säilyy — yritä tallennusta uudelleen.",
     "anonymizeOffWarning": "Ilman anonymisointia litteroinnin oikeat nimet lähetetään tekoälymallille.",
@@ -585,7 +586,8 @@
     "notFound": "Ei löytynyt",
     "internalError": "Sisäinen palvelinvirhe",
     "rateLimited": "Liian monta pyyntöä. Yritä myöhemmin uudelleen.",
-    "sessionExpired": "Istunto on vanhentunut – kirjaudu uudelleen"
+    "sessionExpired": "Istunto on vanhentunut – kirjaudu uudelleen",
+    "deleteIncomplete": "Poistaminen ei onnistunut kokonaan. Yritä hetken kuluttua uudelleen."
   },
   "entry": {
     "title": "Harjoittele",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "Poistettu: analyyseja {runs}, tutkan mittauspisteitä {points}.",
     "deleting": "Poistetaan…",
     "tryAgainLater": "Yritä myöhemmin uudelleen.",
-    "accountDeleteTitle": "Poista tili ja kaikki tiedot",
-    "accountDeleteBody": "Poistaa henkilötietosi pysyvästi: oppimishistorian, istunnot, profiilin ja tallennetut käyttöoikeustunnisteet. Lakisääteisistä syistä laskut säilytetään lakisääteisen säilytysajan (§ 147 AO, Saksan verolaki). Sen jälkeen sinut kirjataan ulos.",
-    "accountDelete": "Poista tili",
-    "accountConfirmTitle": "Poistetaanko tili pysyvästi?",
-    "accountConfirmBody": "Toimintoa ei voi peruuttaa. Oppimishistoria, istunnot, profiili ja tallennetut käyttöoikeustunnisteet poistetaan.",
-    "accountDeleted": "Tili poistettu",
-    "accountDeletedBody": "Tietosi on poistettu. Sinut kirjataan nyt ulos."
+    "accountDeleteTitle": "Poista kaikki tiedot Coachista",
+    "accountDeleteBody": "Poistaa tietosi Coachista pysyvästi: oppimishistorian, istunnot, Coach-profiilin ja tallennetut käyttöoikeustunnisteet. PulseNorth-tilisi säilyy. Koko tilin poistoa voit pyytää Hubissa kohdassa ”Profiili › Omat tiedot”. Lakisääteisistä syistä laskut säilytetään lakisääteisen säilytysajan (§ 147 AO, Saksan verolaki). Sen jälkeen sinut kirjataan ulos.",
+    "accountDelete": "Poista Coach-tiedot",
+    "accountConfirmTitle": "Poistetaanko kaikki tiedot Coachista pysyvästi?",
+    "accountConfirmBody": "Toimintoa ei voi peruuttaa. Oppimishistoria, istunnot, Coach-profiili ja tallennetut käyttöoikeustunnisteet poistetaan. PulseNorth-tilisi säilyy.",
+    "accountDeleted": "Coach-tiedot poistettu",
+    "accountDeletedBody": "Tietosi on poistettu Coachista. Sinut kirjataan nyt ulos."
   },
   "noAccess": {
     "title": "Ei käyttöoikeutta Tekoäly-keskusteluvalmentaja-sovellukseen",

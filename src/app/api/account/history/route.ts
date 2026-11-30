@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/api-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getApiMessages } from "@/lib/server/get-request-locale";
 import { deleteLearningHistory } from "@/lib/server/account-delete";
+import { LOESCHEN_UNVOLLSTAENDIG } from "@/lib/server/messpunkt-luecke";
 import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
@@ -23,6 +24,14 @@ export async function DELETE(req: NextRequest) {
   const { uid, oid } = auth;
   try {
     const result = await deleteLearningHistory(uid, oid);
+    // 30.11.2026: Blieben Läufe stehen, weil sich ihr Messpunkt nicht löschen ließ, ist das kein Erfolg.
+    // Die Profil-Seite zeigt dann „Löschen fehlgeschlagen, bitte später erneut“; ein neuer Versuch holt es nach.
+    if (result.runsKept > 0) {
+      return NextResponse.json(
+        { ok: false, error: "delete_incomplete", code: LOESCHEN_UNVOLLSTAENDIG.code, ...result },
+        { status: LOESCHEN_UNVOLLSTAENDIG.status }
+      );
+    }
     return NextResponse.json({ ok: true, ...result });
   } catch (e) {
     logger.apiError("/api/account/history", e);

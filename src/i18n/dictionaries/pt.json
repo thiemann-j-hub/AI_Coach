@@ -28,7 +28,8 @@
     "sessionExpired": "Sessão expirada — inicie sessão novamente",
     "reLogin": "Iniciar sessão novamente",
     "languageLoadFailed": "Não foi possível carregar o idioma. Tente novamente.",
-    "deleteFailed": "Falha ao eliminar"
+    "deleteFailed": "Falha ao eliminar",
+    "sensitiveHint": "Não introduza informações sobre saúde ou outros dados igualmente pessoais, nem sobre outras pessoas."
   },
   "nav": {
     "analyze": "Análise de transcrição",
@@ -471,7 +472,7 @@
     "statusSaving": "A guardar o run…",
     "statusOpening": "A abrir o relatório…",
     "saveTranscript": "Guardar a transcrição com o run",
-    "saveTranscriptHint": "Guarda o texto analisado (anonimizado) para o poder consultar mais tarde no relatório.",
+    "saveTranscriptHint": "Guarda o texto tal como é enviado à IA, para o poder consultar mais tarde no relatório. Sem anonimização, contém os nomes reais.",
     "retrySave": "Tentar guardar novamente",
     "saveFailed": "Análise concluída, mas a gravação falhou. O seu resultado mantém-se — tente guardar novamente.",
     "anonymizeOffWarning": "Sem anonimização, os nomes reais da transcrição são enviados ao modelo de IA.",
@@ -585,7 +586,8 @@
     "notFound": "Não encontrado",
     "internalError": "Erro interno do servidor",
     "rateLimited": "Demasiados pedidos. Tente novamente mais tarde.",
-    "sessionExpired": "Sessão expirada — inicie sessão novamente"
+    "sessionExpired": "Sessão expirada — inicie sessão novamente",
+    "deleteIncomplete": "A eliminação não foi concluída. Tente novamente dentro de momentos."
   },
   "entry": {
     "title": "Praticar",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "Removido: {runs} análises e {points} pontos de medição do radar.",
     "deleting": "A eliminar…",
     "tryAgainLater": "Tente novamente mais tarde.",
-    "accountDeleteTitle": "Eliminar a conta e todos os dados",
-    "accountDeleteBody": "Remove de forma permanente os seus dados pessoais: histórico de aprendizagem, sessões, perfil e tokens de acesso guardados. Por motivos legais, as faturas são conservadas durante o prazo legal de conservação (§ 147 AO, código fiscal alemão). Em seguida, a sua sessão será terminada.",
-    "accountDelete": "Eliminar a conta",
-    "accountConfirmTitle": "Eliminar a conta definitivamente?",
-    "accountConfirmBody": "Esta ação é irreversível. O histórico de aprendizagem, as sessões, o perfil e os tokens de acesso guardados serão removidos.",
-    "accountDeleted": "Conta eliminada",
-    "accountDeletedBody": "Os seus dados foram removidos. A sua sessão vai agora ser terminada."
+    "accountDeleteTitle": "Eliminar todos os dados no Coach",
+    "accountDeleteBody": "Remove de forma permanente os seus dados no Coach: histórico de aprendizagem, sessões, perfil do Coach e tokens de acesso guardados. A sua conta PulseNorth mantém-se. Para pedir a eliminação de toda a conta, vá ao Hub, em «Perfil › Os meus dados». Por motivos legais, as faturas são conservadas durante o prazo legal de conservação (§ 147 AO, código fiscal alemão). Em seguida, a sua sessão será terminada.",
+    "accountDelete": "Eliminar os dados do Coach",
+    "accountConfirmTitle": "Eliminar definitivamente todos os dados no Coach?",
+    "accountConfirmBody": "Esta ação é irreversível. O histórico de aprendizagem, as sessões, o perfil do Coach e os tokens de acesso guardados serão removidos. A sua conta PulseNorth mantém-se.",
+    "accountDeleted": "Dados do Coach eliminados",
+    "accountDeletedBody": "Os seus dados no Coach foram removidos. A sua sessão vai agora ser terminada."
   },
   "noAccess": {
     "title": "Sem acesso a Coach de conversação com IA",

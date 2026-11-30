@@ -92,10 +92,10 @@ export async function POST(req: NextRequest) {
     if (doc.status !== "finished" || !doc.commitment?.text) {
       return NextResponse.json({ ok: false, code: "NO_COMMITMENT" }, { status: 409 });
     }
+    // 30.11.2026: ohne das gemeldete Ergebnis (geklappt, teilweise, nicht): Es steht am Lauf der Person, nicht im Protokoll.
     logger.api("/api/simulation/transfer-check", "ok", {
       uid: auth.uid,
       simId: doc.id,
-      outcome: parsed.data.outcome,
     });
     return NextResponse.json({ ok: true, transferCheck: doc.transferCheck });
   } catch (err) {

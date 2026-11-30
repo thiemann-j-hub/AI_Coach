@@ -28,7 +28,8 @@
     "sessionExpired": "Sessionen har gått ut – logga in igen",
     "reLogin": "Logga in igen",
     "languageLoadFailed": "Språket kunde inte laddas. Försök igen.",
-    "deleteFailed": "Raderingen misslyckades"
+    "deleteFailed": "Raderingen misslyckades",
+    "sensitiveHint": "Ange inga uppgifter om hälsa eller annat lika personligt, inte heller om andra."
   },
   "nav": {
     "analyze": "Transkriptanalys",
@@ -471,7 +472,7 @@
     "statusSaving": "Sparar körningen…",
     "statusOpening": "Öppnar rapporten…",
     "saveTranscript": "Spara transkriptet med körningen",
-    "saveTranscriptHint": "Sparar den analyserade (anonymiserade) texten så att du kan se den senare i rapporten.",
+    "saveTranscriptHint": "Sparar texten så som den skickas till AI:n, så att du kan se den senare i rapporten. Utan anonymisering innehåller den de riktiga namnen.",
     "retrySave": "Försök spara igen",
     "saveFailed": "Analysen lyckades, men sparandet misslyckades. Ditt resultat finns kvar — försök spara igen.",
     "anonymizeOffWarning": "Utan anonymisering skickas riktiga namn från transkriptionen till AI-modellen.",
@@ -585,7 +586,8 @@
     "notFound": "Hittades inte",
     "internalError": "Internt serverfel",
     "rateLimited": "För många förfrågningar. Försök igen senare.",
-    "sessionExpired": "Sessionen har gått ut – logga in igen"
+    "sessionExpired": "Sessionen har gått ut – logga in igen",
+    "deleteIncomplete": "Raderingen slutfördes inte helt. Försök igen om en stund."
   },
   "entry": {
     "title": "Öva",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "{runs} analyser och {points} radarmätpunkter togs bort.",
     "deleting": "Raderar…",
     "tryAgainLater": "Försök igen senare.",
-    "accountDeleteTitle": "Radera konto och alla uppgifter",
-    "accountDeleteBody": "Tar bort dina personuppgifter permanent: lärhistorik, sessioner, profil och sparade åtkomsttoken. Av juridiska skäl sparas fakturor under den lagstadgade lagringstiden (§ 147 AO, den tyska skattelagen). Därefter loggas du ut.",
-    "accountDelete": "Radera konto",
-    "accountConfirmTitle": "Vill du radera kontot permanent?",
-    "accountConfirmBody": "Åtgärden kan inte ångras. Lärhistorik, sessioner, profil och sparade åtkomsttoken tas bort.",
-    "accountDeleted": "Konto raderat",
-    "accountDeletedBody": "Dina uppgifter har tagits bort. Du loggas nu ut."
+    "accountDeleteTitle": "Radera alla uppgifter i Coach",
+    "accountDeleteBody": "Tar bort dina uppgifter i Coach permanent: lärhistorik, sessioner, Coach-profil och sparade åtkomsttoken. Ditt PulseNorth-konto finns kvar. Hela kontot kan du få raderat i Hub under ”Profil › Mina uppgifter”. Av juridiska skäl sparas fakturor under den lagstadgade lagringstiden (§ 147 AO, den tyska skattelagen). Därefter loggas du ut.",
+    "accountDelete": "Radera Coach-uppgifter",
+    "accountConfirmTitle": "Vill du radera alla uppgifter i Coach permanent?",
+    "accountConfirmBody": "Åtgärden kan inte ångras. Lärhistorik, sessioner, Coach-profil och sparade åtkomsttoken tas bort. Ditt PulseNorth-konto finns kvar.",
+    "accountDeleted": "Coach-uppgifter raderade",
+    "accountDeletedBody": "Dina uppgifter i Coach har tagits bort. Du loggas nu ut."
   },
   "noAccess": {
     "title": "Ingen åtkomst till AI-samtalscoach",

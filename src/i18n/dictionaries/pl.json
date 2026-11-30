@@ -28,7 +28,8 @@
     "sessionExpired": "Sesja wygasła — zaloguj się ponownie",
     "reLogin": "Zaloguj ponownie",
     "languageLoadFailed": "Nie udało się wczytać języka. Spróbuj ponownie.",
-    "deleteFailed": "Usuwanie nie powiodło się"
+    "deleteFailed": "Usuwanie nie powiodło się",
+    "sensitiveHint": "Nie podawaj informacji o zdrowiu ani innych równie osobistych danych, także o innych osobach."
   },
   "nav": {
     "analyze": "Analiza transkryptu",
@@ -471,7 +472,7 @@
     "statusSaving": "Zapisywanie runu…",
     "statusOpening": "Otwieranie raportu…",
     "saveTranscript": "Zapisz transkrypcję",
-    "saveTranscriptHint": "Zapisuje przeanalizowany (zanonimizowany) tekst, aby można było później przejrzeć go w raporcie.",
+    "saveTranscriptHint": "Zapisuje tekst w takiej postaci, w jakiej trafia do AI, aby można było później przejrzeć go w raporcie. Bez anonimizacji zawiera prawdziwe imiona i nazwiska.",
     "retrySave": "Ponów zapisywanie",
     "saveFailed": "Analiza powiodła się, ale zapisywanie nie. Twój wynik został zachowany — ponów zapisywanie.",
     "anonymizeOffWarning": "Bez anonimizacji prawdziwe nazwiska z transkrypcji są przesyłane do modelu AI.",
@@ -585,7 +586,8 @@
     "notFound": "Nie znaleziono",
     "internalError": "Wewnętrzny błąd serwera",
     "rateLimited": "Zbyt wiele żądań. Spróbuj ponownie później.",
-    "sessionExpired": "Sesja wygasła — zaloguj się ponownie"
+    "sessionExpired": "Sesja wygasła — zaloguj się ponownie",
+    "deleteIncomplete": "Usuwanie nie zostało w pełni zakończone. Spróbuj ponownie za chwilę."
   },
   "entry": {
     "title": "Ćwicz",
@@ -711,13 +713,13 @@
     "historyDeletedBody": "Usunięto: analizy {runs}, punkty pomiarowe radaru {points}.",
     "deleting": "Usuwanie…",
     "tryAgainLater": "Spróbuj ponownie później.",
-    "accountDeleteTitle": "Usuń konto i wszystkie dane",
-    "accountDeleteBody": "Trwale usuwa Twoje dane osobowe: historię nauki, sesje, profil i zapisane tokeny dostępu. Ze względów prawnych faktury są przechowywane przez ustawowy okres przechowywania (§ 147 AO, niemiecka ordynacja podatkowa). Następnie nastąpi wylogowanie.",
-    "accountDelete": "Usuń konto",
-    "accountConfirmTitle": "Trwale usunąć konto?",
-    "accountConfirmBody": "Tej operacji nie można cofnąć. Historia nauki, sesje, profil i zapisane tokeny dostępu zostaną usunięte.",
-    "accountDeleted": "Konto usunięte",
-    "accountDeletedBody": "Twoje dane zostały usunięte. Za chwilę nastąpi wylogowanie."
+    "accountDeleteTitle": "Usuń wszystkie dane w aplikacji Coach",
+    "accountDeleteBody": "Trwale usuwa Twoje dane w aplikacji Coach: historię nauki, sesje, profil w aplikacji Coach i zapisane tokeny dostępu. Twoje konto PulseNorth pozostaje. O usunięcie całego konta możesz poprosić w Hubie w sekcji „Profil › Moje dane”. Ze względów prawnych faktury są przechowywane przez ustawowy okres przechowywania (§ 147 AO, niemiecka ordynacja podatkowa). Następnie nastąpi wylogowanie.",
+    "accountDelete": "Usuń dane aplikacji Coach",
+    "accountConfirmTitle": "Trwale usunąć wszystkie dane w aplikacji Coach?",
+    "accountConfirmBody": "Tej operacji nie można cofnąć. Historia nauki, sesje, profil w aplikacji Coach i zapisane tokeny dostępu zostaną usunięte. Twoje konto PulseNorth pozostaje.",
+    "accountDeleted": "Dane aplikacji Coach usunięte",
+    "accountDeletedBody": "Twoje dane w aplikacji Coach zostały usunięte. Za chwilę nastąpi wylogowanie."
   },
   "noAccess": {
     "title": "Brak dostępu do narzędzia Coach rozmów AI",
