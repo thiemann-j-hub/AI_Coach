@@ -142,6 +142,17 @@ export function regelVerstoesse(
   return v;
 }
 
+/**
+ * Regeln der Methoden-Karte (04.12.2026). Sie stehen im Auftrag für das ganze Szenario (Regel 15) und im Auftrag für die
+ * Karte allein (`buildMethodenKartePrompt`).
+ */
+export const METHODEN_REGELN: readonly string[] = [
+  'name: höchstens 40 Zeichen und fünf Wörter. Er benennt das VORGEHEN, nicht Thema oder Anlass: eine einprägsame Formel aus den Stichworten der Schritte (»Anerkennung, Lücke, Weg«, »Bedarf, Verantwortung, Zusage«) oder ein Gegensatz (»Paket statt Prozent«, »Ich-Botschaft statt Vorwurf«). NICHT »Umgang mit …«, »…gespräch« oder »…verhandlung«, kein Markenname, kein Kürzel.',
+  'schritte: 3–4 Schritte, je höchstens 90 Zeichen, ohne Nummer davor, in der Reihenfolge, in der das Gespräch gelingt. Form: Stichwort plus Kern (»Frage: offen fragen, Stille aushalten, ein zweites Mal fragen«). ÜBERTRAGBAR auf andere Gespräche: ohne Namen, Zahlen, Rollenbezeichnungen (»die Kundin«) oder Einzelheiten dieses Falls; schreibe »der andere« oder »das Gegenüber«. Die Anwendung auf den Fall steht in approachHints.',
+  'Wer genau nach den Schritten vorgeht, muss die drei Ziele, die checkpoints und die concessionConditions erfüllen können: gleiche Reihenfolge, gleiche Zählregeln (verlangt ein checkpoint zweimaliges Nachfragen, steht das im Schritt).',
+  'Die Karte verrät nichts aus hiddenDrivers. Der Methodenname steht NUR in der Karte: nicht in goals, approachHints oder checkpoints.',
+];
+
 /** PURE (getestet): baut den Meta-Prompt des Generators. */
 export function buildScenarioGeneratorPrompt(args: ScenarioDraftArgs & {
   /** Fehlerliste des vorigen Versuchs (Retry) — leer beim ersten Lauf. */
@@ -183,10 +194,7 @@ AUTORENREGELN (hart, werden maschinell geprüft):
 13. persona.firma: ${args.privat ? 'weglassen (privates Szenario, keine Firmennamen).' : 'die Firma, bei der die ROLLE arbeitet (höchstens 80 Zeichen), NUR wenn BRIEF oder MATERIAL sie nennen; sonst das Feld weglassen. Erfinde keine Firma und übernimm keine aus den VORLAGEN.'}${args.privat ? `
 14. PRIVATES SZENARIO (die Person bereitet ihr echtes Gespräch vor): Übernimm KEINE Namen echter Personen oder Firmen aus dem BRIEF — ersetze sie durch Rollenbezeichnungen (»mein Projektleiter«, »die Kundin«, »das Unternehmen«) und gib der Spielfigur einen erfundenen, zur Rolle passenden Namen. Die vom Menschen beschriebenen Verhaltensweisen, Zahlen und Anlässe bleiben erhalten; erfinde nur, was für eine spielbare Rolle fehlt (Hintergrund, verdeckte Motive, Einwände, Freigabe-Regel, Endbedingungen). candidateBriefing in der Du-Form aus Sicht der Person.` : ''}
 15. candidateBriefing.methode: IMMER angeben. Die EINE Methode, die dieses Gespräch übt, als Karte mit name und schritte.
-   - name: höchstens 40 Zeichen und fünf Wörter. Er benennt das VORGEHEN, nicht Thema oder Anlass: eine einprägsame Formel aus den Stichworten der Schritte (»Anerkennung, Lücke, Weg«, »Bedarf, Verantwortung, Zusage«) oder ein Gegensatz (»Paket statt Prozent«, »Ich-Botschaft statt Vorwurf«). NICHT »Umgang mit …«, »…gespräch« oder »…verhandlung«, kein Markenname, kein Kürzel.
-   - schritte: 3–4 Schritte, je höchstens 90 Zeichen, ohne Nummer davor, in der Reihenfolge, in der das Gespräch gelingt. Form: Stichwort plus Kern (»Frage: offen fragen, Stille aushalten, ein zweites Mal fragen«). ÜBERTRAGBAR auf andere Gespräche: ohne Namen, Zahlen, Rollenbezeichnungen (»die Kundin«) oder Einzelheiten dieses Falls; schreibe »der andere« oder »das Gegenüber«. Die Anwendung auf den Fall steht in approachHints.
-   - Wer genau nach den Schritten vorgeht, muss die drei Ziele, die checkpoints und die concessionConditions erfüllen können: gleiche Reihenfolge, gleiche Zählregeln (verlangt ein checkpoint zweimaliges Nachfragen, steht das im Schritt).
-   - Die Karte verrät nichts aus hiddenDrivers. Der Methodenname steht NUR in der Karte: nicht in goals, approachHints oder checkpoints.
+${METHODEN_REGELN.map((r) => `   - ${r}`).join('\n')}
 
 BIBLIOTHEK DER FÄHIGKEITEN (Id in Klammern der Titel):
 ${faehigkeitenKatalog(locale)}
@@ -230,6 +238,32 @@ export function parseDraftJson(text: string): unknown {
   return JSON.parse(cleaned);
 }
 
+/** Stichwort eines Schritts in der Form „Stichwort: Kern“, sonst null. */
+function stichwort(schritt: string): string | null {
+  const i = schritt.indexOf(':');
+  if (i < 2 || i > 30) return null;
+  const wort = schritt.slice(0, i).trim();
+  return /^\p{L}[\p{L} -]*$/u.test(wort) ? wort : null;
+}
+
+/**
+ * PURE (getestet): Ein Name in Formel-Form („A, B, C“) besteht aus den Stichworten der Schritte. Live gesehen am
+ * 04.12.2026: Name „Klarheit, Empathie, Verbindlichkeit“, die Schritte trugen andere Stichworte. Passt ein Teil des
+ * Namens zu keinem Stichwort (Vergleich über die ersten fünf Buchstaben), wird der Name aus den Stichworten gebaut.
+ * Namen in anderer Form („Paket statt Prozent“) und Karten ohne Stichworte bleiben, wie sie sind.
+ */
+export function formelName(name: string, schritte: string[]): string {
+  if (!name.includes(',') || /\b(statt|instead)\b/i.test(name)) return name;
+  const worte = schritte.map(stichwort);
+  if (worte.some((w) => w === null)) return name;
+  const stamm = (x: string) => x.toLowerCase().replace(/[^\p{L}]/gu, '').slice(0, 5);
+  const staemme = (worte as string[]).map(stamm);
+  const teile = name.split(',').map((t) => t.trim()).filter(Boolean);
+  if (teile.every((t) => staemme.includes(stamm(t)))) return name;
+  const neu = (worte as string[]).join(', ');
+  return neu.length <= 60 ? neu : name;
+}
+
 /**
  * PURE (getestet): Methoden-Karte der Modellantwort richten oder verwerfen (04.12.2026). Die Karte ist freiwillig:
  * Eine verunglückte Karte fällt weg (undefined), statt den ganzen Entwurf am Schema scheitern zu lassen, denn ein
@@ -246,7 +280,7 @@ export function gerichteteMethode(raw: unknown): { name: string; schritte: strin
     .filter((x) => x.length > 0 && x.length <= 160)
     .slice(0, 5);
   if (!name || name.length > 80 || schritte.length < 2) return undefined;
-  return { name, schritte };
+  return { name: formelName(name, schritte), schritte };
 }
 
 /**
@@ -313,10 +347,56 @@ export function fertigerEntwurf(raw: unknown, args: ScenarioDraftArgs): Simulati
   };
 }
 
+/** PURE (getestet): Auftrag, NUR die Methoden-Karte zu einem fertigen Szenario zu schreiben. */
+export function buildMethodenKartePrompt(s: SimulationScenario): string {
+  const b = s.candidateBriefing;
+  const liste = (x: string[]) => x.map((t, i) => `${i + 1}. ${t}`).join('\n');
+  return `Du schreibst die Methoden-Karte zu einem fertigen Szenario einer Gesprächssimulation. Sie steht im Briefing über den Hinweisen und nennt die EINE Methode, die dieses Gespräch übt.
+
+REGELN
+${METHODEN_REGELN.map((r) => `- ${r}`).join('\n')}
+- SPRACHE: ${s.locale === 'en' ? 'Englisch' : 'Deutsch'}.
+
+SZENARIO
+Titel: ${s.title}
+Gesprächsart: ${s.conversationType}
+goals:
+${liste(b.goals)}
+approachHints:
+${liste(b.approachHints ?? [])}
+checkpoints:
+${liste(s.assessment.checkpoints.map((c) => c.description))}
+concessionConditions:
+${liste(s.personaDna.concessionConditions)}
+
+Gib AUSSCHLIESSLICH dieses JSON zurück (kein Markdown, keine Erklärung): {"name":"…","schritte":["…","…","…"]}`;
+}
+
+/**
+ * Erzeugt nur die Methoden-Karte (04.12.2026): für Entwürfe, deren Karte fehlt oder verworfen wurde, und zum Nachtragen
+ * bei bestehenden Szenarien (`scripts/methoden-nachtragen.mts`). Ein kurzer Aufruf; scheitert er, gibt es keine Karte
+ * (null) und nie einen Fehler: Die Karte ist freiwillig.
+ */
+export async function generateMethodenKarte(s: SimulationScenario): Promise<{ name: string; schritte: string[] } | null> {
+  try {
+    const response = await ai.generate({
+      prompt: buildMethodenKartePrompt(s),
+      config: { maxOutputTokens: 1024, temperature: 0.4, thinkingConfig: { thinkingBudget: 0 } },
+    });
+    const karte = gerichteteMethode(parseDraftJson(response.text ?? ''));
+    if (!karte) return null;
+    const sprache = textSprache([karte.name, ...karte.schritte].join(' '));
+    return sprache && sprache !== s.locale ? null : karte;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Erzeugt einen validierten Entwurf; bei Schema-Fehlern oder Regelverstößen EIN
  * Retry mit konkreter Fehlerliste. Wirft, wenn auch der zweite Versuch scheitert —
  * lieber ein ehrlicher Fehler als ein stiller Schrott-Entwurf.
+ * Fehlt dem fertigen Entwurf die Methoden-Karte, wird sie mit einem kurzen Aufruf nachgeholt (`generateMethodenKarte`).
  */
 export async function generateScenarioDraft(
   args: ScenarioDraftArgs
@@ -331,7 +411,10 @@ export async function generateScenarioDraft(
     });
     const text = response.text ?? '';
     try {
-      return fertigerEntwurf(parseDraftJson(text), args);
+      const entwurf = fertigerEntwurf(parseDraftJson(text), args);
+      if (entwurf.candidateBriefing.methode) return entwurf;
+      const karte = await generateMethodenKarte(entwurf);
+      return karte ? { ...entwurf, candidateBriefing: { ...entwurf.candidateBriefing, methode: karte } } : entwurf;
     } catch (e) {
       previousIssues = e instanceof Error ? e.message : String(e);
       if (attempt === 2) {

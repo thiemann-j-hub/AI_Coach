@@ -8,7 +8,10 @@ import { SIMULATION_SCENARIOS, getScenario } from '@/lib/simulation/scenarios';
 import type { SimulationScenario } from '@/lib/simulation/types';
 import {
   buildScenarioGeneratorPrompt,
+  buildMethodenKartePrompt,
   fertigerEntwurf,
+  formelName,
+  generateMethodenKarte,
   gerichteteMethode,
   richteKleinigkeiten,
   generateScenarioDraft,
@@ -211,6 +214,47 @@ describe('scenario-generator: Sprache, Einwände, Dauer, Id (S15, C39)', () => {
     const { methode: _m, ...ohne } = gut.candidateBriefing;
     void _m;
     expect('methode' in fertigerEntwurf({ ...gut, candidateBriefing: ohne }, auftrag).candidateBriefing).toBe(false);
+  });
+
+  it('der Name einer Karte in Formel-Form besteht aus den Stichworten ihrer Schritte', () => {
+    const schritte = ['Klarheit: die Nachricht sofort nennen', 'Anerkennung: den Ärger spiegeln', 'Verantwortung: übernehmen', 'Absicherung: Zwischenlösung vereinbaren'];
+    // Live gesehen am 04.12.2026: Der Name passte nicht zu den Schritten.
+    expect(formelName('Klarheit, Empathie, Verbindlichkeit', schritte)).toBe('Klarheit, Anerkennung, Verantwortung, Absicherung');
+    // Passt jeder Teil zu einem Stichwort (auch als Auswahl oder gebeugt), bleibt der Name.
+    expect(formelName('Klarheit, Verantwortung', schritte)).toBe('Klarheit, Verantwortung');
+    expect(formelName('Anerkennen, Verantwortung, Absichern', schritte)).toBe('Anerkennen, Verantwortung, Absichern');
+    // Andere Formen bleiben: Gegensatz, kein Komma, Schritte ohne Stichwort.
+    expect(formelName('Paket statt Prozent', schritte)).toBe('Paket statt Prozent');
+    expect(formelName('Schlechte Nachricht überbringen', schritte)).toBe('Schlechte Nachricht überbringen');
+    expect(formelName('Erst fragen, dann folgern', ['Die Beobachtung nennen', 'Offen fragen'])).toBe('Erst fragen, dann folgern');
+    expect(gerichteteMethode({ name: 'Klarheit, Empathie, Verbindlichkeit', schritte })?.name).toBe('Klarheit, Anerkennung, Verantwortung, Absicherung');
+  });
+
+  it('fehlt dem Entwurf die Karte, holt ein kurzer zweiter Aufruf nur die Karte nach; scheitert er, bleibt der Entwurf', async () => {
+    const gut = alsEntwurf('ws-egal');
+    const { methode: _m, ...ohne } = gut.candidateBriefing;
+    void _m;
+    const ohneKarte = JSON.stringify({ ...gut, candidateBriefing: ohne });
+    modell.generate.mockResolvedValueOnce({ text: ohneKarte }).mockResolvedValueOnce({ text: '{"name":"Anerkennung, Muster, Vereinbarung","schritte":["Anerkennung: mit Beispiel","Muster: was sich wiederholt","Vereinbarung: wer, was, bis wann"]}' });
+    const s = await generateScenarioDraft(auftrag);
+    expect(s.candidateBriefing.methode).toEqual({ name: 'Anerkennung, Muster, Vereinbarung', schritte: ['Anerkennung: mit Beispiel', 'Muster: was sich wiederholt', 'Vereinbarung: wer, was, bis wann'] });
+    expect(modell.generate).toHaveBeenCalledTimes(2);
+    const kartenAuftrag = (modell.generate.mock.calls[1][0] as { prompt: string }).prompt;
+    expect(kartenAuftrag).toContain('Du schreibst die Methoden-Karte');
+    expect(kartenAuftrag).toContain(gut.candidateBriefing.goals[0]);
+    expect(kartenAuftrag).toContain(gut.assessment.checkpoints[0].description);
+    // Verdecktes bleibt draußen.
+    expect(buildMethodenKartePrompt(gut)).not.toContain(gut.personaDna.hiddenDrivers[0]);
+
+    modell.generate.mockReset();
+    modell.generate.mockResolvedValueOnce({ text: ohneKarte }).mockResolvedValueOnce({ text: 'leider kein JSON' });
+    const ohneErfolg = await generateScenarioDraft(auftrag);
+    expect(ohneErfolg.id).toBe('ws-befoerderung-abc123');
+    expect('methode' in ohneErfolg.candidateBriefing).toBe(false);
+
+    modell.generate.mockReset();
+    modell.generate.mockRejectedValueOnce(new Error('Netz weg'));
+    expect(await generateMethodenKarte(gut)).toBeNull();
   });
 
   it('die Firma bleibt nur, wenn Auftrag, Material oder der bisherige Entwurf sie nennen', () => {
