@@ -1,6 +1,6 @@
 import "server-only";
 
-import { EndSensitivity, GoogleGenAI, Modality, Type, type LiveServerMessage } from "@google/genai";
+import { GoogleGenAI, Modality, Type, type LiveServerMessage } from "@google/genai";
 import { beobachteRegie } from "@/ai/flows/simulation-regie";
 import { vertexHost } from "@/ai/gemini-backend";
 import { logger } from "@/lib/logger";
@@ -11,8 +11,10 @@ import { getScenarioForUser } from "@/lib/server/scenario-store";
 import { pruefeEnde } from "@/ai/flows/simulation-ende-pruefung";
 import { getSimulation, updateSimulation } from "@/lib/server/simulation-store";
 import { zaehlpunkt } from "@/lib/server/trichter";
-import { coachEndeOn, coachLiveLocation, coachLiveModel, coachLiveSprechpause, coachRegieOn } from "@/lib/simulation/flags";
+import { verbrauchAusMeldung } from "@/lib/simulation/live-kosten";
+import { coachEndeOn, coachLiveLocation, coachLiveModel, coachLiveStilleMs, coachRegieOn } from "@/lib/simulation/flags";
 import {
+  DENK_STILLE_MS,
   ENDE_WERKZEUG,
   runLiveSession,
   type ConnectUpstream,
@@ -104,14 +106,16 @@ export function createVertexLiveConnector(): ConnectUpstream {
               ],
             }
           : {}),
-        // Welle 2: Sprechpausen-Erkennung — „kurz“ nimmt das Satzende früher an (schneller, eher Unterbrechung).
-        ...(cfg.sprechpause === "kurz"
-          ? { realtimeInputConfig: { automaticActivityDetection: { endOfSpeechSensitivity: EndSensitivity.END_SENSITIVITY_HIGH, silenceDurationMs: 500 } } }
-          : {}),
+        // Sprechpause (04.12.2026, gemessen mit echtem Ton): So lange Stille gilt als Ende des Beitrags. Ohne Wert
+        // gilt die Voreinstellung von Google (rund 0,8 Sekunden); die Empfindlichkeits-Stufen ändern daran nichts.
+        ...(cfg.stilleMs ? { realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: cfg.stilleMs } } } : {}),
       },
       callbacks: {
         onopen: () => {},
         onmessage: (m: LiveServerMessage) => {
+          // Verbrauch (04.12.2026): Das Modell meldet ihn je Antwort; das Relais zählt je Lauf zusammen.
+          const verbrauch = verbrauchAusMeldung(m.usageMetadata);
+          if (verbrauch) ev.onUsage?.(verbrauch);
           const sc = m.serverContent;
           if (sc) {
             for (const p of sc.modelTurn?.parts ?? []) {
@@ -177,7 +181,9 @@ function realDeps(): LiveDeps {
     // Ausfall (Frist oder Fehler) und landet im Protokoll.
     regie: coachRegieOn() ? (scenario, turns, bisher) => beobachteRegie({ scenario, turns, bisher }) : undefined,
     endeOn: coachEndeOn(),
-    sprechpause: coachLiveSprechpause(),
+    stilleMs: coachLiveStilleMs(),
+    // „denkt nach“ erst zeigen, wenn die Stille fast reicht. Sonst spränge die Anzeige in jeder Denkpause um.
+    denkStilleMs: Math.max(DENK_STILLE_MS, (coachLiveStilleMs() ?? 0) - 300),
     budget: async (a) => ({ allowed: (await checkAndConsumeBudget(a)).allowed }),
     // A4 (31.10.2026): derselbe Schalter wie in den API-Routen, hier mit der Kennung aus der Karte.
     kiAusMeldung: async (oid) => ((await kiSchalterAus(oid, "/api/simulation/live/ws")) ? KI_AUS_TEXT : null),

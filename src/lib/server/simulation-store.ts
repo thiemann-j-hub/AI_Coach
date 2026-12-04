@@ -4,6 +4,7 @@ import { deleteItem, queryItems, readItem, replaceItemIfMatch, runsContainer, up
 import { deleteCoachMeasurement } from "@/lib/server/radar-emit";
 import { MesspunktLoeschFehler, messpunktLuecke } from "@/lib/server/messpunkt-luecke";
 import type { SimulationTurn } from "@/lib/simulation/types";
+import type { LiveVerbrauch } from "@/lib/simulation/live-kosten";
 import { einzeilig } from "@/lib/simulation/beitrag";
 import type { Commitment, TransferCheck } from "@/lib/simulation/transfer";
 
@@ -98,7 +99,8 @@ export interface SimulationDoc {
   closedByTime?: boolean;
   // ── Welle 2 (Owner-GO 30.10.2026, N4-240) ──────────────────────────────────
   /** Die Rolle hat das Gespräch selbst beendet (Endbedingung erfüllt): Grund, Ergebnis-Art, Zeitpunkt. */
-  closedByPersona?: { grund: string; ergebnis: "ziel" | "verabschiedung" | "abbruch"; at: string } | null;
+  /** `ungeprueft` (04.12.2026): Die Spielleitung konnte ein „Ziel erreicht“ nicht prüfen (Frist, Fehler); das Ende gilt trotzdem. */
+  closedByPersona?: { grund: string; ergebnis: "ziel" | "verabschiedung" | "abbruch"; at: string; ungeprueft?: boolean } | null;
   /** Regie-Beobachter: Öffnungsstufe je Zug (Notizen an die Rolle, Verlauf für den Richter). */
   regie?: Array<{ stufe: number; erfuellt: string[]; eskaliert: boolean; notiz: string; turn: number; ts: string; delivered?: boolean; vorschnell?: boolean; fehlt?: string }>;
   /** Version des Dokuments in Cosmos (kommt beim Lesen mit). Grundlage der Versionsprüfung beim Speichern (C3). */
@@ -117,6 +119,8 @@ export interface SimulationDoc {
     zeiten?: number[];
     unterbrechungen?: number;
     gekuerztZeichen?: number;
+    /** Verbrauch des Sprachwegs (04.12.2026): Tokens je Art, Verbindungszeit, Ton der Rolle (live-kosten.ts). */
+    verbrauch?: LiveVerbrauch | null;
   } | null;
   // ── Paket 4 (12.11.2026): Coach-Pause hält die Uhr an (C13) ────────────────
   /** Summe der abgeschlossenen Coach-Pausen in Millisekunden. Gerechnet wird nur über `src/lib/simulation/zeit.ts`. */

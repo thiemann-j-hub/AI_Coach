@@ -70,6 +70,8 @@ export interface SimEvalDebrief {
   /** Bewertung 2.0 (01.11.2026): Ergebnis des Gesprächs und Grund des Urteils; fehlen bei Alt-Läufen. */
   ergebnis?: 'ziel' | 'offen' | 'abbruch' | null;
   verdictGrund?: 'punkte' | 'ziel' | 'abbruch';
+  /** 04.12.2026: Prüfungsmodus ja oder nein; fehlt bei Läufen von davor. */
+  pruefung?: boolean;
 }
 
 export interface SimEvalDelta {

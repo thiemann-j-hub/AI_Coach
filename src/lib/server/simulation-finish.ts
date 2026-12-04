@@ -39,7 +39,8 @@ import {
   type Debrief,
 } from "@/lib/simulation/debrief";
 import { coachRichter } from "@/lib/simulation/flags";
-import { bestimmeErgebnis, tatsachenText } from "@/lib/simulation/tatsachen";
+import { bestimmeErgebnis, tatsachenText, zielVonRolle } from "@/lib/simulation/tatsachen";
+import { zeitLiefAb } from "@/lib/simulation/zeit";
 import { buildTransferReviewText } from "@/lib/simulation/transfer";
 import type { SimulationScenario } from "@/lib/simulation/types";
 import { timeoutMs, withRetry, withTimeout } from "@/lib/with-timeout";
@@ -437,6 +438,13 @@ export async function evaluateSimulation(a: {
     logger.apiError("/api/simulation/finish/transfer-review", e, { simId: doc.id });
   }
 
+  // 04.12.2026: Im Schreibweg schließt die Uhr des Browsers die Eingabe bei 0:00, ohne dass der Server es erfährt.
+  // Der Richter hörte dann nichts vom Zeitende. Jetzt steht es in Gesprächsende und Tatsachen.
+  const zeitUmOhneAbschied =
+    !doc.closedByPersona &&
+    doc.closedByTime !== true &&
+    zeitLiefAb(doc, (doc.mode === "check" ? (scenario.checkDurationMin ?? scenario.durationMin) : scenario.durationMin) * 60_000, t0, doc.turns[doc.turns.length - 1]?.ts);
+
   // Rubrik-Feedback (Pflichtpfad) + C1–C10-Scoring (degradiert nur) parallel.
   const [fbSettled, compSettled] = await Promise.allSettled([
     withRetry(
@@ -452,10 +460,12 @@ export async function evaluateSimulation(a: {
             ? `${scenario.persona.name} beendete das Gespräch (${doc.closedByPersona.ergebnis}): ${doc.closedByPersona.grund}`
             : doc.closedByTime
               ? "Die Zeit lief ab; die Rolle verabschiedete sich."
-              : undefined,
+              : zeitUmOhneAbschied
+                ? "Die Zeit lief ab, bevor das Gespräch abgeschlossen war; einen Abschied gab es nicht mehr."
+                : undefined,
           regieVerlauf: regieVerlaufText(doc.regie, scenario.locale) || undefined,
           // Bewertung 2.0 (01.11.2026): Ergebnis und erfüllte Bedingungen der Rolle als Tatsachen (Konsistenzregel).
-          tatsachen: tatsachenText({ personaName: scenario.persona.name, locale: scenario.locale, regie: doc.regie, closedByPersona: doc.closedByPersona, closedByTime: doc.closedByTime === true }) || undefined,
+          tatsachen: tatsachenText({ personaName: scenario.persona.name, locale: scenario.locale, regie: doc.regie, closedByPersona: doc.closedByPersona, closedByTime: doc.closedByTime === true || zeitUmOhneAbschied }) || undefined,
         }),
       // Welle 1: der Opus-Richter braucht länger (40–90 s); seine Frist plus Rückfall liegt im Flow.
       { ms: coachRichter() === "opus" ? RICHTER_OPUS_TIMEOUT_MS + 50_000 : LLM_TIMEOUT_MS, label: "sim-feedback", retries: 1 }
@@ -577,6 +587,8 @@ export async function evaluateSimulation(a: {
     passThreshold,
     // Bewertung 2.0: Ziel freigegeben → bestanden; Abbruch → nicht bestanden; sonst Punkte.
     ergebnis: bestimmeErgebnis({ closedByPersona: doc.closedByPersona, zielErreicht: feedback.zielErreicht ?? null }),
+    // 04.12.2026: Das Ziel hebt das Urteil nur, wenn die Rolle es freigegeben hat (nicht allein der Richter).
+    zielVonRolle: zielVonRolle({ closedByPersona: doc.closedByPersona, zielErreicht: feedback.zielErreicht ?? null }),
     // Paket 2, C6 (Owner-Entscheid 12.11.2026): im Prüfungsmodus „bestanden“ nur mit der Mindestpunktzahl.
     pruefung,
   });

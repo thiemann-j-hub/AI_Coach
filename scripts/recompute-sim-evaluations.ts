@@ -36,7 +36,7 @@ if ((process.env.COACH_RICHTER ?? "").toLowerCase() === "opus" && !(process.env.
   process.exit(2);
 }
 import { CHECK_PASS_THRESHOLD, computeDebrief } from "../src/lib/simulation/debrief";
-import { bestimmeErgebnis, tatsachenText } from "../src/lib/simulation/tatsachen";
+import { bestimmeErgebnis, tatsachenText, zielVonRolle } from "../src/lib/simulation/tatsachen";
 import { regieVerlaufText } from "../src/ai/flows/simulation-regie";
 import { emitCoachMeasurement } from "../src/lib/server/radar-emit";
 
@@ -131,6 +131,8 @@ async function main() {
       checkpoints: feedback.checkpoints.map((c) => ({ id: c.id, hit: c.hit })),
       passThreshold,
       ergebnis: bestimmeErgebnis({ closedByPersona: doc.closedByPersona, zielErreicht: feedback.zielErreicht ?? null }),
+      // 04.12.2026: wie in der Route. Das Ziel hebt das Urteil nur, wenn die Rolle es freigegeben hat.
+      zielVonRolle: zielVonRolle({ closedByPersona: doc.closedByPersona, zielErreicht: feedback.zielErreicht ?? null }),
       // Paket 2, C6 (12.11.2026): im Prüfungsmodus gilt „bestanden“ nur mit Mindestpunktzahl, wie in der Route.
       pruefung: doc.mode === "check",
     });

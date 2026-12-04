@@ -32,7 +32,7 @@ describe("Torwächter — Freigabe ohne Prüfung steht im Protokoll (C7, 12.11.2
 
   it("Frist: das Ende gilt, und eine Zeile mit Anlass „frist“ steht im Protokoll (ohne Nutzertext)", async () => {
     h.generate.mockReturnValue(new Promise(() => {}));
-    expect(await pruefeEnde({ scenario: morgan, turns, ende, timeoutMs: 20 })).toEqual({ erfuellt: true, fehlt: "" });
+    expect(await pruefeEnde({ scenario: morgan, turns, ende, timeoutMs: 20 })).toEqual({ erfuellt: true, fehlt: "", geprueft: false });
     expect(h.warn).toHaveBeenCalledTimes(1);
     expect(h.warn.mock.calls[0][1]).toEqual({ anlass: "frist", scenarioId: morgan.id, ergebnis: "ziel", turns: 2 });
     ohneNutzertext();
@@ -49,9 +49,9 @@ describe("Torwächter — Freigabe ohne Prüfung steht im Protokoll (C7, 12.11.2
 
   it("echte Prüfung (erfüllt oder abgelehnt) schreibt keine Zeile", async () => {
     h.generate.mockResolvedValueOnce({ output: { erfuellt: false, fehlt: " ein Termin für den Delegationsplan " } });
-    expect(await pruefeEnde({ scenario: morgan, turns, ende })).toEqual({ erfuellt: false, fehlt: "ein Termin für den Delegationsplan" });
+    expect(await pruefeEnde({ scenario: morgan, turns, ende })).toEqual({ erfuellt: false, fehlt: "ein Termin für den Delegationsplan", geprueft: true });
     h.generate.mockResolvedValueOnce({ output: { erfuellt: true, fehlt: "egal" } });
-    expect(await pruefeEnde({ scenario: morgan, turns, ende })).toEqual({ erfuellt: true, fehlt: "" });
+    expect(await pruefeEnde({ scenario: morgan, turns, ende })).toEqual({ erfuellt: true, fehlt: "", geprueft: true });
     expect(h.warn).not.toHaveBeenCalled();
   });
 

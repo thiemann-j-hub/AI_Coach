@@ -16,6 +16,8 @@ export interface TatsachenRegieEintrag {
 export interface TatsachenEnde {
   ergebnis: "ziel" | "verabschiedung" | "abbruch";
   grund: string;
+  /** 04.12.2026: Die Spielleitung konnte „Ziel erreicht“ nicht prüfen (Frist, Fehler). */
+  ungeprueft?: boolean;
 }
 
 export interface TatsachenArgs {
@@ -31,7 +33,10 @@ export function tatsachenText(a: TatsachenArgs): string {
   const en = a.locale === "en";
   const zeilen: string[] = [];
   const ende = a.closedByPersona;
-  if (ende?.ergebnis === "ziel") {
+  if (ende?.ergebnis === "ziel" && ende.ungeprueft) {
+    // Ungeprüft ist keine Tatsache: Der Richter urteilt selbst am Verlauf.
+    zeilen.push(en ? `${a.personaName} ended the conversation and named the goal as reached. This was not checked; judge from the transcript whether the goal was reached: ${ende.grund}` : `${a.personaName} hat das Gespräch beendet und das Ziel als erreicht genannt. Das wurde nicht geprüft; beurteile am Verlauf selbst, ob das Ziel erreicht ist: ${ende.grund}`);
+  } else if (ende?.ergebnis === "ziel") {
     zeilen.push(en ? `${a.personaName} released the goal and ended the conversation: ${ende.grund}` : `${a.personaName} hat das Ziel freigegeben und das Gespräch beendet: ${ende.grund}`);
   } else if (ende?.ergebnis === "abbruch") {
     zeilen.push(en ? `${a.personaName} broke off the conversation: ${ende.grund}` : `${a.personaName} hat das Gespräch abgebrochen: ${ende.grund}`);
@@ -59,10 +64,19 @@ export function tatsachenText(a: TatsachenArgs): string {
  * Bestehen reicht, entscheidet `computeDebrief` — im Prüfungsmodus nur zusammen mit der Mindestpunktzahl.
  */
 export function bestimmeErgebnis(a: { closedByPersona?: TatsachenEnde | null; zielErreicht?: boolean | null }): DebriefErgebnis {
-  if (a.closedByPersona?.ergebnis === "ziel") return "ziel";
+  if (zielVonRolle(a)) return "ziel";
   if (a.closedByPersona?.ergebnis === "abbruch") return "abbruch";
   if (a.zielErreicht === true) return "ziel";
   return "offen";
+}
+
+/**
+ * 04.12.2026: Hat die ROLLE das Ziel freigegeben? Ja, wenn sie mit „Ziel erreicht“ beendet hat und die Spielleitung das
+ * geprüft hat, oder (ungeprüft) wenn der Richter das Ziel auch sieht. Nur dann hebt das Ziel im Übungsmodus das Urteil
+ * auf „bestanden“. Sieht allein der Richter das Ziel, entscheiden die Punkte (`computeDebrief`).
+ */
+export function zielVonRolle(a: { closedByPersona?: TatsachenEnde | null; zielErreicht?: boolean | null }): boolean {
+  return a.closedByPersona?.ergebnis === "ziel" && (!a.closedByPersona.ungeprueft || a.zielErreicht === true);
 }
 
 /** Eine beschriftete Grafik des Faktenblatts als Textzeile (Titel, Werte mit Einheit, Hinweis). */

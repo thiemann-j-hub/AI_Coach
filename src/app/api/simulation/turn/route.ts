@@ -163,10 +163,13 @@ export async function POST(req: NextRequest) {
     let reply = result.reply;
     let ende = result.ende ?? null;
     let abgelehnt: string | null = null;
+    // 04.12.2026: „Ziel erreicht“ ohne echte Prüfung (Frist, Fehler der Spielleitung) wird am Ende vermerkt.
+    let endeUngeprueft = false;
     // Torwächter (01.11.2026): Das Ende gilt nur, wenn die Endbedingung wirklich erfüllt ist. Sonst wird der Zug mit der
     // Regie-Notiz einmal wiederholt (eine zusätzliche Antwort, nur in diesem Fall), damit der Abschied die Person nie erreicht.
     if (ende) {
       const pruefung = await pruefeEnde({ scenario, turns: [...turnsMitNutzer, { role: "persona" as const, text: reply, ts: now }], ende });
+      endeUngeprueft = ende.ergebnis === "ziel" && pruefung.erfuellt && pruefung.geprueft === false;
       if (!pruefung.erfuellt) {
         abgelehnt = pruefung.fehlt;
         ende = null;
@@ -210,7 +213,7 @@ export async function POST(req: NextRequest) {
         if (uebergeben) uebergeben.delivered = true;
       }
       if (regie) lauf.regie = [...(lauf.regie ?? []).slice(-40), regie];
-      if (geprueftesEnde) lauf.closedByPersona = { ...geprueftesEnde, at: antwortTs };
+      if (geprueftesEnde) lauf.closedByPersona = { ...geprueftesEnde, at: antwortTs, ...(endeUngeprueft ? { ungeprueft: true } : {}) };
       if (fehlt !== null) {
         const letzte = lauf.regie?.[lauf.regie.length - 1];
         lauf.regie = [

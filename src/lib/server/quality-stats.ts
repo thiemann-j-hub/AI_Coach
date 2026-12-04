@@ -10,6 +10,7 @@ import "server-only";
  * Scores“ — genau die Zahl, die den Gate-Fehler N4-84 seit August gezeigt hätte.
  */
 import { runsContainer } from "@/lib/cosmos";
+import { LIVE_PREISE_STAND, liveKostenUsd, livePreise, verbrauchPlus, type LivePreise, type LiveVerbrauch } from "@/lib/simulation/live-kosten";
 
 export interface QualityStats {
   since: string;
@@ -74,6 +75,27 @@ export interface SpeechStats {
   /** So oft fiel die Person der Rolle ins Wort; `cutChars` = dabei gekürzte Zeichen der Rolle (S31). */
   interruptions: number;
   cutChars: number;
+  /** Verbrauch und Kosten (04.12.2026); fehlt, solange kein Lauf einen Verbrauch trägt. */
+  cost?: SpeechCost;
+}
+
+/**
+ * Kosten des Sprachwegs nach Listenpreis (Schätzung, kein Rechnungsbetrag). Das Live-Modell rechnet je Antwort den
+ * ganzen bisherigen Gesprächsinhalt neu ab; lange Gespräche kosten deshalb je Minute mehr als kurze.
+ */
+export interface SpeechCost {
+  /** Läufe mit gemeldetem Verbrauch. */
+  runs: number;
+  /** Verbindungsminuten dieser Läufe (ohne Coach-Pausen). */
+  minutes: number;
+  usd: number;
+  usdPerMinute: number | null;
+  usdPerRun: number | null;
+  /** Anteil der Eingabe als Ton an den Kosten (der Teil, der mit der Gesprächslänge überproportional wächst). */
+  audioInShare: number | null;
+  tokens: { textIn: number; audioIn: number; textOut: number; audioOut: number };
+  /** Stand des Listenpreises. */
+  priceAsOf: string;
 }
 
 type LiveStatsRow = {
@@ -82,22 +104,29 @@ type LiveStatsRow = {
   zeiten?: number[];
   unterbrechungen?: number;
   gekuerztZeichen?: number;
+  verbrauch?: Partial<LiveVerbrauch> | null;
 };
 
 /**
  * Rein (getestet): fasst die Antwortzeiten aller Läufe mit Sprachweg zusammen. Gerechnet wird über die einzelnen
  * Antwortzeiten; Läufe von vor dem 12.11.2026 tragen nur ihren Median, er zählt dann als ein Messwert.
  */
-export function summarizeSpeech(rows: ReadonlyArray<{ liveStats?: LiveStatsRow | null }>): SpeechStats {
+export function summarizeSpeech(rows: ReadonlyArray<{ liveStats?: LiveStatsRow | null }>, preise: LivePreise = livePreise()): SpeechStats {
   let runs = 0;
   let answers = 0;
   let interruptions = 0;
   let cutChars = 0;
   const zeiten: number[] = [];
+  let kostenLaeufe = 0;
+  let summe: LiveVerbrauch | null = null;
   for (const r of rows) {
     const s = r.liveStats;
     if (!s) continue;
     runs++;
+    if (s.verbrauch?.meldungen) {
+      kostenLaeufe++;
+      summe = verbrauchPlus(summe, s.verbrauch);
+    }
     answers += s.antworten ?? 0;
     interruptions += s.unterbrechungen ?? 0;
     cutChars += s.gekuerztZeichen ?? 0;
@@ -106,7 +135,21 @@ export function summarizeSpeech(rows: ReadonlyArray<{ liveStats?: LiveStatsRow |
   }
   zeiten.sort((a, b) => a - b);
   const q = (p: number) => (zeiten.length ? Math.round(zeiten[Math.min(zeiten.length - 1, Math.max(0, Math.ceil(p * zeiten.length) - 1))]) : null);
-  return { runs, answers, p50Ms: q(0.5), p95Ms: q(0.95), interruptions, cutChars };
+  const basis = { runs, answers, p50Ms: q(0.5), p95Ms: q(0.95), interruptions, cutChars };
+  if (!summe) return basis;
+  const usd = liveKostenUsd(summe, preise);
+  const minuten = summe.verbundenMs / 60_000;
+  const cost: SpeechCost = {
+    runs: kostenLaeufe,
+    minutes: +minuten.toFixed(1),
+    usd: +usd.toFixed(2),
+    usdPerMinute: minuten > 0 ? +(usd / minuten).toFixed(3) : null,
+    usdPerRun: +(usd / kostenLaeufe).toFixed(2),
+    audioInShare: usd > 0 ? +((summe.audioEin * preise.audioEin) / 1_000_000 / usd).toFixed(2) : null,
+    tokens: { textIn: summe.textEin, audioIn: summe.audioEin, textOut: summe.textAus, audioOut: summe.audioAus },
+    priceAsOf: LIVE_PREISE_STAND,
+  };
+  return { ...basis, cost };
 }
 
 export async function computeQualityStats(days: number): Promise<QualityStats> {
@@ -194,7 +237,11 @@ export function formatQualityStatsLine(s: QualityStats): string {
   const sek = (ms: number | null) => (ms == null ? "–" : `${(ms / 1000).toFixed(1).replace(".", ",")} s`);
   const sprachweg = sp?.runs
     ? `, gesprochen in ${sp.runs} Läufen: Antwort der Rolle nach ${sek(sp.p50Ms)} (Median, 95 % bis ${sek(sp.p95Ms)}), ` +
-      `${sp.interruptions} Unterbrechungen (${sp.cutChars} Zeichen gekürzt)`
+      `${sp.interruptions} Unterbrechungen (${sp.cutChars} Zeichen gekürzt)` +
+      // 04.12.2026: Kosten nach Listenpreis, sobald Läufe einen Verbrauch tragen.
+      (sp.cost && sp.cost.usdPerMinute != null
+        ? `, Kosten rund ${sp.cost.usdPerMinute.toFixed(2).replace(".", ",")} Dollar je Gesprächsminute (${sp.cost.runs} Läufe, ${String(sp.cost.minutes).replace(".", ",")} Minuten, Listenpreis)`
+        : "")
     : "";
   return (
     `Coach (${s.days} Tage): ${sim.finished} Rollenspiele ausgewertet — ohne Urteil ${pct(sim.unratedShare)}, ` +

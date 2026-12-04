@@ -888,12 +888,29 @@ describe("POST /api/simulation/finish — Urteil im Prüfungsmodus (C6)", () => 
     });
   const debrief = () => aktuell().debriefJson as { overall: number; verdict: string; verdictGrund: string; ergebnis: string; passMarkPct: number };
 
-  it("Übung: Ziel erreicht → bestanden, auch unter der Punktegrenze", async () => {
+  it("Übung: Die Rolle hat das Ziel freigegeben → bestanden, auch unter der Punktegrenze", async () => {
+    store.set(SIM, lauf({ closedByPersona: { grund: "Die Vereinbarung steht.", ergebnis: "ziel", at: "2026-11-12T10:05:00.000Z" } }));
     judge.mockImplementation(async () => ({ feedback: schwach(), richter }));
     await finish();
     await fertig();
     expect(debrief().overall).toBeLessThan(60);
     expect(debrief()).toMatchObject({ verdict: "passed", verdictGrund: "ziel", ergebnis: "ziel" });
+  });
+
+  it("Übung: Nur der Richter sieht das Ziel → die Punkte entscheiden; das Ergebnis „ziel“ bleibt stehen (04.12.2026)", async () => {
+    judge.mockImplementation(async () => ({ feedback: schwach(), richter }));
+    await finish();
+    await fertig();
+    expect(debrief().overall).toBeLessThan(60);
+    expect(debrief()).toMatchObject({ verdict: "failed", verdictGrund: "punkte", ergebnis: "ziel", pruefung: false });
+  });
+
+  it("Übung: Ziel der Rolle ungeprüft und der Richter sieht es nicht → Ergebnis offen, die Punkte entscheiden (04.12.2026)", async () => {
+    store.set(SIM, lauf({ closedByPersona: { grund: "Die Vereinbarung steht.", ergebnis: "ziel", at: "2026-11-12T10:05:00.000Z", ungeprueft: true } }));
+    judge.mockImplementation(async () => ({ feedback: { ...schwach(), zielErreicht: false }, richter }));
+    await finish();
+    await fertig();
+    expect(debrief()).toMatchObject({ verdict: "failed", verdictGrund: "punkte", ergebnis: "offen" });
   });
 
   it("Prüfung: Ziel erreicht, Mindestpunktzahl fehlt → nicht bestanden; das Ergebnis „ziel“ bleibt stehen", async () => {

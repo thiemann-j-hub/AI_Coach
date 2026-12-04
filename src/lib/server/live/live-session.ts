@@ -11,6 +11,7 @@ import {
 } from "@/lib/server/simulation-store";
 import { estimateTokens } from "@/lib/server/cost-cap";
 import { gespraechsZeitMs, pauseRestMs, pauseSetzen, type ZeitLauf } from "@/lib/simulation/zeit";
+import { leererVerbrauch, liveKostenUsd, livePreise, verbrauchPlus, type LiveVerbrauch, type LiveVerbrauchMeldung } from "@/lib/simulation/live-kosten";
 import { gehoertVomBrowser, kuerzeAufGehoertes, schaetzeGehoertMs, tonMs, type TextMarke } from "./gehoert";
 import { liveLanguageCode, liveVoiceFor } from "./live-voice";
 import type { LiveTicket } from "./ticket-store";
@@ -154,6 +155,8 @@ export interface UpstreamEvents {
   onInterrupted(): void;
   onTurnComplete(): void;
   onToolCall(calls: LiveToolCall[]): void;
+  /** Verbrauch einer Antwort (04.12.2026); optional, Attrappen und alte Anschlüsse melden keinen. */
+  onUsage?(v: LiveVerbrauchMeldung): void;
   onResumptionHandle(handle: string): void;
   onGoAway(): void;
   onClose(reason: string): void;
@@ -178,8 +181,8 @@ export interface UpstreamConfig {
   resumeHandle?: string;
   /** Welle 2: Werkzeug `gespraech_beenden` anbieten. */
   endeWerkzeug?: boolean;
-  /** Welle 2: Sprechpausen-Erkennung (`kurz` = Satzende früher annehmen). */
-  sprechpause?: "normal" | "kurz";
+  /** Stille in Millisekunden, nach der ein Beitrag als beendet gilt; null = Voreinstellung von Google (flags.ts). */
+  stilleMs?: number | null;
 }
 
 export type ConnectUpstream = (cfg: UpstreamConfig, events: UpstreamEvents) => Promise<Upstream>;
@@ -199,7 +202,7 @@ export interface LiveDeps {
   /** Welle 2: Regie-Beobachter nach einem Zug der lernenden Person; optional (Tests, Rückweg). */
   regie?(scenario: SimulationScenario, turns: SimulationTurn[], bisher: RegieStand | null): Promise<RegieStand | null>;
   /** Torwächter (01.11.2026): prüft das gewünschte Ende gegen die Endbedingungen; optional (fehlt = Ende gilt). */
-  endePruefen?(scenario: SimulationScenario, turns: SimulationTurn[], ende: { grund: string; ergebnis: "ziel" | "verabschiedung" | "abbruch" }): Promise<{ erfuellt: boolean; fehlt: string }>;
+  endePruefen?(scenario: SimulationScenario, turns: SimulationTurn[], ende: { grund: string; ergebnis: "ziel" | "verabschiedung" | "abbruch" }): Promise<{ erfuellt: boolean; fehlt: string; geprueft?: boolean }>;
   budget(args: { uid: string; email: string | null; estimatedTokens: number }): Promise<{ allowed: boolean }>;
   /**
    * A4: KI-Schalter des Unternehmens für diese Kennung. Liefert die Meldung für die Person, wenn er aus ist,
@@ -214,8 +217,8 @@ export interface LiveDeps {
   model: string;
   /** Welle 2: Werkzeug zum Beenden anbieten (Standard: wenn das Szenario Endbedingungen trägt). */
   endeOn?: boolean;
-  /** Welle 2: Sprechpausen-Erkennung (Standard normal). */
-  sprechpause?: "normal" | "kurz";
+  /** Stille in Millisekunden, nach der ein Beitrag als beendet gilt (coachLiveStilleMs); fehlt = Voreinstellung von Google. */
+  stilleMs?: number | null;
   /** Stille vom Browser, nach der die Sitzung endet (Standard 2 Minuten). */
   idleMs?: number;
   /** Vorwarnung vor dem Stille-Abbruch (Standard 60 s vorher). */
@@ -337,11 +340,13 @@ export const LIVE_ZEITEN_MAX = 60;
  */
 export function liveKennzahlen(
   vorher: SimulationDoc["liveStats"],
-  sitzung: { zeiten: number[]; unterbrechungen: number; gekuerztZeichen: number }
+  sitzung: { zeiten: number[]; unterbrechungen: number; gekuerztZeichen: number; verbrauch?: LiveVerbrauch | null }
 ): NonNullable<SimulationDoc["liveStats"]> | null {
   const unterbrechungen = (vorher?.unterbrechungen ?? 0) + sitzung.unterbrechungen;
   const gekuerztZeichen = (vorher?.gekuerztZeichen ?? 0) + sitzung.gekuerztZeichen;
-  if (!vorher && !sitzung.zeiten.length && !unterbrechungen) return null;
+  // Verbrauch (04.12.2026): nur, wenn das Live-Modell in dieser oder einer früheren Sitzung einen gemeldet hat.
+  const verbrauch = sitzung.verbrauch?.meldungen || vorher?.verbrauch?.meldungen ? verbrauchPlus(vorher?.verbrauch, sitzung.verbrauch) : null;
+  if (!vorher && !sitzung.zeiten.length && !unterbrechungen && !verbrauch) return null;
   const zeiten = [...(vorher?.zeiten ?? []), ...sitzung.zeiten.map((z) => Math.round(z))].slice(-LIVE_ZEITEN_MAX);
   // Ohne einzelne Zeiten (Lauf von vor dem 12.11.2026, diese Sitzung ohne Antwort) bleiben die alten Werte stehen.
   const werte = latencyStats(zeiten) ?? {
@@ -350,7 +355,7 @@ export function liveKennzahlen(
     p95Ms: vorher?.p95Ms ?? 0,
     maxMs: vorher?.maxMs ?? 0,
   };
-  return { ...werte, zeiten, unterbrechungen, gekuerztZeichen };
+  return { ...werte, zeiten, unterbrechungen, gekuerztZeichen, ...(verbrauch ? { verbrauch } : {}) };
 }
 
 /** Werkzeugaufruf `gespraech_beenden` lesen; PURE. */
@@ -486,7 +491,7 @@ export async function runLiveSession(
   let markeFrisch = false; // seit der letzten Wiederaufnahme-Marke ist nichts gesprochen worden
   let vorabLaeuft = false; // der vorsorgliche Wechsel auf eine neue Verbindung läuft
   let farewellPending = false; // die Verabschiedung wurde angewiesen; ihr Zug schließt den Lauf
-  let personaEnde: { grund: string; ergebnis: PersonaEndeErgebnis } | null = null; // Werkzeug gerufen und freigegeben
+  let personaEnde: { grund: string; ergebnis: PersonaEndeErgebnis; ungeprueft?: boolean } | null = null; // Werkzeug gerufen und freigegeben
   let endeTimer: ReturnType<typeof setTimeout> | null = null;
   /** Nach der Freigabe spricht die Rolle noch ihren Abschied: Abschluss erst nach ENDE_STILLE_MS ohne Ausgabe (oder turnComplete). */
   const endeTimerNeu = () => {
@@ -512,7 +517,17 @@ export async function runLiveSession(
   let unterbrechungen = 0;
   let gekuerztZeichen = 0;
   let verworfenBytes = 0; // C36: bei Rückstau verworfener Ton
-  const kennzahlen = () => liveKennzahlen(liveStatsVorher, { zeiten: latencies, unterbrechungen, gekuerztZeichen });
+  // Verbrauch (04.12.2026): Tokens je Antwort, wie das Live-Modell sie meldet, dazu Ton der Rolle und Verbindungszeit
+  // (ohne Coach-Pausen). Daraus rechnet die Qualitäts-Statistik Kosten je Gesprächsminute (live-kosten.ts).
+  const verbrauch = leererVerbrauch();
+  let verbundenSeit: number | null = null;
+  let tonAusBytes = 0;
+  const verbrauchJetzt = (): LiveVerbrauch => ({
+    ...verbrauch,
+    verbundenMs: verbrauch.verbundenMs + (verbundenSeit == null ? 0 : Math.max(0, deps.now() - verbundenSeit)),
+    tonAusMs: Math.round(tonMs(tonAusBytes)),
+  });
+  const kennzahlen = () => liveKennzahlen(liveStatsVorher, { zeiten: latencies, unterbrechungen, gekuerztZeichen, verbrauch: verbrauchJetzt() });
   // Paket 4, S31: Ton und Textstand der laufenden Antwort; `kuerzung` läuft nach einer Unterbrechung.
   let antwortTonBytes = 0;
   let antwortErsterTonAt: number | null = null;
@@ -640,6 +655,7 @@ export async function runLiveSession(
   const pauseEnde = (anlass: "resume" | "deckel") => {
     if (!pausiert) return;
     pausiert = false;
+    if (verbundenSeit == null && !closing) verbundenSeit = deps.now();
     if (pauseTimer) clearTimeout(pauseTimer);
     const jetzt = deps.now();
     log("info", "live-pause-ende", { anlass });
@@ -652,6 +668,10 @@ export async function runLiveSession(
     // Im Prüfungsmodus gibt es keine Coach-Pause (wie in der Coach-Route).
     if (pausiert || closing || doc.mode === "check") return;
     pausiert = true;
+    if (verbundenSeit != null) {
+      verbrauch.verbundenMs += Math.max(0, deps.now() - verbundenSeit);
+      verbundenSeit = null;
+    }
     stopIdle();
     if (denkTimer) clearTimeout(denkTimer);
     const jetzt = deps.now();
@@ -881,6 +901,7 @@ export async function runLiveSession(
   const events: UpstreamEvents = {
     onAudio: (pcm) => {
       markeFrisch = false;
+      tonAusBytes += pcm.length;
       if (personaEnde && !doc.closedByPersona) endeTimerNeu();
       if (!audioSeenThisTurn && lastInputAt) {
         audioSeenThisTurn = true;
@@ -1000,7 +1021,10 @@ export async function runLiveSession(
           // Paket 2, C7 (12.11.2026): Fällt der Torwächter aus, gilt das Ende weiter (fail-open), aber es steht im
           // Protokoll, ohne Nutzertext. Fehler sieht das Relais direkt; die Frist erkennt es an der Dauer (nach
           // ihrem Ablauf gibt die Prüfung ungeprüft frei).
-          let pruefung = { erfuellt: true, fehlt: "" };
+          let pruefung: { erfuellt: boolean; fehlt: string; geprueft?: boolean } = { erfuellt: true, fehlt: "" };
+          // 04.12.2026: Gibt der Torwächter ein „Ziel erreicht“ frei, ohne es geprüft zu haben (Frist, Fehler), steht das
+          // am Ende (`ungeprueft`). Für „bestanden“ zählt es dann nur, wenn der Richter das Ziel auch sieht (tatsachen.ts).
+          let ungeprueft = false;
           if (deps.endePruefen) {
             const t0 = deps.now();
             let anlass: "fehler" | "frist" | null = null;
@@ -1012,6 +1036,7 @@ export async function runLiveSession(
             const ms = deps.now() - t0;
             if (!anlass && pruefung.erfuellt && ms >= ENDE_PRUEFUNG_TIMEOUT_MS) anlass = "frist";
             if (anlass) log("warn", "live-ende-ungeprueft", { anlass, ergebnis: ende.ergebnis, ms });
+            ungeprueft = ende.ergebnis === "ziel" && (anlass != null || pruefung.geprueft === false);
           }
           if (closing) return;
           if (!pruefung.erfuellt) {
@@ -1032,12 +1057,19 @@ export async function runLiveSession(
             return;
           }
           antworten({ ok: true });
-          personaEnde = ende;
+          personaEnde = ungeprueft ? { ...ende, ungeprueft: true } : ende;
           log("info", "live-ende-werkzeug", { ergebnis: ende.ergebnis });
           // Die Rolle spricht jetzt ihren Abschied; geschlossen wird nach turnComplete oder nach kurzer Stille.
           endeTimerNeu();
         })();
       }
+    },
+    onUsage: (v) => {
+      verbrauch.meldungen += 1;
+      verbrauch.textEin += v.textEin;
+      verbrauch.audioEin += v.audioEin;
+      verbrauch.textAus += v.textAus;
+      verbrauch.audioAus += v.audioAus;
     },
     onResumptionHandle: (h) => {
       resumeHandle = h;
@@ -1086,6 +1118,9 @@ export async function runLiveSession(
       onToolCall: (calls) => {
         if (gilt()) events.onToolCall(calls);
       },
+      onUsage: (v) => {
+        if (gilt()) events.onUsage?.(v);
+      },
       onResumptionHandle: (h) => {
         if (gilt()) events.onResumptionHandle(h);
       },
@@ -1116,7 +1151,7 @@ export async function runLiveSession(
       systemInstruction,
       resumeHandle: marke,
       endeWerkzeug,
-      sprechpause: deps.sprechpause ?? "normal",
+      stilleMs: deps.stilleMs ?? null,
     };
     const kennung = {};
     imAufbau = kennung;
@@ -1210,7 +1245,9 @@ export async function runLiveSession(
         if (sitzung || unterbrechungen || verworfenBytes) {
           log("info", "live-latency", { ...sitzung, unterbrechungen, gekuerztZeichen, ...(verworfenBytes ? { verworfenBytes } : {}) });
         }
-        const stats = sitzung || unterbrechungen ? kennzahlen() : null;
+        const v = verbrauchJetzt();
+        if (v.meldungen) log("info", "live-verbrauch", { ...v, usd: +liveKostenUsd(v, livePreise()).toFixed(4) });
+        const stats = sitzung || unterbrechungen || v.meldungen ? kennzahlen() : null;
         let erstesWort = false;
         if (user || persona || stats || offen.length) {
           const gespeichert = await schreiben((lauf) => {
@@ -1246,6 +1283,7 @@ export async function runLiveSession(
     return done;
   }
   if (closing) return done; // Browser hat während des Verbindens aufgelegt
+  verbundenSeit = deps.now();
   resetIdle();
   timers.push(setTimeout(() => bye("ended"), deps.maxConnectionMs ?? 30 * 60_000));
   // A4: Schalter auch zwischen den Zügen — das Mikrofon-Audio fließt, auch wenn kein Zug fertig wird.

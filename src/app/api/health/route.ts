@@ -1,6 +1,5 @@
 // src/app/api/health/route.ts
 import { NextResponse } from "next/server";
-import { resolveWriterModelId } from "@/ai/model-id";
 import { buildStamp } from "@/lib/server/build-stamp";
 
 export const runtime = "nodejs";
@@ -21,9 +20,8 @@ export async function GET() {
       sha: stamp.sha,
       branch: stamp.branch,
       stampedAt: stamp.builtAt,
-      // 27.09.: Schreiber-Modell sichtbar (App-Setting GEMINI_TEXT_MODEL) — der
-      // Modellwechsel ist damit ohne Credit nachweisbar.
-      writerModel: resolveWriterModelId(),
+      // 04.12.2026: Der Name des Textmodells steht hier nicht mehr (die Seite ist ohne Anmeldung lesbar). Er steht
+      // jetzt in /api/quality/stats, hinter dem Dienst-Schlüssel.
     },
     { status: 200 }
   );

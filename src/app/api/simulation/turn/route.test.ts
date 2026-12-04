@@ -81,6 +81,7 @@ describe("Gesprächszug: Ende der Rolle und Torwächter (C2)", () => {
     expect(h.pruefeEnde).toHaveBeenCalledTimes(1);
 
     expect(lauf().closedByPersona).toMatchObject(ENDE);
+    expect(lauf().closedByPersona?.ungeprueft).toBeUndefined();
     expect(lauf().turns.map((t) => t.role)).toEqual(["persona", "user", "persona"]);
     // 30.11.2026: Das Protokoll sagt, DASS das Gespräch endete, nicht mit welchem Ergebnis.
     expect(logZeile("ok")).toMatchObject({ beendet: true });

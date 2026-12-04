@@ -87,11 +87,20 @@ export function coachRegieOn(env: Record<string, string | undefined> = process.e
 }
 
 /**
- * Welle 2: Sprechpausen-Erkennung im Live-Modus. `normal` (Standard) = Google-Voreinstellung; `kurz` = das Modell
- * nimmt das Satzende früher an (schnellere Antwort, eher Unterbrechung).
+ * Sprechpause im Live-Modus: So viele Millisekunden Stille gelten als Ende eines Beitrags.
+ * Gemessen am 04.12.2026 mit echtem Ton (Nordskills-Auswertung, Schritt 1a): Googles Voreinstellung liegt bei rund
+ * 0,8 Sekunden, die Rolle setzte dann in Denkpausen ab etwa 1,2 Sekunden ein. Die Antwort kommt rund 0,55 Sekunden
+ * nach Ablauf der Stille; jede Zehntelsekunde mehr Geduld wartet also bei jeder Antwort mit.
+ *   COACH_LIVE_STILLE_MS = 1200 (Standard) | 300 bis 3000 | google (Voreinstellung von Google)
  */
-export function coachLiveSprechpause(env: Record<string, string | undefined> = process.env): "normal" | "kurz" {
-  return (env.COACH_LIVE_SPRECHPAUSE ?? "normal").trim().toLowerCase() === "kurz" ? "kurz" : "normal";
+export const LIVE_STILLE_STANDARD_MS = 1200;
+export function coachLiveStilleMs(env: Record<string, string | undefined> = process.env): number | null {
+  const raw = (env.COACH_LIVE_STILLE_MS ?? "").trim().toLowerCase();
+  if (!raw) return LIVE_STILLE_STANDARD_MS;
+  if (raw === "google") return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return LIVE_STILLE_STANDARD_MS;
+  return Math.min(3000, Math.max(300, Math.round(n)));
 }
 
 export function coachSpielbuchOn(env: Record<string, string | undefined> = process.env): boolean {

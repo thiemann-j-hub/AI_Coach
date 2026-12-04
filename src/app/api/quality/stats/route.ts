@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { computeQualityStats, formatQualityStatsLine } from "@/lib/server/quality-stats";
 import { checkRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
+import { resolveWriterModelId } from "@/ai/model-id";
+import { coachLiveModel, coachLiveStilleMs, coachRichter } from "@/lib/simulation/flags";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +33,9 @@ export async function GET(req: NextRequest) {
   try {
     const days = Number(req.nextUrl.searchParams.get("days") ?? "30");
     const stats = await computeQualityStats(Number.isFinite(days) ? days : 30);
-    return NextResponse.json({ ok: true, stats, line: formatQualityStatsLine(stats) });
+    // 04.12.2026: Modelle und Sprechpause stehen hier (hinter dem Dienst-Schlüssel), nicht mehr in /api/health.
+    const betrieb = { writerModel: resolveWriterModelId(), liveModel: coachLiveModel(), richter: coachRichter(), liveStilleMs: coachLiveStilleMs() };
+    return NextResponse.json({ ok: true, stats, line: formatQualityStatsLine(stats), betrieb });
   } catch (err) {
     logger.apiError("/api/quality/stats", err);
     return NextResponse.json({ ok: false, code: "INTERNAL_ERROR" }, { status: 500 });

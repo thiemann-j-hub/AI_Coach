@@ -77,6 +77,19 @@ export function gespraechsZeitMs(lauf: ZeitLauf, jetzt: number): number {
 }
 
 /**
+ * 04.12.2026: Lief die Zeit ab, ohne dass die Rolle sich verabschiedet hat? Im Schreibweg schließt die Uhr des Browsers
+ * die Eingabe bei 0:00; der Server erfährt das erst mit dem nächsten Beitrag, und der kommt nicht mehr. Die Auswertung
+ * fragt deshalb hier nach. Es gilt, wenn die Gesprächszeit beim Auswerten um ist UND der letzte Beitrag im letzten
+ * Fünftel der Zeit lag: Wer früh aufhört und erst später auswertet, hat nicht bis zum Zeitende gesprochen.
+ */
+export function zeitLiefAb(lauf: ZeitLauf, limitMs: number, jetzt: number, letzterBeitragAt: string | null | undefined, abAnteil = 0.8): boolean {
+  if (!(limitMs > 0) || gespraechsZeitMs(lauf, jetzt) < limitMs) return false;
+  const letzter = letzterBeitragAt ? new Date(letzterBeitragAt).getTime() : NaN;
+  if (!Number.isFinite(letzter)) return false;
+  return gespraechsZeitMs(lauf, letzter) >= limitMs * abAnteil;
+}
+
+/**
  * Pause an- oder ausschalten, direkt am Lauf (für `updateSimulation`; wiederholbar). Route und Relais nutzen beide
  * genau diese Funktion. Rückgabe `false` = es gab nichts zu ändern.
  *  - an: setzt `pauseSince`, wenn keine Pause läuft. Eine abgelaufene alte Pause wird vorher verbucht.

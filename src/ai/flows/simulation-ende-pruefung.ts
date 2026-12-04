@@ -18,6 +18,12 @@ export const EndePruefungSchema = z.object({
   fehlt: z.string().max(240).describe('Wenn nicht erfüllt: in einem Satz, was zur Endbedingung noch fehlt (aus Sicht der Rolle, ohne Bewertung der Person). Sonst leer.'),
 });
 export type EndePruefung = z.infer<typeof EndePruefungSchema>;
+/**
+ * 04.12.2026: `geprueft` sagt, ob die Spielleitung wirklich geantwortet hat. Bei Frist, Fehler, leerer Antwort oder
+ * ausgeschalteter Prüfung gilt das Ende weiter (nie ein hängendes Gespräch), aber als ungeprüft. Ein ungeprüftes
+ * „Ziel erreicht“ zählt für „bestanden“ nur, wenn der Richter das Ziel auch sieht (tatsachen.ts).
+ */
+export type EndePruefungErgebnis = EndePruefung & { geprueft: boolean };
 
 export const ENDE_PRUEFUNG_TIMEOUT_MS = 4_000;
 
@@ -54,15 +60,15 @@ AUFGABE: Prüfe streng, ob die Endbedingung, auf die sich der Grund bezieht, im 
  * Paket 2, C7 (12.11.2026): Gibt der Torwächter ein Ende frei, OHNE es geprüft zu haben (Frist, Fehler, leere
  * Antwort), steht das jetzt im Protokoll. Vorher war es nirgends zu sehen. Ohne Nutzertext, damit man es zählen kann.
  */
-function ungeprueftFrei(anlass: 'frist' | 'fehler' | 'leer', args: { scenario: SimulationScenario; turns: SimulationTurn[]; ende: EndeAnfrage }): EndePruefung {
+function ungeprueftFrei(anlass: 'frist' | 'fehler' | 'leer', args: { scenario: SimulationScenario; turns: SimulationTurn[]; ende: EndeAnfrage }): EndePruefungErgebnis {
   logger.warn('[ende-pruefung] Ende ohne Prüfung freigegeben', { anlass, scenarioId: args.scenario.id, ergebnis: args.ende.ergebnis, turns: args.turns.length });
-  return { erfuellt: true, fehlt: '' };
+  return { erfuellt: true, fehlt: '', geprueft: false };
 }
 
 /** Prüft das gewünschte Ende. Fail-open: bei Fehler oder Frist gilt das Ende als erfüllt (mit Protokollzeile). */
-export async function pruefeEnde(args: { scenario: SimulationScenario; turns: SimulationTurn[]; ende: EndeAnfrage; timeoutMs?: number }): Promise<EndePruefung> {
-  if (!coachEndePruefungOn()) return { erfuellt: true, fehlt: '' };
-  if (!(args.scenario.personaDna.endbedingungen?.length)) return { erfuellt: true, fehlt: '' };
+export async function pruefeEnde(args: { scenario: SimulationScenario; turns: SimulationTurn[]; ende: EndeAnfrage; timeoutMs?: number }): Promise<EndePruefungErgebnis> {
+  if (!coachEndePruefungOn()) return { erfuellt: true, fehlt: '', geprueft: false };
+  if (!(args.scenario.personaDna.endbedingungen?.length)) return { erfuellt: true, fehlt: '', geprueft: false };
   try {
     const response = await withTimeout(
       ai.generate({
@@ -75,7 +81,7 @@ export async function pruefeEnde(args: { scenario: SimulationScenario; turns: Si
     );
     const out = response.output;
     if (!out) return ungeprueftFrei('leer', args);
-    return { erfuellt: out.erfuellt, fehlt: out.erfuellt ? '' : out.fehlt.trim().slice(0, 240) };
+    return { erfuellt: out.erfuellt, fehlt: out.erfuellt ? '' : out.fehlt.trim().slice(0, 240), geprueft: true };
   } catch (e) {
     return ungeprueftFrei(e instanceof TimeoutError ? 'frist' : 'fehler', args);
   }

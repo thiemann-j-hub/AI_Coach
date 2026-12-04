@@ -318,7 +318,7 @@ export function EvalUeberblick(props: {
                 )}
               </div>
               {/* Prüfungsmodus (Owner-Entscheid 12.11.2026): Ziel erreicht, aber die Mindestpunktzahl fehlt. */}
-              {debrief.ergebnis === 'ziel' && debrief.verdict === 'failed' && debrief.verdictGrund === 'punkte' && (
+              {debrief.ergebnis === 'ziel' && debrief.verdict === 'failed' && debrief.verdictGrund === 'punkte' && debrief.pruefung !== false && (
                 <p className="text-sm leading-relaxed" data-testid="ziel-ohne-mindestpunkte">
                   {ts.zielOhneMindestpunkte.replace('{passMark}', String(debrief.passMarkPct))}
                 </p>

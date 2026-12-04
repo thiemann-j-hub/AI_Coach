@@ -65,6 +65,21 @@ describe("formatQualityStatsLine", () => {
     expect(formatQualityStatsLine(stats({ measured: 0, fallbacks: 0, fallbackShare: null, reasons: {} }))).not.toContain("gesprochen");
   });
 
+  it("nennt die Kosten des Sprachwegs, sobald Läufe einen Verbrauch tragen (04.12.2026)", () => {
+    const speech = summarizeSpeech(
+      [
+        { liveStats: { antworten: 8, p50Ms: 1500, zeiten: [1500], verbrauch: { meldungen: 9, textEin: 51_614, audioEin: 12_175, textAus: 1_280, audioAus: 1_380, verbundenMs: 120_000, tonAusMs: 52_900 } } },
+        { liveStats: { antworten: 3, p50Ms: 1400, zeiten: [1400] } },
+      ],
+      { textEin: 0.75, audioEin: 3, textAus: 4.5, audioAus: 12 }
+    );
+    expect(speech.cost).toMatchObject({ runs: 1, minutes: 2, usd: 0.1, usdPerMinute: 0.049, usdPerRun: 0.1, audioInShare: 0.37, tokens: { textIn: 51_614, audioIn: 12_175, textOut: 1_280, audioOut: 1_380 } });
+    const line = formatQualityStatsLine(stats({ measured: 0, fallbacks: 0, fallbackShare: null, reasons: {} }, speech));
+    expect(line).toContain("Kosten rund 0,05 Dollar je Gesprächsminute (1 Läufe, 2 Minuten, Listenpreis)");
+    // Ohne Verbrauch am Lauf steht nichts von Kosten da.
+    expect(summarizeSpeech([{ liveStats: { antworten: 3, p50Ms: 1400, zeiten: [1400] } }]).cost).toBeUndefined();
+  });
+
   it("nennt den Rückfall-Anteil, sobald Läufe Kennzahlen tragen", () => {
     const line = formatQualityStatsLine(stats({ measured: 25, fallbacks: 2, fallbackShare: 0.08, reasons: { frist: 2 } }));
     expect(line).toContain("Rückfall auf den schnellen Richter 8 % (2 von 25)");

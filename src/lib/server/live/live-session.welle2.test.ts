@@ -246,6 +246,7 @@ describe("Torwächter (01.11.2026) — Ende-Werkzeug geprüft", () => {
     await tick();
     const last = saved.at(-1)!;
     expect(last.closedByPersona?.ergebnis).toBe("ziel");
+    expect(last.closedByPersona?.ungeprueft).toBeUndefined();
     expect(last.turns.at(-1)?.text).toContain("bis nächste Woche");
     expect(json(ws).find((m) => m.t === "ended")).toBeTruthy();
     ws.emit("close");
@@ -266,6 +267,8 @@ describe("Torwächter (01.11.2026) — Ende-Werkzeug geprüft", () => {
     await tick();
     expect((up.calls.find((c) => c.k === "tool")?.v as Array<{ response: Record<string, unknown> }>)[0].response).toEqual({ ok: true });
     expect(saved.at(-1)?.closedByPersona?.ergebnis).toBe("ziel");
+    // 04.12.2026: Das Ende gilt, ist aber als ungeprüft vermerkt (für „bestanden“ braucht es dann das Ja des Richters).
+    expect(saved.at(-1)?.closedByPersona?.ungeprueft).toBe(true);
     ws.emit("close");
     await run;
   });

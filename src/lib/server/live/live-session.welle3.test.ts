@@ -805,6 +805,31 @@ describe("Zählpunkt und Kennzahlen (S24, S22)", () => {
     expect(viele?.zeiten).toHaveLength(60);
     expect(viele?.zeiten?.at(-1)).toBe(579);
   });
+
+  it("Verbrauch (04.12.2026): Meldungen des Modells stehen mit Ton der Rolle und Verbindungszeit am Lauf", async () => {
+    const s = sitzung();
+    await ruhe();
+    s.v().ev.onInputText("Ich höre Dir zu.");
+    s.v().ev.onAudio(ton(2_000));
+    s.v().ev.onOutputText("Danke.");
+    s.v().ev.onUsage?.({ textEin: 5_596, audioEin: 462, textAus: 179, audioAus: 257 });
+    s.advance(30_000);
+    s.v().ev.onTurnComplete();
+    await ruhe();
+    expect(s.saved.at(-1)?.liveStats?.verbrauch).toEqual({ meldungen: 1, textEin: 5_596, audioEin: 462, textAus: 179, audioAus: 257, verbundenMs: 30_000, tonAusMs: 2_000 });
+    await s.ende();
+  });
+
+  it("Verbrauch: Sitzungen eines Laufs werden zusammengezählt; ohne Meldung des Modells steht keiner am Lauf", () => {
+    const frueher = { antworten: 1, p50Ms: 900, p95Ms: 900, maxMs: 900, zeiten: [900], verbrauch: { meldungen: 2, textEin: 100, audioEin: 10, textAus: 5, audioAus: 20, verbundenMs: 60_000, tonAusMs: 9_000 } };
+    const jetzt = { meldungen: 1, textEin: 50, audioEin: 5, textAus: 1, audioAus: 10, verbundenMs: 30_000, tonAusMs: 4_000 };
+    expect(liveKennzahlen(frueher, { zeiten: [], unterbrechungen: 0, gekuerztZeichen: 0, verbrauch: jetzt })?.verbrauch).toEqual({
+      meldungen: 3, textEin: 150, audioEin: 15, textAus: 6, audioAus: 30, verbundenMs: 90_000, tonAusMs: 13_000,
+    });
+    const ohne = { meldungen: 0, textEin: 0, audioEin: 0, textAus: 0, audioAus: 0, verbundenMs: 30_000, tonAusMs: 0 };
+    expect(liveKennzahlen(null, { zeiten: [], unterbrechungen: 0, gekuerztZeichen: 0, verbrauch: ohne })).toBeNull();
+    expect(liveKennzahlen(null, { zeiten: [800], unterbrechungen: 0, gekuerztZeichen: 0, verbrauch: ohne })?.verbrauch).toBeUndefined();
+  });
 });
 
 vi.mock("server-only", () => ({}));

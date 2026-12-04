@@ -80,6 +80,8 @@ export interface Debrief {
   /** Bewertung 2.0: Ergebnis des Gesprächs und worauf das Urteil beruht; fehlt bei Alt-Läufen. */
   ergebnis?: DebriefErgebnis | null;
   verdictGrund?: DebriefVerdictGrund;
+  /** 04.12.2026: Prüfungsmodus ja oder nein; fehlt bei Läufen von davor. */
+  pruefung?: boolean;
 }
 
 export interface DebriefDelta {
@@ -122,6 +124,12 @@ export function computeDebrief(args: {
    * „bestanden“ — die Mindestpunktzahl (Bestehensgrenze des Prüfungsmodus) muss dazu erreicht sein.
    */
   pruefung?: boolean;
+  /**
+   * 04.12.2026: Hat die Rolle das Ziel freigegeben (`zielVonRolle`, tatsachen.ts)? `false` = nur der Richter sieht das
+   * Ziel als erreicht: Dann bleibt das Ergebnis „ziel“ stehen, das Urteil kommt aber aus den Punkten. Vorher reichte
+   * im Übungsmodus dieses eine Ja des Richters für „bestanden“, auch bei wenig Punkten. Fehlt = wie bisher.
+   */
+  zielVonRolle?: boolean;
 }): Debrief {
   const passThreshold =
     typeof args.passThreshold === "number" &&
@@ -204,7 +212,7 @@ export function computeDebrief(args: {
   // das Ergebnis „ziel“ steht daneben. Vorher genügte es, die Rolle zum Zustimmen zu bringen. Der Abbruch bleibt hart.
   let verdict = ausPunkten;
   let verdictGrund: DebriefVerdictGrund = "punkte";
-  if (args.ergebnis === "ziel" && overall != null && !args.pruefung) {
+  if (args.ergebnis === "ziel" && overall != null && !args.pruefung && args.zielVonRolle !== false) {
     verdict = "passed";
     verdictGrund = "ziel";
   } else if (args.ergebnis === "abbruch" && overall != null) {
@@ -224,6 +232,7 @@ export function computeDebrief(args: {
     anchorPct: anchorPct == null ? null : Math.round(anchorPct),
     checkpointPct: checkpointPct == null ? null : Math.round(checkpointPct),
     ...(args.ergebnis !== undefined ? { ergebnis: args.ergebnis ?? "offen", verdictGrund } : {}),
+    ...(args.pruefung !== undefined ? { pruefung: args.pruefung } : {}),
   };
 }
 
