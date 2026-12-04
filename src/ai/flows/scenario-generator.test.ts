@@ -9,6 +9,7 @@ import type { SimulationScenario } from '@/lib/simulation/types';
 import {
   buildScenarioGeneratorPrompt,
   fertigerEntwurf,
+  gerichteteMethode,
   richteKleinigkeiten,
   generateScenarioDraft,
   parseDraftJson,
@@ -168,6 +169,48 @@ describe('scenario-generator: Sprache, Einwände, Dauer, Id (S15, C39)', () => {
     const zuWenig = { ...gut, personaDna: { ...gut.personaDna, objectionPlaybook: [einwaende[0], einwaende[1], { trigger: 'x' }] } };
     expect(() => fertigerEntwurf(zuWenig, auftrag)).toThrow(/objectionPlaybook/);
     expect(richteKleinigkeiten('kein Objekt')).toBe('kein Objekt');
+  });
+
+  // Methoden-Karte im Builder (04.12.2026): Der Erzeuger schreibt die Karte mit; eine verunglückte Karte kostet keinen
+  // zweiten Versuch und keinen Entwurf.
+  it('der Prompt verlangt die Methoden-Karte: Name als Vorgehen, Schritte übertragbar, Name nur in der Karte', () => {
+    const p = buildScenarioGeneratorPrompt(auftrag);
+    expect(p).toContain('15. candidateBriefing.methode: IMMER angeben');
+    expect(p).toContain('benennt das VORGEHEN, nicht Thema oder Anlass');
+    expect(p).toContain('ÜBERTRAGBAR auf andere Gespräche: ohne Namen, Zahlen, Rollenbezeichnungen');
+    expect(p).toContain('Der Methodenname steht NUR in der Karte');
+    // Die Vorlagen zeigen dem Modell, wie eine Karte aussieht.
+    expect(p).toContain('"methode":{"name":"Coachen statt anweisen"');
+  });
+
+  it('Methoden-Karte richten: Nummern fallen weg, höchstens fünf Schritte; Verunglücktes wird verworfen', () => {
+    expect(gerichteteMethode({ name: ' Anerkennung, Lücke, Weg ', schritte: ['1. Anerkennung: mit Beispiel', '2) Lücke: konkret', ' Weg: Schritte, Termin '] })).toEqual({
+      name: 'Anerkennung, Lücke, Weg',
+      schritte: ['Anerkennung: mit Beispiel', 'Lücke: konkret', 'Weg: Schritte, Termin'],
+    });
+    expect(gerichteteMethode({ name: 'Viele', schritte: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] })?.schritte).toHaveLength(5);
+    expect(gerichteteMethode({ name: 'Zu lang', schritte: ['x'.repeat(161), 'kurz', 'auch kurz'] })?.schritte).toEqual(['kurz', 'auch kurz']);
+    expect(gerichteteMethode({ name: '', schritte: ['a', 'b'] })).toBeUndefined();
+    expect(gerichteteMethode({ name: 'Nur einer', schritte: ['a'] })).toBeUndefined();
+    expect(gerichteteMethode({ name: 'x'.repeat(81), schritte: ['a', 'b'] })).toBeUndefined();
+    expect(gerichteteMethode({ name: 'Kein Feld' })).toBeUndefined();
+    expect(gerichteteMethode('Text')).toBeUndefined();
+    expect(gerichteteMethode(null)).toBeUndefined();
+  });
+
+  it('eine gute Karte bleibt im Entwurf; eine verunglückte oder fremdsprachige fällt weg, der Entwurf bleibt', () => {
+    const gut = alsEntwurf('ws-egal');
+    expect(fertigerEntwurf(gut, auftrag).candidateBriefing.methode?.name).toBe('Coachen statt anweisen');
+    const kaputt = { ...gut, candidateBriefing: { ...gut.candidateBriefing, methode: { name: 'Ohne Schritte', schritte: 'erst reden, dann handeln' } } };
+    const s = fertigerEntwurf(kaputt, auftrag);
+    expect(s.id).toBe('ws-befoerderung-abc123');
+    expect('methode' in s.candidateBriefing).toBe(false);
+    const englisch = { ...gut, candidateBriefing: { ...gut.candidateBriefing, methode: getScenario('sim-appraisal-stone')!.candidateBriefing.methode } };
+    expect('methode' in fertigerEntwurf(englisch, auftrag).candidateBriefing).toBe(false);
+    // Ohne Karte in der Modellantwort entsteht trotzdem ein Entwurf (kein zweiter Versuch).
+    const { methode: _m, ...ohne } = gut.candidateBriefing;
+    void _m;
+    expect('methode' in fertigerEntwurf({ ...gut, candidateBriefing: ohne }, auftrag).candidateBriefing).toBe(false);
   });
 
   it('die Firma bleibt nur, wenn Auftrag, Material oder der bisherige Entwurf sie nennen', () => {

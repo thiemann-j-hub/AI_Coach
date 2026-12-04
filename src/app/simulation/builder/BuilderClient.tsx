@@ -52,6 +52,7 @@ interface BuilderScenario {
     relationship: string;
     incidents: string[];
     goals: string[];
+    methode?: { name: string; schritte: string[] };
     approachHints?: string[];
   };
   personaDna: {
@@ -588,6 +589,20 @@ export default function BuilderClient() {
                         ))}
                       </ol>
                     </div>
+
+                    {s.candidateBriefing.methode && s.candidateBriefing.methode.schritte.length > 0 && (
+                      <div>
+                        <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">
+                          {ts.methodTitle}
+                        </div>
+                        <p className="font-semibold">{s.candidateBriefing.methode.name}</p>
+                        <ol className="list-decimal ml-5 space-y-0.5">
+                          {s.candidateBriefing.methode.schritte.map((x, i) => (
+                            <li key={i}>{x}</li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
 
                     <div>
                       <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">

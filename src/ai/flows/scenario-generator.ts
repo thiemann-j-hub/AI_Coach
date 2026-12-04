@@ -182,6 +182,11 @@ AUTORENREGELN (hart, werden maschinell geprüft):
 11. Titel-Konvention: "Motto — Gesprächstyp mit <Name>".
 13. persona.firma: ${args.privat ? 'weglassen (privates Szenario, keine Firmennamen).' : 'die Firma, bei der die ROLLE arbeitet (höchstens 80 Zeichen), NUR wenn BRIEF oder MATERIAL sie nennen; sonst das Feld weglassen. Erfinde keine Firma und übernimm keine aus den VORLAGEN.'}${args.privat ? `
 14. PRIVATES SZENARIO (die Person bereitet ihr echtes Gespräch vor): Übernimm KEINE Namen echter Personen oder Firmen aus dem BRIEF — ersetze sie durch Rollenbezeichnungen (»mein Projektleiter«, »die Kundin«, »das Unternehmen«) und gib der Spielfigur einen erfundenen, zur Rolle passenden Namen. Die vom Menschen beschriebenen Verhaltensweisen, Zahlen und Anlässe bleiben erhalten; erfinde nur, was für eine spielbare Rolle fehlt (Hintergrund, verdeckte Motive, Einwände, Freigabe-Regel, Endbedingungen). candidateBriefing in der Du-Form aus Sicht der Person.` : ''}
+15. candidateBriefing.methode: IMMER angeben. Die EINE Methode, die dieses Gespräch übt, als Karte mit name und schritte.
+   - name: höchstens 40 Zeichen und fünf Wörter. Er benennt das VORGEHEN, nicht Thema oder Anlass: eine einprägsame Formel aus den Stichworten der Schritte (»Anerkennung, Lücke, Weg«, »Bedarf, Verantwortung, Zusage«) oder ein Gegensatz (»Paket statt Prozent«, »Ich-Botschaft statt Vorwurf«). NICHT »Umgang mit …«, »…gespräch« oder »…verhandlung«, kein Markenname, kein Kürzel.
+   - schritte: 3–4 Schritte, je höchstens 90 Zeichen, ohne Nummer davor, in der Reihenfolge, in der das Gespräch gelingt. Form: Stichwort plus Kern (»Frage: offen fragen, Stille aushalten, ein zweites Mal fragen«). ÜBERTRAGBAR auf andere Gespräche: ohne Namen, Zahlen, Rollenbezeichnungen (»die Kundin«) oder Einzelheiten dieses Falls; schreibe »der andere« oder »das Gegenüber«. Die Anwendung auf den Fall steht in approachHints.
+   - Wer genau nach den Schritten vorgeht, muss die drei Ziele, die checkpoints und die concessionConditions erfüllen können: gleiche Reihenfolge, gleiche Zählregeln (verlangt ein checkpoint zweimaliges Nachfragen, steht das im Schritt).
+   - Die Karte verrät nichts aus hiddenDrivers. Der Methodenname steht NUR in der Karte: nicht in goals, approachHints oder checkpoints.
 
 BIBLIOTHEK DER FÄHIGKEITEN (Id in Klammern der Titel):
 ${faehigkeitenKatalog(locale)}
@@ -226,11 +231,31 @@ export function parseDraftJson(text: string): unknown {
 }
 
 /**
+ * PURE (getestet): Methoden-Karte der Modellantwort richten oder verwerfen (04.12.2026). Die Karte ist freiwillig:
+ * Eine verunglückte Karte fällt weg (undefined), statt den ganzen Entwurf am Schema scheitern zu lassen, denn ein
+ * zweiter Versuch kostet rund 50 Sekunden. Nummern vor den Schritten fallen weg (die Anzeige nummeriert selbst),
+ * mehr als fünf Schritte werden gekürzt.
+ */
+export function gerichteteMethode(raw: unknown): { name: string; schritte: string[] } | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const m = raw as Record<string, unknown>;
+  const name = typeof m.name === 'string' ? m.name.trim() : '';
+  const schritte = (Array.isArray(m.schritte) ? m.schritte : [])
+    .filter((x): x is string => typeof x === 'string')
+    .map((x) => x.trim().replace(/^\d+[.)]\s*/, ''))
+    .filter((x) => x.length > 0 && x.length <= 160)
+    .slice(0, 5);
+  if (!name || name.length > 80 || schritte.length < 2) return undefined;
+  return { name, schritte };
+}
+
+/**
  * PURE (getestet): Kleinigkeiten der Modellantwort richten, bevor das Schema prüft (12.11.2026). Live gemessen
  * scheiterte etwa jeder zweite erste Versuch an solchen Stellen, und ein zweiter Versuch kostet weitere 50 Sekunden.
  *  - `competencyFocus` liest niemand mehr: weg damit.
  *  - `persona.voice` mit erfundenem Namen: weg damit (die Stimme wählt der Admin im Builder).
  *  - Einwände ohne `trigger` oder `objection` fallen weg, solange drei vollständige bleiben.
+ *  - Methoden-Karte (04.12.2026): gerichtet oder verworfen, siehe `gerichteteMethode`.
  * Alles andere bleibt, wie es ist, und geht ungeschönt in die Schema-Prüfung.
  */
 export function richteKleinigkeiten(raw: unknown): unknown {
@@ -245,6 +270,11 @@ export function richteKleinigkeiten(raw: unknown): unknown {
     const ganz = out.personaDna.objectionPlaybook.filter((o) => istObjekt(o) && text(o.trigger) && text(o.objection));
     if (ganz.length >= 3) out.personaDna = { ...out.personaDna, objectionPlaybook: ganz };
   }
+  if (istObjekt(out.candidateBriefing) && 'methode' in out.candidateBriefing) {
+    const { methode: roh, ...briefing } = out.candidateBriefing;
+    const methode = gerichteteMethode(roh);
+    out.candidateBriefing = methode ? { ...briefing, methode } : briefing;
+  }
   return out;
 }
 
@@ -258,7 +288,13 @@ export function fertigerEntwurf(raw: unknown, args: ScenarioDraftArgs): Simulati
   const gerichtet = richteKleinigkeiten(raw);
   const fest =
     gerichtet && typeof gerichtet === 'object' && !Array.isArray(gerichtet) ? { ...gerichtet, id: args.id, locale } : gerichtet;
-  const draft = validateScenario(fest);
+  const geprueft = validateScenario(fest);
+  // Methoden-Karte in der falschen Sprache: weg damit, kein zweiter Versuch (die Karte ist freiwillig).
+  const karte = geprueft.candidateBriefing.methode;
+  const karteSprache = karte ? textSprache([karte.name, ...karte.schritte].join(' ')) : null;
+  const { methode: _karte, ...ohneKarte } = geprueft.candidateBriefing;
+  void _karte;
+  const draft = karteSprache && karteSprache !== locale ? { ...geprueft, candidateBriefing: ohneKarte } : geprueft;
   const verstoesse = regelVerstoesse(draft, { locale, maxDauerMin: wunschDauer(args).max });
   if (verstoesse.length) {
     throw new Error(`Entwurf verletzt die Autorenregeln:\n${verstoesse.map((x) => `- ${x}`).join('\n')}`);
