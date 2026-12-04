@@ -83,6 +83,15 @@ const faber: SimulationScenario = {
       "Die Verhandlung strukturiert führen: Interessen klären, bevor über Zahlen gesprochen wird.",
       "Eine Erhöhung deutlich unter zwölf Prozent oder werthaltige Gegenleistungen verbindlich vereinbaren.",
     ],
+    methode: {
+      name: "Paket statt Prozent",
+      schritte: [
+        "Ziel und Ablauf abstimmen",
+        "Die Gründe hinter der Forderung erfragen",
+        "Die eigene Grenze nennen, ohne zu drohen",
+        "Ein Paket schnüren: Zahl, Gegenleistung, Termin",
+      ],
+    },
     approachHints: [
       "Erst die Gründe hinter den zwölf Prozent verstehen, dann verhandeln.",
       "Eigene Grenzen benennen, ohne zu drohen.",

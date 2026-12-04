@@ -44,6 +44,15 @@ const kessler: SimulationScenario = {
       "Herausfinden, ob es bei Nordkauf im Tiefkühl-Fisch gerade etwas gibt, das eine Lieferantenergänzung wert macht, statt zu pitchen.",
       "Einen konkreten Folgetermin vereinbaren: Zweck, Zeitpunkt, wer dabei ist.",
     ],
+    methode: {
+      name: "Erlaubnis statt Verkaufsrede",
+      schritte: [
+        "Einstieg: sich vorstellen, einen Grund nennen, um Erlaubnis fragen",
+        "Einwand: ruhig beantworten, nicht dagegenreden",
+        "Frage: gezielt nach der Lage des anderen, bevor Du anbietest",
+        "Termin: Nutzen belegen, dann Zweck und Zeitpunkt vorschlagen",
+      ],
+    },
     approachHints: [
       "Kurz vorstellen, einen Satz Grund, dann fragen, ob sie zwei Minuten hat.",
       "Beim ersten Abwimmeln ruhig bleiben und den konkreten Einwand beantworten, nicht dagegenreden.",
@@ -172,6 +181,15 @@ const weber: SimulationScenario = {
       "Mit offenen Fragen und Nachfassen verstehen, was Velten in Aktionsphasen wirklich kostet, und wer über eine Änderung entscheidet.",
       "Einen Folgetermin mit den richtigen Beteiligten und einem Datum vereinbaren.",
     ],
+    methode: {
+      name: "Fragen, spiegeln, festmachen",
+      schritte: [
+        "Abstimmen: Zweck und Ablauf",
+        "Fragen: vom Symptom zur Auswirkung",
+        "Spiegeln: das Verstandene bestätigen lassen",
+        "Festmachen: wer mitentscheidet, wann, nächster Termin",
+      ],
+    },
     approachHints: [
       "Zweck und Ablauf in zwei Sätzen abstimmen, dann zuhören.",
       "Vom Symptom zur Auswirkung fragen: Was passiert, wenn das Regal leer ist, und was kostet das?",
@@ -300,6 +318,15 @@ const hartmann: SimulationScenario = {
       "Verantwortung für den Fall übernehmen, ohne auf Logistik oder Regeln zu zeigen, und den zweiten Anruf ehrlich anerkennen.",
       "Einen realistischen, verbindlichen Weg vereinbaren: wer tut was bis wann, und sie bestätigt ihn.",
     ],
+    methode: {
+      name: "Bedarf, Verantwortung, Zusage",
+      schritte: [
+        "Bedarf: zuhören und fragen, was wirklich gebraucht wird",
+        "Anerkennen: konkret benennen, was passiert ist",
+        "Verantwortung: in der Ich-Form übernehmen",
+        "Zusage: nur, was Du prüfen kannst; wer, was, bis wann; bestätigen lassen",
+      ],
+    },
     approachHints: [
       "Frag, wofür sie die Ware braucht, bevor Du etwas anbietest.",
       "Benenne konkret, was ihr passiert ist: zweiter Anruf, kein Rückruf, Aktion am Samstag.",
@@ -428,6 +455,15 @@ const vogt: SimulationScenario = {
       "Die zwei Tage bis zum Rückruf mit Fakten erklären und bei Ursache, Schuld und zweiter Charge nicht spekulieren.",
       "Die Kernbotschaft halten: NorthBay handelt, informiert und erstattet, und sie mehrfach einbringen, ohne auszuweichen.",
     ],
+    methode: {
+      name: "Antwort, Brücke, Botschaft",
+      schritte: [
+        "Betroffene zuerst: sagen, was sie jetzt tun sollen",
+        "Antwort: kurz und ehrlich; Offenes offen nennen, mit Termin",
+        "Brücke: mit einem Satz zurückführen",
+        "Botschaft: die Kernaussage wiederholen",
+      ],
+    },
     approachHints: [
       "Erster Satz: an wen sich der Rückruf richtet und was Betroffene tun sollen.",
       "Jede Frage kurz und ehrlich beantworten, dann zur Botschaft zurück.",
@@ -551,6 +587,15 @@ const albrecht: SimulationScenario = {
       "Die Lücke zur Abteilungsleitung klar benennen, mit Beispielen und Bezug zur Zielrolle, ohne zu beschönigen.",
       "Einen konkreten Entwicklungsweg mit zwei bis drei Schritten, Unterstützung und Nachfolgetermin vereinbaren.",
     ],
+    methode: {
+      name: "Anerkennung, Lücke, Weg",
+      schritte: [
+        "Anerkennung: Leistung mit Beispiel, für sich stehend",
+        "Lücke: konkret, gemessen an der Zielrolle",
+        "Sicht: fragen, bevor Du den Weg nennst",
+        "Weg: Schritte, Unterstützung, Termin",
+      ],
+    },
     approachHints: [
       "Erst die Anerkennung mit Beispiel, dann die Lücke, nie als Sandwich.",
       "Nenne die Lücke so konkret, dass sie weiß, was gemeint ist: Sichtbarkeit, Stellvertretung, werkübergreifend.",
@@ -675,6 +720,15 @@ const keller: SimulationScenario = {
       "Mit konkreten Beobachtungen und echten offenen Fragen verstehen, was Jonas bewegt, statt zu appellieren.",
       "Einen nächsten Schritt gemeinsam vereinbaren, den er mitgestaltet, mit Nachfolgetermin.",
     ],
+    methode: {
+      name: "Beobachten, fragen, Stille aushalten",
+      schritte: [
+        "Rahmen: sagen, worum es geht und dass Du verstehen willst",
+        "Beobachtung: was Du gesehen hast, ohne Etikett",
+        "Frage: offen fragen, Stille aushalten, ein zweites Mal fragen",
+        "Schritt: gemeinsam festlegen, mit Folgetermin",
+      ],
+    },
     approachHints: [
       "Sag zuerst, warum ihr sprecht und dass Du verstehen willst.",
       "Beschreibe, was Du gesehen hast: drei stille Meetings, zwei Checklisten. Keine Etiketten.",

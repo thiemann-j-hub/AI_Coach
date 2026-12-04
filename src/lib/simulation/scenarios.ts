@@ -65,6 +65,15 @@ const morgan: SimulationScenario = {
       "Die Muster dahinter besprechbar machen: Perfektionismus, fehlende Delegation, Konfliktvermeidung (Kim/Lea).",
       "Konkrete Vereinbarungen treffen: Angebot bis Ende der Woche raus, Delegationsplan für die Junior-Experts, klare Regelung der Kim-Patel-Zuarbeit.",
     ],
+    methode: {
+      name: "Coachen statt anweisen",
+      schritte: [
+        "Anerkennen: was gut läuft, mit Beispiel",
+        "Muster: was sich wiederholt, nicht nur der Einzelfall",
+        "Fragen: nach Ursache und eigenen Lösungen",
+        "Vereinbaren: wer, was, bis wann, mit welcher Unterstützung",
+      ],
+    },
     approachHints: [
       "Wertschätzung zuerst — aber gekoppelt an konkrete Beobachtungen, nicht an Allgemeinlob.",
       "Sprich Muster an statt Einzelfälle: Was wiederholt sich bei Angebot, Delegation, Konflikten?",
@@ -197,6 +206,15 @@ const lang: SimulationScenario = {
       "Die Zusammenarbeit im UMS-Projekt verbindlich verbessern — Du brauchst Langs Erfahrungswissen, und das gemeinsame Audit spart Dir dringend benötigte Kapazitäten.",
       "Lang bewegen, Dir Sam Novak ab Montag für eine Woche als Trainer zu überlassen.",
     ],
+    methode: {
+      name: "Erst die Beziehung, dann die Sache",
+      schritte: [
+        "Die Vorgeschichte offen ansprechen, ohne Vorwurf",
+        "Erfahrung und Leistung ehrlich anerkennen",
+        "Nach den Interessen hinter dem Nein fragen",
+        "Geben und Nehmen vorschlagen, Zusagen festhalten",
+      ],
+    },
     approachHints: [
       "Benenne die Vorgeschichte offen — das nimmt ihr die Sprengkraft.",
       "Frag nach seinen Interessen: Was braucht Lang, um geben zu können?",
@@ -399,6 +417,15 @@ const vance: SimulationScenario = {
       "Die Führungsdefizite klar und faktenbasiert ansprechen und konkrete Verhaltensänderungen vereinbaren (Kommunikation ins Team, Systemadministration, Berichtsqualität).",
       "Vance für die aktive Mitarbeit im Sourcing-Analyse-Projekt gewinnen — als verantwortlicher IT-Leiter, nicht als überstimmtes Opfer.",
     ],
+    methode: {
+      name: "Person und Verhalten trennen",
+      schritte: [
+        "Die Vorgeschichte selbst ansprechen und anerkennen",
+        "Leistung würdigen, davon getrennt die Kritik mit Zahlen belegen",
+        "Mitgestaltung anbieten statt vollendeter Tatsachen",
+        "Selbst etwas zusagen, dann Veränderungen vereinbaren",
+      ],
+    },
     approachHints: [
       "Trenne Person und Verhalten: die Expertise steht nicht zur Debatte, die Führungsdefizite schon.",
       "Fakten statt Wertungen: konkrete Vorfälle und ihre Wirkung benennen.",
@@ -554,6 +581,15 @@ const roth: SimulationScenario = {
       "Den Vorfall mit der Lieferantenübersicht sachlich klären: Wirkung beschreiben, seine Sicht hören, eine klare Absprache für künftige gemeinsame Aufgaben treffen.",
       "Eine faire, begründete Einigung zur Projektpräsentation erreichen (wer präsentiert — und warum).",
     ],
+    methode: {
+      name: "Ich-Botschaft statt Vorwurf",
+      schritte: [
+        "In Ich-Form sagen, was passiert ist und was es bewirkt hat",
+        "Nach der Sicht des anderen fragen und zuhören",
+        "Eine faire Lösung vorschlagen und begründen",
+        "Eine klare Absprache für das nächste Mal treffen",
+      ],
+    },
     approachHints: [
       "Bleib auf Augenhöhe: kein Chef-Ton unter Azubis.",
       "Beschreibe die Wirkung des Vorfalls, statt Absicht zu unterstellen.",
@@ -694,6 +730,15 @@ const reed: SimulationScenario = {
       "Verbindliche Veränderung bei den Reaktionszeiten vereinbaren (24-Stunden-Regel einhalten — notfalls mit Zwischenbescheid) und die Priorisierung von Gründlichkeit klären.",
       "Sein Auftreten im Team und gegenüber der Mentee ansprechen und konkrete Verhaltensänderungen für Meetings und Mentoring vereinbaren.",
     ],
+    methode: {
+      name: "Würdigen, verstehen, verbinden",
+      schritte: [
+        "Würdigen: die Stärke, bevor es um Veränderung geht",
+        "Verstehen: die Wirkung beschreiben und fragen, was dahintersteckt",
+        "Verbinden: eine Lösung, die beide Anliegen zusammenbringt",
+        "Vereinbaren: messbar, was ab wann gilt",
+      ],
+    },
     approachHints: [
       "Würdige Qualität und Erfahrung ehrlich, bevor Du die Reaktionszeiten ansprichst.",
       "Suche die Lösung hinter dem Dilemma: Gründlichkeit UND Erreichbarkeit zusammenbringen.",
@@ -842,6 +887,15 @@ const brandt: SimulationScenario = {
       "Konkrete, für beide Teams tragfähige Formate für Wissenstransfer und Informationsfluss vereinbaren (statt Entweder-oder der beiden Methodenwelten).",
       "Eine faire Linie für die strittigen Punkte (Meeting-Struktur, Home-Office-Übergang, gemeinsame Team-Aktivitäten) so weit vorklären, dass das große Meeting konstruktiv starten kann.",
     ],
+    methode: {
+      name: "Erst testen, dann entscheiden",
+      schritte: [
+        "Rolle klären und Erfahrung würdigen",
+        "Nach den Interessen hinter den Einwänden fragen",
+        "Neues als befristeten Versuch mit Prüfkriterien vorschlagen",
+        "Festhalten, wer was einbringt",
+      ],
+    },
     approachHints: [
       "Mach Brandt zum Mitgestalter: Frag nach seiner Erfahrung, bevor Du Formate vorschlägst.",
       "Beide Methodenwelten haben Stärken — such das Sowohl-als-auch statt Entweder-oder.",
@@ -996,6 +1050,15 @@ const falk: SimulationScenario = {
       "Die gemeinsame Fuhrpark-Aufgabe strukturieren: Falk von einer ergebnisoffenen, faktenbasierten Prüfung überzeugen — mit seinen Anforderungen (Flexibilität, Kundennähe) als harten Kriterien statt als Blockade.",
       "Konkrete nächste Schritte vereinbaren (gemeinsame Datenbasis, Kriterienkatalog, Pilotidee, Umgang mit Einwänden in Meetings), mit denen ihr vor Frau Solberg und Dr. Voss als Doppelspitze auftreten könnt.",
     ],
+    methode: {
+      name: "Vom Einwand zum Prüfkriterium",
+      schritte: [
+        "Altes ansprechen, ohne es neu auszufechten",
+        "Die Anforderungen des anderen erfragen und als Kriterien aufnehmen",
+        "Ergebnisoffen prüfen, statt eine fertige Lösung zu verkaufen",
+        "Zustimmung festmachen: was genau, wer, bis wann",
+      ],
+    },
     approachHints: [
       "Kläre die Vorgeschichte, ohne alte Kämpfe neu zu führen.",
       "Bleib bei einer ergebnisoffenen, faktenbasierten Prüfung — lass Dich weder vereinnahmen noch provozieren.",
@@ -1152,6 +1215,15 @@ const stone: SimulationScenario = {
       "Resolve the immediate event crisis: a workable path with Mr Holt for next week's GreenFjord launch.",
       "Win Stone for the interim takeover of Region South — motivated and on sustainable terms, not as a blank cheque.",
     ],
+    methode: {
+      name: "Impact, not verdict",
+      schritte: [
+        "Recognise results first, and mean it",
+        "Ask for their view before you give yours",
+        "Show the impact, case by case, and link change to their goals",
+        "Agree specifics: actions, terms, follow-up",
+      ],
+    },
     approachHints: [
       "Recognise his results first — genuinely, not as a set-up for the criticism that follows.",
       "Make the impact concrete: what his behaviour costs colleagues, reps and the launch.",

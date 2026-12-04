@@ -142,6 +142,10 @@ describe("simulation scenarios — Schema-Vollständigkeit (Rollen-DNA)", () => 
       expect(s.candidateBriefing.goals).toHaveLength(3);
       expect(s.candidateBriefing.incidents.length).toBeGreaterThanOrEqual(2);
       expect(s.assessment.checkpoints.length).toBeGreaterThanOrEqual(4);
+      // Methoden-Karte (04.12.2026): Jedes Standard-Szenario nennt seine Methode mit drei bis fünf Schritten; Varianten erben sie.
+      expect(s.candidateBriefing.methode?.name.length ?? 0, `${s.id}: Methode fehlt`).toBeGreaterThan(3);
+      expect(s.candidateBriefing.methode?.schritte.length ?? 0).toBeGreaterThanOrEqual(3);
+      expect(s.candidateBriefing.methode?.schritte.length ?? 0).toBeLessThanOrEqual(5);
       // Welle 1: 4–5 Anker aus der Fähigkeiten-Bibliothek, gewichtet, mit Vier-Stufen-Rubrik.
       expect(s.assessment.competencies.length).toBeGreaterThanOrEqual(4);
       expect(s.assessment.competencies.length).toBeLessThanOrEqual(5);

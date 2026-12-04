@@ -342,7 +342,7 @@ const niemann: SimulationScenario = {
       name: "Erst fragen, dann folgern",
       schritte: [
         "Die Beobachtung und ihre Folge nennen",
-        "Offen fragen und die Pause aushalten",
+        "Offen fragen und die Stille aushalten",
         "Zuhören; was privat ist, bleibt beim anderen",
         "Erst dann über eine Lösung sprechen",
       ],
