@@ -644,7 +644,11 @@
     "prepLimit": "Du kan ha högst tre förberedda samtal samtidigt. Ta bort ett, så kan du bygga ett nytt.",
     "resumeEvaluating": "Utvärdering pågår",
     "playedBest": "Spelat · bästa resultat {pct} %",
-    "played": "Spelat"
+    "played": "Spelat",
+    "prepOwnCase": "Öva den här metoden på ditt eget fall",
+    "prepPattern": "Förlaga: ”{title}”. Metoden ”{method}” är kvar, fallet är ditt.",
+    "prepAngebot": "Ditt erbjudande (valfritt)",
+    "prepAngebotPh": "t.ex. Serviceavtal för tryckluftsanläggningar, 4 800 euro per år, löptid 24 månader. Styrka: tekniker på plats inom fyra timmar."
   },
   "evaluation": {
     "calcToggle": "Hur uppstår siffran?",

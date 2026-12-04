@@ -644,7 +644,11 @@
     "prepLimit": "Korraga saab olla kuni kolm ettevalmistatud vestlust. Eemaldage üks, siis saate uue luua.",
     "resumeEvaluating": "Hindamine käib",
     "playedBest": "Mängitud · parim tulemus {pct} %",
-    "played": "Mängitud"
+    "played": "Mängitud",
+    "prepOwnCase": "Harjutage seda meetodit oma juhtumi peal",
+    "prepPattern": "Eeskuju: „{title}“. Meetod „{method}“ jääb, juhtum tuleb teilt.",
+    "prepAngebot": "Teie pakkumine (valikuline)",
+    "prepAngebotPh": "nt Suruõhuseadmete hooldusleping, 4800 eurot aastas, kestus 24 kuud. Tugevus: tehnik kohal nelja tunni jooksul."
   },
   "evaluation": {
     "calcToggle": "Kuidas see arv tekib?",

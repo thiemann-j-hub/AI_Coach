@@ -81,7 +81,8 @@ export interface PrivateScenarioDoc extends ScenarioDoc {
   /** ISO-Zeitpunkt, ab dem das Szenario nicht mehr gespielt werden kann. */
   expiresAt: string;
   /** Die drei Sätze der Person (Anlass, Gegenüber, Ziel) — nur zur Anzeige, nie an Dritte. */
-  eingabe?: { anlass: string; gegenueber: string; ziel?: string };
+  /** 04.12.2026: dazu das Katalog-Rollenspiel, das als Muster diente, und das eigene Angebot (Vertrieb). */
+  eingabe?: { anlass: string; gegenueber: string; ziel?: string; vorlage?: string; angebot?: string };
 }
 
 export function privateScenarioExpired(doc: Pick<PrivateScenarioDoc, "expiresAt">, now: Date = new Date()): boolean {

@@ -644,7 +644,11 @@
     "prepLimit": "Możesz mieć najwyżej trzy przygotowane rozmowy naraz. Usuń jedną, a będziesz mógł zbudować nową.",
     "resumeEvaluating": "Ocena w toku",
     "playedBest": "Rozegrane · najlepszy wynik {pct} %",
-    "played": "Rozegrane"
+    "played": "Rozegrane",
+    "prepOwnCase": "Przećwicz tę metodę na własnym przypadku",
+    "prepPattern": "Wzór: „{title}”. Metoda „{method}” zostaje, przypadek jest Twój.",
+    "prepAngebot": "Twoja oferta (opcjonalnie)",
+    "prepAngebotPh": "np. Umowa serwisowa na instalacje sprężonego powietrza, 4800 euro rocznie, okres 24 miesięcy. Mocna strona: technik na miejscu w ciągu czterech godzin."
   },
   "evaluation": {
     "calcToggle": "Jak powstaje ta liczba?",

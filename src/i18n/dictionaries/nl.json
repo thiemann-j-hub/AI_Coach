@@ -644,7 +644,11 @@
     "prepLimit": "U kunt maximaal drie voorbereide gesprekken tegelijk hebben. Verwijder er een, dan kunt u een nieuw bouwen.",
     "resumeEvaluating": "Beoordeling loopt",
     "playedBest": "Gespeeld · beste resultaat {pct} %",
-    "played": "Gespeeld"
+    "played": "Gespeeld",
+    "prepOwnCase": "Oefen deze methode met uw eigen casus",
+    "prepPattern": "Voorbeeld: “{title}”. De methode “{method}” blijft, de casus komt van u.",
+    "prepAngebot": "Uw aanbod (optioneel)",
+    "prepAngebotPh": "bijv. Onderhoudscontract voor persluchtinstallaties, 4.800 euro per jaar, looptijd 24 maanden. Sterk punt: monteur binnen vier uur ter plaatse."
   },
   "evaluation": {
     "calcToggle": "Hoe komt dit getal tot stand?",

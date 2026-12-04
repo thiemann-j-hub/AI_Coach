@@ -644,7 +644,11 @@
     "prepLimit": "Valmisteltuja keskusteluja voi olla enintään kolme kerrallaan. Poista yksi, niin voit luoda uuden.",
     "resumeEvaluating": "Arviointi käynnissä",
     "playedBest": "Pelattu · paras tulos {pct} %",
-    "played": "Pelattu"
+    "played": "Pelattu",
+    "prepOwnCase": "Harjoittele tätä menetelmää omalla tapauksellasi",
+    "prepPattern": "Malli: ”{title}”. Menetelmä ”{method}” pysyy, tapaus on sinun.",
+    "prepAngebot": "Tarjouksesi (valinnainen)",
+    "prepAngebotPh": "esim. Paineilmajärjestelmien huoltosopimus, 4 800 euroa vuodessa, kesto 24 kuukautta. Vahvuus: teknikko paikalla neljässä tunnissa."
   },
   "evaluation": {
     "calcToggle": "Miten luku syntyy?",

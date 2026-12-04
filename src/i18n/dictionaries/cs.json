@@ -644,7 +644,11 @@
     "prepLimit": "Najednou můžete mít nejvýše tři připravené rozhovory. Jeden odeberte, pak můžete vytvořit nový.",
     "resumeEvaluating": "Vyhodnocení běží",
     "playedBest": "Odehráno · nejlepší výsledek {pct} %",
-    "played": "Odehráno"
+    "played": "Odehráno",
+    "prepOwnCase": "Procvičte si tuto metodu na vlastním případu",
+    "prepPattern": "Vzor: „{title}“. Metoda „{method}“ zůstává, případ je váš.",
+    "prepAngebot": "Vaše nabídka (nepovinné)",
+    "prepAngebotPh": "např. Servisní smlouva pro kompresorové stanice, 4 800 eur ročně, na 24 měsíců. Silná stránka: technik na místě do čtyř hodin."
   },
   "evaluation": {
     "calcToggle": "Jak vzniká toto číslo?",

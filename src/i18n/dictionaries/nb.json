@@ -644,7 +644,11 @@
     "prepLimit": "Du kan ha høyst tre forberedte samtaler samtidig. Fjern én, så kan du bygge en ny.",
     "resumeEvaluating": "Evalueringen pågår",
     "playedBest": "Spilt · beste resultat {pct} %",
-    "played": "Spilt"
+    "played": "Spilt",
+    "prepOwnCase": "Øv på denne metoden med din egen sak",
+    "prepPattern": "Mønster: «{title}». Metoden «{method}» blir, saken er din.",
+    "prepAngebot": "Tilbudet ditt (valgfritt)",
+    "prepAngebotPh": "f.eks. Serviceavtale for trykkluftanlegg, 4 800 euro i året, varighet 24 måneder. Styrke: tekniker på stedet innen fire timer."
   },
   "evaluation": {
     "calcToggle": "Hvordan oppstår tallet?",

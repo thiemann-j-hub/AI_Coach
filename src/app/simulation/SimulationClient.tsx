@@ -500,6 +500,10 @@ export default function SimulationClient() {
   const [vorbAnlass, setVorbAnlass] = useState('');
   const [vorbGegen, setVorbGegen] = useState('');
   const [vorbZiel, setVorbZiel] = useState('');
+  // 04.12.2026 (Nordskills-Auswertung Schritt 2): eigener Fall nach dem Muster eines Katalog-Rollenspiels. Die
+  // Methode bleibt, der Fall kommt von der Person; im Vertrieb dazu das eigene Angebot.
+  const [vorbVorlage, setVorbVorlage] = useState<{ id: string; title: string; methode: string; vertrieb: boolean } | null>(null);
+  const [vorbAngebot, setVorbAngebot] = useState('');
   const [vorbBusy, setVorbBusy] = useState(false);
   const [vorbError, setVorbError] = useState<string | null>(null);
   /**
@@ -1578,6 +1582,8 @@ export default function SimulationClient() {
             anlass: vorbAnlass.trim().slice(0, 1200),
             gegenueber: vorbGegen.trim().slice(0, 1200),
             ...(vorbZiel.trim() ? { ziel: vorbZiel.trim().slice(0, 600) } : {}),
+            ...(vorbVorlage ? { vorlage: vorbVorlage.id } : {}),
+            ...(vorbVorlage?.vertrieb && vorbAngebot.trim() ? { angebot: vorbAngebot.trim().slice(0, 800) } : {}),
             locale: locale === 'en' ? 'en' : 'de',
           }),
         });
@@ -1598,6 +1604,8 @@ export default function SimulationClient() {
         setVorbAnlass('');
         setVorbGegen('');
         setVorbZiel('');
+        setVorbVorlage(null);
+        setVorbAngebot('');
         openBriefing(s);
       } catch {
         setVorbError(ts.genericError);
@@ -1901,6 +1909,7 @@ export default function SimulationClient() {
           <button
             onClick={() => {
               setVorbError(null);
+              setVorbVorlage(null);
               setVorbOpen(true);
             }}
             data-testid="prep-card"
@@ -2002,6 +2011,11 @@ export default function SimulationClient() {
                 <MessagesSquare className="h-5 w-5 text-primary" /> {t.entry.prepDialogTitle}
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">{t.entry.prepHint}</p>
+              {vorbVorlage && (
+                <p className="pn-none rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm leading-relaxed" data-testid="prep-pattern">
+                  {t.entry.prepPattern.replace('{title}', vorbVorlage.title).replace('{method}', vorbVorlage.methode)}
+                </p>
+              )}
               <label className="block space-y-1">
                 <span className="text-sm font-medium">{t.entry.prepAnlass}</span>
                 <textarea
@@ -2035,6 +2049,20 @@ export default function SimulationClient() {
                   className="pn-field w-full resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
               </label>
+              {vorbVorlage?.vertrieb && (
+                <label className="block space-y-1">
+                  <span className="text-sm font-medium">{t.entry.prepAngebot}</span>
+                  <textarea
+                    value={vorbAngebot}
+                    onChange={(e) => setVorbAngebot(e.target.value)}
+                    rows={2}
+                    maxLength={800}
+                    placeholder={t.entry.prepAngebotPh}
+                    data-testid="prep-angebot"
+                    className="pn-field w-full resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                </label>
+              )}
               <p className="text-xs text-muted-foreground">{t.entry.prepCost}</p>
               {vorbError && <p className="text-sm text-rose-800 dark:text-rose-400">{vorbError}</p>}
               <div className="flex gap-2 justify-end">
@@ -2121,6 +2149,8 @@ export default function SimulationClient() {
 
   if (view === 'briefing' && scenario) {
     const b = scenario.candidateBriefing;
+    /** Muster für „Diese Methode an Deinem eigenen Fall üben“ (nur Rollenspiele aus dem Katalog). */
+    const eigenerFallMuster = scenario.id.startsWith('sim-') && b.methode ? { id: scenario.id, title: scenario.title, methode: b.methode.name, vertrieb: scenario.category === 'vertrieb' } : null;
     const comps = scenario.competencies;
     const steps = [
       { icon: User, label: ts.stepSituation },
@@ -2515,6 +2545,22 @@ export default function SimulationClient() {
                         </li>
                       ))}
                     </ol>
+                    {/* 04.12.2026: dieselbe Methode am eigenen Fall üben (privates Gespräch nach diesem Muster). */}
+                    {eigenerFallMuster && (
+                      <button
+                        onClick={() => {
+                          backToList();
+                          setVorbVorlage(eigenerFallMuster);
+                          setVorbAngebot('');
+                          setVorbError(null);
+                          setVorbOpen(true);
+                        }}
+                        data-testid="prep-own-case"
+                        className="mt-3 text-sm font-semibold text-primary hover:underline flex items-center gap-1"
+                      >
+                        <MessagesSquare className="h-4 w-4" /> {t.entry.prepOwnCase}
+                      </button>
+                    )}
                   </section>
                 )}
                 {b.approachHints && b.approachHints.length > 0 && (

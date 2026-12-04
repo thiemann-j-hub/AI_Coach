@@ -644,7 +644,11 @@
     "prepLimit": "Ní féidir níos mó ná trí chomhrá ullmhaithe a bheith agat ag an am céanna. Bain ceann amháin, ansin is féidir leat ceann nua a chruthú.",
     "resumeEvaluating": "Measúnú ar siúl",
     "playedBest": "Imeartha · an toradh is fearr {pct} %",
-    "played": "Imeartha"
+    "played": "Imeartha",
+    "prepOwnCase": "Cleacht an modh seo ar do chás féin",
+    "prepPattern": "Patrún: “{title}”. Fanann an modh “{method}”; is leatsa an cás.",
+    "prepAngebot": "Do thairiscint (roghnach)",
+    "prepAngebotPh": "m.sh. Conradh cothabhála do chórais aeir chomhbhrúite, 4,800 euro sa bhliain, téarma 24 mí. Láidreacht: teicneoir ar an láthair laistigh de cheithre huaire an chloig."
   },
   "evaluation": {
     "calcToggle": "Conas a thagann an uimhir seo?",

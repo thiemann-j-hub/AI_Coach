@@ -644,7 +644,11 @@
     "prepLimit": "No puede tener más de tres conversaciones preparadas a la vez. Quite una y podrá crear otra.",
     "resumeEvaluating": "Evaluación en curso",
     "playedBest": "Practicado · mejor resultado {pct} %",
-    "played": "Practicado"
+    "played": "Practicado",
+    "prepOwnCase": "Practique este método con su propio caso",
+    "prepPattern": "Modelo: «{title}». El método «{method}» se mantiene; el caso es suyo.",
+    "prepAngebot": "Su oferta (opcional)",
+    "prepAngebotPh": "p. ej. Contrato de mantenimiento para instalaciones de aire comprimido, 4.800 euros al año, duración de 24 meses. Punto fuerte: técnico in situ en cuatro horas."
   },
   "evaluation": {
     "calcToggle": "¿Cómo se calcula esta cifra?",

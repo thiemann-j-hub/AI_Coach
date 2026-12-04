@@ -644,7 +644,11 @@
     "prepLimit": "No podeu tenir més de tres converses preparades alhora. Traieu-ne una i en podreu crear una de nova.",
     "resumeEvaluating": "Avaluació en curs",
     "playedBest": "Practicat · millor resultat {pct} %",
-    "played": "Practicat"
+    "played": "Practicat",
+    "prepOwnCase": "Practiqueu aquest mètode amb el vostre propi cas",
+    "prepPattern": "Model: «{title}». El mètode «{method}» es manté; el cas és vostre.",
+    "prepAngebot": "La vostra oferta (opcional)",
+    "prepAngebotPh": "p. ex. Contracte de manteniment per a instal·lacions d'aire comprimit, 4.800 euros l'any, durada de 24 mesos. Punt fort: tècnic in situ en quatre hores."
   },
   "evaluation": {
     "calcToggle": "Com es calcula aquesta xifra?",

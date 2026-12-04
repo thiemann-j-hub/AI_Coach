@@ -644,7 +644,11 @@
     "prepLimit": "Pas plus de trois conversations préparées à la fois. Supprimez-en une, puis vous pourrez en créer une nouvelle.",
     "resumeEvaluating": "Évaluation en cours",
     "playedBest": "Déjà joué · meilleur résultat {pct} %",
-    "played": "Déjà joué"
+    "played": "Déjà joué",
+    "prepOwnCase": "Exercez cette méthode sur votre propre cas",
+    "prepPattern": "Modèle : « {title} ». La méthode « {method} » reste, le cas vient de vous.",
+    "prepAngebot": "Votre offre (facultatif)",
+    "prepAngebotPh": "p. ex. Contrat de maintenance pour installations d'air comprimé, 4 800 euros par an, durée de 24 mois. Point fort : technicien sur place en quatre heures."
   },
   "evaluation": {
     "calcToggle": "Comment ce chiffre est-il calculé ?",

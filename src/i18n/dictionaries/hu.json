@@ -644,7 +644,11 @@
     "prepLimit": "Egyszerre legfeljebb három előkészített beszélgetése lehet. Távolítson el egyet, és készíthet újat.",
     "resumeEvaluating": "Az értékelés folyamatban",
     "playedBest": "Már játszotta · legjobb eredmény {pct} %",
-    "played": "Már játszotta"
+    "played": "Már játszotta",
+    "prepOwnCase": "Gyakorolja ezt a módszert a saját esetén",
+    "prepPattern": "Minta: „{title}”. A módszer („{method}”) marad, az eset az Öné.",
+    "prepAngebot": "Az Ön ajánlata (nem kötelező)",
+    "prepAngebotPh": "pl. Karbantartási szerződés sűrítettlevegő-rendszerekre, évi 4800 euró, 24 hónapos futamidő. Erősség: technikus négy órán belül a helyszínen."
   },
   "evaluation": {
     "calcToggle": "Hogyan jön ki ez a szám?",

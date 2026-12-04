@@ -27,7 +27,7 @@ import {
   listPrivateScenarioDocs,
   upsertPrivateScenario,
 } from "@/lib/server/scenario-store";
-import { publicScenario } from "@/lib/simulation/scenarios";
+import { getScenario, publicScenario } from "@/lib/simulation/scenarios";
 import { withRetry, timeoutMs } from "@/lib/with-timeout";
 import { logger } from "@/lib/logger";
 import { aiErrorResponse } from "@/lib/server/request-id";
@@ -59,6 +59,13 @@ const requestSchema = z.object({
   gegenueber: z.string().trim().min(20).max(1200),
   ziel: z.string().trim().max(600).optional(),
   locale: z.enum(["de", "en"]).optional(),
+  /**
+   * 04.12.2026 (Nordskills-Auswertung Schritt 2): eigener Fall nach dem Muster eines Katalog-Rollenspiels.
+   * Gesprächsart und Methode kommen aus dem Muster, der Fall aus den drei Sätzen. `angebot` (Vertrieb): die eigenen
+   * Unterlagen zum Angebot; die Rolle kennt davon nur, was im Gespräch gesagt wird.
+   */
+  vorlage: z.string().max(80).regex(/^sim-[a-z0-9-]+$/).optional(),
+  angebot: z.string().trim().max(800).optional(),
 });
 
 function gate() {
@@ -109,6 +116,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, error: parsed.error.flatten() }, { status: 400 });
     }
     const d = parsed.data;
+    // Muster: nur Rollenspiele aus dem Katalog (keine privaten, keine des Unternehmens).
+    const vorlage = d.vorlage ? getScenario(d.vorlage) : undefined;
+    if (d.vorlage && !vorlage) {
+      return NextResponse.json({ ok: false, code: "UNKNOWN_VORLAGE" }, { status: 400 });
+    }
 
     const existing = await listPrivateScenarioDocs(auth.uid);
     if (existing.length >= MAX_PRIVATE_SCENARIOS) {
@@ -138,17 +150,32 @@ export async function POST(req: NextRequest) {
 
     const id = `${PRIVATE_SCENARIO_PREFIX}${crypto.randomBytes(4).toString("hex")}`;
     const scenario = await withRetry(
-      () => generateScenarioDraft({ brief, id, locale: d.locale, difficulty: 2, privat: true }),
+      () =>
+        generateScenarioDraft({
+          brief,
+          id,
+          locale: d.locale,
+          difficulty: vorlage?.difficulty ?? 2,
+          privat: true,
+          ...(vorlage ? { vorlage, category: vorlage.category } : {}),
+          ...(d.angebot ? { angebot: d.angebot } : {}),
+        }),
       { ms: LLM_TIMEOUT_MS, label: "gemini-scenario-vorbereiten", retries: 0 }
     );
     const doc = await upsertPrivateScenario(auth.uid, scenario, {
-      eingabe: { anlass: d.anlass, gegenueber: d.gegenueber, ...(d.ziel ? { ziel: d.ziel } : {}) },
+      eingabe: {
+        anlass: d.anlass,
+        gegenueber: d.gegenueber,
+        ...(d.ziel ? { ziel: d.ziel } : {}),
+        ...(d.vorlage ? { vorlage: d.vorlage } : {}),
+        ...(d.angebot ? { angebot: d.angebot } : {}),
+      },
     });
     gespeichert = true;
     if (grant) await settleEntitlement(grant);
     await vermerkAustragen(vermerk);
 
-    logger.api("/api/simulation/vorbereiten", "ok", { uid: auth.uid, scenarioId: doc.id });
+    logger.api("/api/simulation/vorbereiten", "ok", { uid: auth.uid, scenarioId: doc.id, ...(d.vorlage ? { vorlage: d.vorlage } : {}), angebot: Boolean(d.angebot) });
     // Live-Prüfung 12.11.2026: `liveAvailable` wie im Katalog — das Briefing des frisch vorbereiteten Gesprächs
     // bietet sonst „Sprechen“ nicht an.
     return NextResponse.json({

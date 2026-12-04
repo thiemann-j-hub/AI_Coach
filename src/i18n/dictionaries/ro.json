@@ -644,7 +644,11 @@
     "prepLimit": "Nu puteți avea mai mult de trei conversații pregătite deodată. Eliminați una, apoi puteți crea alta.",
     "resumeEvaluating": "Evaluare în curs",
     "playedBest": "Exersat · cel mai bun rezultat {pct} %",
-    "played": "Exersat"
+    "played": "Exersat",
+    "prepOwnCase": "Exersați această metodă pe propriul caz",
+    "prepPattern": "Model: „{title}”. Metoda „{method}” rămâne, cazul este al dvs.",
+    "prepAngebot": "Oferta dvs. (opțional)",
+    "prepAngebotPh": "de ex. Contract de mentenanță pentru instalații de aer comprimat, 4.800 de euro pe an, durată de 24 de luni. Punct forte: tehnician la fața locului în patru ore."
   },
   "evaluation": {
     "calcToggle": "Cum rezultă această cifră?",

@@ -644,7 +644,11 @@
     "prepLimit": "Vienlaikus var būt ne vairāk kā trīs sagatavotas sarunas. Noņemiet vienu, tad varēsiet izveidot jaunu.",
     "resumeEvaluating": "Notiek novērtēšana",
     "playedBest": "Izspēlēts · labākais rezultāts {pct} %",
-    "played": "Izspēlēts"
+    "played": "Izspēlēts",
+    "prepOwnCase": "Izmēģiniet šo metodi ar savu gadījumu",
+    "prepPattern": "Paraugs: „{title}”. Metode „{method}” paliek, gadījums ir jūsu.",
+    "prepAngebot": "Jūsu piedāvājums (pēc izvēles)",
+    "prepAngebotPh": "piem. Saspiestā gaisa iekārtu apkopes līgums, 4800 eiro gadā, termiņš 24 mēneši. Stiprā puse: tehniķis uz vietas četru stundu laikā."
   },
   "evaluation": {
     "calcToggle": "Kā veidojas šis skaitlis?",

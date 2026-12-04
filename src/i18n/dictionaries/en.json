@@ -644,7 +644,11 @@
     "prepLimit": "You can keep at most three prepared conversations at a time. Remove one, then you can build a new one.",
     "resumeEvaluating": "Evaluation in progress",
     "playedBest": "Played · best result {pct}%",
-    "played": "Played"
+    "played": "Played",
+    "prepOwnCase": "Practise this method on your own case",
+    "prepPattern": "Pattern: “{title}”. The method “{method}” stays; the case is yours.",
+    "prepAngebot": "Your offer (optional)",
+    "prepAngebotPh": "e.g. Maintenance contract for compressed-air systems, 4,800 euros a year, 24-month term. Strength: technician on site within four hours."
   },
   "evaluation": {
     "calcToggle": "How is this number calculated?",

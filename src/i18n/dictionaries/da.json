@@ -644,7 +644,11 @@
     "prepLimit": "Du kan højst have tre forberedte samtaler ad gangen. Fjern én, så kan du bygge en ny.",
     "resumeEvaluating": "Evalueringen er i gang",
     "playedBest": "Spillet · bedste resultat {pct} %",
-    "played": "Spillet"
+    "played": "Spillet",
+    "prepOwnCase": "Øv denne metode på din egen sag",
+    "prepPattern": "Forlæg: „{title}“. Metoden „{method}“ bliver, sagen kommer fra dig.",
+    "prepAngebot": "Dit tilbud (valgfrit)",
+    "prepAngebotPh": "fx Servicekontrakt til trykluftanlæg, 4.800 euro om året, løbetid 24 måneder. Styrke: tekniker på stedet inden for fire timer."
   },
   "evaluation": {
     "calcToggle": "Hvordan opstår tallet?",

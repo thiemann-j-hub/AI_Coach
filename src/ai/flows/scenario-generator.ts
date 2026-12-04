@@ -52,6 +52,14 @@ export interface ScenarioDraftArgs {
    * ein erfundener Name für die Spielfigur; die vom Menschen genannten Fakten bleiben.
    */
   privat?: boolean;
+  /**
+   * Eigener Fall nach dem Muster eines Katalog-Rollenspiels (04.12.2026, Nordskills-Auswertung Schritt 2):
+   * Gesprächsart, Methode und Haltung der Rolle kommen aus dem Muster, der Fall aus dem Auftrag. Namen, Firmen,
+   * Produkte und Zahlen des Musters werden nicht übernommen.
+   */
+  vorlage?: SimulationScenario;
+  /** Angebot der lernenden Person (Vertrieb): ihre Unterlagen. Die Rolle kennt davon nur, was im Gespräch gesagt wird. */
+  angebot?: string;
 }
 
 const DE_WOERTER = new Set('der die das und ist nicht ein eine einen einem mit für auf ich sie er wir den dem des zu im von dass sich auch wird hat sind bei oder aber wenn wie noch nach über mein meine kann soll seit weil sehr nur'.split(' '));
@@ -194,22 +202,74 @@ AUTORENREGELN (hart, werden maschinell geprüft):
 13. persona.firma: ${args.privat ? 'weglassen (privates Szenario, keine Firmennamen).' : 'die Firma, bei der die ROLLE arbeitet (höchstens 80 Zeichen), NUR wenn BRIEF oder MATERIAL sie nennen; sonst das Feld weglassen. Erfinde keine Firma und übernimm keine aus den VORLAGEN.'}${args.privat ? `
 14. PRIVATES SZENARIO (die Person bereitet ihr echtes Gespräch vor): Übernimm KEINE Namen echter Personen oder Firmen aus dem BRIEF — ersetze sie durch Rollenbezeichnungen (»mein Projektleiter«, »die Kundin«, »das Unternehmen«) und gib der Spielfigur einen erfundenen, zur Rolle passenden Namen. Die vom Menschen beschriebenen Verhaltensweisen, Zahlen und Anlässe bleiben erhalten; erfinde nur, was für eine spielbare Rolle fehlt (Hintergrund, verdeckte Motive, Einwände, Freigabe-Regel, Endbedingungen). candidateBriefing in der Du-Form aus Sicht der Person.` : ''}
 15. candidateBriefing.methode: IMMER angeben. Die EINE Methode, die dieses Gespräch übt, als Karte mit name und schritte.
-${METHODEN_REGELN.map((r) => `   - ${r}`).join('\n')}
+${METHODEN_REGELN.map((r) => `   - ${r}`).join('\n')}${musterRegeln(args)}
 
 BIBLIOTHEK DER FÄHIGKEITEN (Id in Klammern der Titel):
 ${faehigkeitenKatalog(locale)}
 
 VORLAGEN (Stil, Tiefe und Feldnutzung — NICHT den Inhalt kopieren):
 ${templates.map((t) => JSON.stringify(t)).join('\n---\n')}
-
+${musterBlock(args.vorlage)}
 BRIEF
 ${brief}
-${doc ? `\nMATERIAL (Kundenunterlagen — Fakten hieraus verwenden)\n${doc}` : ''}
+${args.angebot?.trim() ? `\nMEIN ANGEBOT (Unterlagen der lernenden Person)\n${sanitizeForPrompt(args.angebot.trim().slice(0, 800), { label: 'ANGEBOT' }).sanitized}\n` : ''}${doc ? `\nMATERIAL (Kundenunterlagen — Fakten hieraus verwenden)\n${doc}` : ''}
 ${args.previousDraft ? `\nBISHERIGER ENTWURF (überarbeite IHN — behalte Bewährtes, ändere nur, was der ÄNDERUNGSWUNSCH verlangt):\n${JSON.stringify(args.previousDraft)}` : ''}
 ${args.reviseNote ? `\nÄNDERUNGSWUNSCH DES AUTORS:\n${sanitizeForPrompt(args.reviseNote.slice(0, 2000), { label: 'WUNSCH' }).sanitized}` : ''}
 ${args.previousIssues ? `\nDEIN VORIGER ENTWURF SCHEITERTE AN DIESEN FEHLERN — behebe genau sie:\n${args.previousIssues}` : ''}
 
 Gib AUSSCHLIESSLICH das JSON-Objekt des Szenarios zurück (kein Markdown, keine Erklärungen).`;
+}
+
+/**
+ * PURE (getestet): Zusatzregeln für „eigener Fall nach dem Muster eines Katalog-Rollenspiels“ und für das eigene
+ * Angebot. Ohne Muster und ohne Angebot leer (der Prompt bleibt, wie er war).
+ */
+export function musterRegeln(args: Pick<ScenarioDraftArgs, 'vorlage' | 'angebot'>): string {
+  const z: string[] = [];
+  const v = args.vorlage;
+  if (v) {
+    z.push(
+      `16. MUSTER: Die Person übt ihren EIGENEN Fall nach dem MUSTER (unten). Übernimm aus dem MUSTER nur drei Dinge: die Gesprächsart (conversationType "${v.conversationType}"), die Methode WÖRTLICH (candidateBriefing.methode: Name und Schritte unverändert) und die Haltung der Rolle. Baue die Schlüsselmomente (assessment.checkpoints) entlang der Schritte dieser Methode, jeden am eigenen Fall. Übernimm KEINE Namen, Firmen, Produkte, Zahlen oder Vorfälle aus dem MUSTER; der Fall kommt allein aus dem BRIEF.`
+    );
+  }
+  if (args.angebot?.trim()) {
+    z.push(
+      `${v ? 17 : 16}. ANGEBOT: Die Angaben unter MEIN ANGEBOT sind die Unterlagen der lernenden Person. Schreibe sie als Zeilen in candidateBriefing.factSheet, jede Zahl wörtlich, nichts dazuerfinden. Die Rolle kennt das Angebot NUR aus dem, was im Gespräch gesagt wird (so in personaDna.knowledgeBounds festhalten): Sie beurteilt es aus dem Gesagten und hakt nach, wenn etwas zu billig oder widersprüchlich klingt (dafür ein Eintrag im objectionPlaybook).`
+    );
+  }
+  return z.length ? `\n${z.join('\n')}` : '';
+}
+
+/**
+ * PURE (getestet): Eigenes Angebot (04.12.2026). Die Rolle beurteilt ein Angebot nur aus dem, was sie gehört hat oder
+ * schriftlich vor sich hat, und hakt nach, wenn etwas zu billig oder widersprüchlich klingt. Das Modell schrieb das
+ * im Probelauf nicht verlässlich selbst; darum steht es fest in Wissensgrenzen und Einwänden (innerhalb der Grenzen
+ * des Schemas: höchstens 8 Wissensgrenzen, höchstens 6 Einwände).
+ */
+export function mitAngebotsRegel(dna: SimulationScenario['personaDna'], locale: 'de' | 'en'): SimulationScenario['personaDna'] {
+  const en = locale === 'en';
+  const grenze = en
+    ? 'Knows the offer only from what was said in the conversation or lies in front of her or him in writing; does not know internal limits or margins of the other side.'
+    : 'Kennt das Angebot nur aus dem, was im Gespräch gesagt wurde oder schriftlich vorliegt; interne Spielräume und Grenzen der Gegenseite kennt die Rolle nicht.';
+  const einwand = en
+    ? { trigger: 'A number or promise sounds too cheap, or contradicts what was said or offered before', objection: 'Hold on, that does not fit what I heard a moment ago. How does that number come about?' }
+    : { trigger: 'Eine Zahl oder Zusage klingt zu billig oder widerspricht dem, was vorher gesagt oder angeboten wurde', objection: 'Moment, das passt nicht zu dem, was ich eben gehört habe. Wie kommt diese Zahl zustande?' };
+  return {
+    ...dna,
+    knowledgeBounds: dna.knowledgeBounds.length < 8 ? [...dna.knowledgeBounds, grenze] : dna.knowledgeBounds,
+    objectionPlaybook: dna.objectionPlaybook.length < 6 ? [...dna.objectionPlaybook, einwand] : dna.objectionPlaybook,
+  };
+}
+
+/**
+ * PURE (getestet): das Muster für den Prompt, nur Gesprächsart, Methode und Haltung der Rolle. Von der Haltung geht
+ * nur der Ton und der erste Satz des Auftretens mit: Die weiteren Sätze tragen Einzelheiten des Katalog-Falls.
+ */
+export function musterBlock(v: SimulationScenario | undefined): string {
+  if (!v) return '';
+  const m = v.candidateBriefing.methode;
+  const methode = m ? `Methode: ${m.name}\n${m.schritte.map((s, i) => `  ${i + 1}. ${s}`).join('\n')}\n` : '';
+  return `\nMUSTER (nur Gesprächsart, Methode und Haltung übernehmen; keine Namen, Firmen, Produkte, Zahlen)\nGesprächsart: ${v.conversationType}\n${methode}Haltung der Rolle: ${v.personaDna.personality.tone} ${v.personaDna.publicBehavior[0] ?? ''}\n`;
 }
 
 /** Welle C: stabile ws--Id aus einem Brief ableiten (Slug + Zufallssuffix). */
@@ -339,8 +399,15 @@ export function fertigerEntwurf(raw: unknown, args: ScenarioDraftArgs): Simulati
   const firma = genannt?.trim();
   const quelle = [args.brief, args.sourceDocument, args.reviseNote, args.previousDraft?.persona.firma].join('\n').toLowerCase();
   const behalten = firma && !args.privat && quelle.includes(firma.toLowerCase()) ? firma : null;
+  // Muster (04.12.2026): Gesprächsart und Methode gelten wörtlich aus dem Katalog-Rollenspiel. Die Methode nur bei
+  // gleicher Sprache; sonst bleibt die Karte, die der Entwurf in seiner Sprache mitbringt.
+  const muster = args.vorlage;
+  const musterKarte = muster && muster.locale === locale ? muster.candidateBriefing.methode : undefined;
   return {
     ...draft,
+    ...(muster ? { conversationType: muster.conversationType } : {}),
+    ...(musterKarte ? { candidateBriefing: { ...draft.candidateBriefing, methode: musterKarte } } : {}),
+    ...(args.angebot?.trim() ? { personaDna: mitAngebotsRegel(draft.personaDna, locale) } : {}),
     persona: behalten ? { ...persona, firma: behalten } : persona,
     // Welle 1: Bibliotheks-Anker bekommen Titel und Vier-Stufen-Rubrik aus der Bibliothek.
     assessment: { ...draft.assessment, competencies: ergaenzeAnker(draft.assessment.competencies, draft.locale) },
@@ -392,11 +459,66 @@ export async function generateMethodenKarte(s: SimulationScenario): Promise<{ na
   }
 }
 
+/** PURE (getestet): Auftrag, NUR die Endbedingungen der Rolle zu einem fertigen Szenario zu schreiben. */
+export function buildEndbedingungenPrompt(s: SimulationScenario): string {
+  const liste = (x: string[]) => x.map((t, i) => `${i + 1}. ${t}`).join('\n');
+  const d = s.personaDna;
+  return `Du schreibst die ENDBEDINGUNGEN der Rolle ${d.name} zu einem fertigen Szenario einer Gesprächssimulation: die Momente, in denen die Rolle das Gespräch selbst beendet.
+
+REGELN
+- Genau 3 Endbedingungen, jede ein Satz aus Sicht der Rolle (Anrede »du« an die Rolle), höchstens 250 Zeichen.
+- Die erste: Das Ziel ist erreicht. Nenne ALLE Bestandteile, die dafür vereinbart sein müssen (aus dem inhaltlichen Ziel und den Schlüsselmomenten), und dass du zugestimmt hast.
+- Die zweite: Dein Gegenüber verabschiedet sich oder vertagt das Gespräch.
+- Die dritte: Abbruch nach einem Eskalations-Trigger, konkret für diesen Fall.
+- SPRACHE: ${s.locale === 'en' ? 'Englisch' : 'Deutsch'}.
+
+SZENARIO
+Titel: ${s.title}
+Ziele der lernenden Person:
+${liste(s.candidateBriefing.goals)}
+Schlüsselmomente:
+${liste(s.assessment.checkpoints.map((c) => c.description))}
+Wann die Rolle kooperativer wird:
+${liste(d.concessionConditions)}
+Eskalations-Trigger:
+${liste(d.escalationTriggers)}
+
+Gib AUSSCHLIESSLICH ein JSON-Array mit 3 Texten zurück (kein Markdown, keine Erklärungen).`;
+}
+
+/** PURE (getestet): Antwort des Modells auf zulässige Endbedingungen bringen (2 bis 4 Texte, je höchstens 300 Zeichen); sonst null. */
+export function gerichteteEndbedingungen(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  const texte = raw.filter((x): x is string => typeof x === 'string').map((x) => x.trim()).filter((x) => x.length >= 10 && x.length <= 300);
+  return texte.length >= 2 ? texte.slice(0, 4) : null;
+}
+
+/**
+ * 04.12.2026: Fehlen einem Entwurf die Endbedingungen (im Probelauf einer von drei), holt ein kurzer Aufruf nur sie
+ * nach. Ohne Endbedingungen beendet die Rolle das Gespräch nie selbst, und „bestanden durch Ziel“ ist nicht möglich.
+ * Scheitert der Aufruf, bleibt der Entwurf ohne sie (null, nie ein Fehler).
+ */
+export async function generateEndbedingungen(s: SimulationScenario): Promise<string[] | null> {
+  try {
+    const response = await ai.generate({
+      prompt: buildEndbedingungenPrompt(s),
+      config: { maxOutputTokens: 1024, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } },
+    });
+    const texte = gerichteteEndbedingungen(parseDraftJson(response.text ?? ''));
+    if (!texte) return null;
+    const sprache = textSprache(texte.join(' '));
+    return sprache && sprache !== s.locale ? null : texte;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Erzeugt einen validierten Entwurf; bei Schema-Fehlern oder Regelverstößen EIN
  * Retry mit konkreter Fehlerliste. Wirft, wenn auch der zweite Versuch scheitert —
  * lieber ein ehrlicher Fehler als ein stiller Schrott-Entwurf.
- * Fehlt dem fertigen Entwurf die Methoden-Karte, wird sie mit einem kurzen Aufruf nachgeholt (`generateMethodenKarte`).
+ * Fehlt dem fertigen Entwurf die Methoden-Karte, wird sie mit einem kurzen Aufruf nachgeholt (`generateMethodenKarte`);
+ * ebenso fehlende Endbedingungen der Rolle (`generateEndbedingungen`, 04.12.2026).
  */
 export async function generateScenarioDraft(
   args: ScenarioDraftArgs
@@ -411,10 +533,16 @@ export async function generateScenarioDraft(
     });
     const text = response.text ?? '';
     try {
-      const entwurf = fertigerEntwurf(parseDraftJson(text), args);
-      if (entwurf.candidateBriefing.methode) return entwurf;
-      const karte = await generateMethodenKarte(entwurf);
-      return karte ? { ...entwurf, candidateBriefing: { ...entwurf.candidateBriefing, methode: karte } } : entwurf;
+      let entwurf = fertigerEntwurf(parseDraftJson(text), args);
+      if (!entwurf.candidateBriefing.methode) {
+        const karte = await generateMethodenKarte(entwurf);
+        if (karte) entwurf = { ...entwurf, candidateBriefing: { ...entwurf.candidateBriefing, methode: karte } };
+      }
+      if (!entwurf.personaDna.endbedingungen?.some((x) => x.trim())) {
+        const ende = await generateEndbedingungen(entwurf);
+        if (ende) entwurf = { ...entwurf, personaDna: { ...entwurf.personaDna, endbedingungen: ende } };
+      }
+      return entwurf;
     } catch (e) {
       previousIssues = e instanceof Error ? e.message : String(e);
       if (attempt === 2) {

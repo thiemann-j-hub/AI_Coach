@@ -644,7 +644,11 @@
     "prepLimit": "Non può tenere più di tre conversazioni preparate alla volta. Ne rimuova una, poi potrà crearne una nuova.",
     "resumeEvaluating": "Valutazione in corso",
     "playedBest": "Già svolto · miglior risultato {pct} %",
-    "played": "Già svolto"
+    "played": "Già svolto",
+    "prepOwnCase": "Eserciti questo metodo sul suo caso",
+    "prepPattern": "Modello: «{title}». Il metodo «{method}» resta, il caso è suo.",
+    "prepAngebot": "La sua offerta (facoltativo)",
+    "prepAngebotPh": "es. Contratto di manutenzione per impianti ad aria compressa, 4.800 euro all'anno, durata 24 mesi. Punto di forza: tecnico sul posto entro quattro ore."
   },
   "evaluation": {
     "calcToggle": "Come nasce questo numero?",

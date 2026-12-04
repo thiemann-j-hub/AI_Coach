@@ -644,7 +644,11 @@
     "prepLimit": "Mehr als drei vorbereitete Gespräche gleichzeitig gehen nicht. Entferne eines, dann kannst Du ein neues bauen.",
     "resumeEvaluating": "Auswertung läuft",
     "playedBest": "Gespielt · bestes Ergebnis {pct} %",
-    "played": "Gespielt"
+    "played": "Gespielt",
+    "prepOwnCase": "Diese Methode an Deinem eigenen Fall üben",
+    "prepPattern": "Muster: „{title}“. Die Methode „{method}“ bleibt, der Fall kommt von Dir.",
+    "prepAngebot": "Dein Angebot (optional)",
+    "prepAngebotPh": "z. B. Wartungsvertrag für Druckluftanlagen, 4.800 Euro im Jahr, Laufzeit 24 Monate. Stärke: Techniker in vier Stunden vor Ort."
   },
   "evaluation": {
     "calcToggle": "Wie entsteht die Zahl?",
