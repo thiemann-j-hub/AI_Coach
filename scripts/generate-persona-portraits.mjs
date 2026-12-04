@@ -43,6 +43,13 @@ const PERSONAS = [
   // Kundenszenarien im Owner-Workspace (31.10.2026, Owner-Wunsch): feste ws-Ids, deshalb auch hier statische Porträts.
   { id: "ws-hr-pitch-mittelstand", prompt: "Woman in her mid 40s, attentive and slightly reserved expression, dark-blonde shoulder-length hair, light grey blazer over a white top, HR-director vibe, modern mid-sized company office softly blurred." },
   { id: "sim-price-faber", prompt: "Man in his late 40s, friendly but firm expression, short grey-blond hair, light-blue shirt under a navy jacket, packaging-industry sales vibe, northern German office background." },
+  // Welle 4 (04.12.2026): sechs neue Standard-Szenarien.
+  { id: "sim-feedback-jansen", prompt: "Woman in her early 30s, quiet attentive expression with a cautious faint smile, light-brown hair in a loose low ponytail, plain knit cardigan over a light blouse, food product-development test kitchen in a European company softly blurred in the background." },
+  { id: "sim-upward-rieger", prompt: "Man in his mid 40s, friendly energetic expression, short dark-blond hair, light stubble, white shirt with rolled-up sleeves, no tie, hands-on department-head vibe, busy European office softly blurred." },
+  { id: "sim-peer-niemann", prompt: "Man in his late 40s, calm reserved slightly tired expression, short greying brown hair, plain grey polo shirt under an open white lab coat, quality-control laboratory of a European food plant softly blurred." },
+  { id: "sim-handover-sommer", prompt: "Woman in her late 20s, open lively smile, shoulder-length dark wavy hair, mustard-yellow sweater, junior product-manager vibe, modern open-plan European office softly blurred." },
+  { id: "sim-feedback-kroll", prompt: "Man in his mid 30s, confident quick-witted grin, short dark hair, trimmed beard, navy blazer over a plain t-shirt, product-manager vibe, modern European office softly blurred." },
+  { id: "sim-price-marten", prompt: "Woman in her late 40s, calm friendly but exacting expression, shoulder-length dark-blonde hair, small earrings, tailored dark-green blazer, purchasing-director vibe, modern European office softly blurred." },
 ];
 
 async function generate(p) {

@@ -20,17 +20,23 @@ import s11 from "./sim-discovery-weber-skeptisch.json";
 import s12 from "./sim-discovery-weber.json";
 import s13 from "./sim-disengaged-keller-gereizt.json";
 import s14 from "./sim-disengaged-keller.json";
-import s15 from "./sim-media-vogt-sanft.json";
-import s16 from "./sim-media-vogt.json";
-import s17 from "./sim-merge-brandt.json";
-import s18 from "./sim-peer-falk.json";
-import s19 from "./sim-peer-lang-polternd.json";
-import s20 from "./sim-peer-lang.json";
-import s21 from "./sim-performance-reed.json";
-import s22 from "./sim-price-faber.json";
-import s23 from "./sim-promotion-albrecht-abgetaucht.json";
-import s24 from "./sim-promotion-albrecht-fordernd.json";
-import s25 from "./sim-promotion-albrecht.json";
+import s15 from "./sim-feedback-jansen.json";
+import s16 from "./sim-feedback-kroll.json";
+import s17 from "./sim-handover-sommer.json";
+import s18 from "./sim-media-vogt-sanft.json";
+import s19 from "./sim-media-vogt.json";
+import s20 from "./sim-merge-brandt.json";
+import s21 from "./sim-peer-falk.json";
+import s22 from "./sim-peer-lang-polternd.json";
+import s23 from "./sim-peer-lang.json";
+import s24 from "./sim-peer-niemann.json";
+import s25 from "./sim-performance-reed.json";
+import s26 from "./sim-price-faber.json";
+import s27 from "./sim-price-marten.json";
+import s28 from "./sim-promotion-albrecht-abgetaucht.json";
+import s29 from "./sim-promotion-albrecht-fordernd.json";
+import s30 from "./sim-promotion-albrecht.json";
+import s31 from "./sim-upward-rieger.json";
 
 export interface SpielbuchEintrag {
   scenarioId: string;
@@ -67,4 +73,10 @@ export const SPIELBUECHER_BUILTIN: Readonly<Record<string, SpielbuchEintrag>> = 
   [s23.scenarioId]: s23,
   [s24.scenarioId]: s24,
   [s25.scenarioId]: s25,
+  [s26.scenarioId]: s26,
+  [s27.scenarioId]: s27,
+  [s28.scenarioId]: s28,
+  [s29.scenarioId]: s29,
+  [s30.scenarioId]: s30,
+  [s31.scenarioId]: s31,
 };

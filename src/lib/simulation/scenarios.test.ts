@@ -92,8 +92,8 @@ describe("simulation scenarios — Schema-Vollständigkeit (Rollen-DNA)", () => 
     // Welle 3 (30.10.2026): 8 Bestands-Szenarien + 6 neue (Vertrieb, Stakeholder, Entwicklung, innere Kündigung)
     // + Toni Faber + 8 Persönlichkeits-Varianten (Weber skeptisch/offen, Albrecht fordernd/abgetaucht,
     // Kessler freundlich, Hartmann resigniert, Vogt sanft, Keller gereizt) + 3 Varianten der Bestandsrollen
-    // (Morgan abwehrend, Lang polternd, Vance charmant).
-    expect(SIMULATION_SCENARIOS).toHaveLength(26);
+    // (Morgan abwehrend, Lang polternd, Vance charmant). Welle 4 (04.12.2026): + 6 (Jansen, Rieger, Niemann, Sommer, Kroll, Marten).
+    expect(SIMULATION_SCENARIOS).toHaveLength(32);
     const bestand = SIMULATION_SCENARIOS.slice(0, 8);
     expect(bestand.map((s) => s.difficulty).sort()).toEqual([1, 1, 2, 2, 3, 3, 3, 3]);
     for (const stufe of [1, 2, 3]) {
@@ -216,6 +216,8 @@ describe("Szenario-Kategorien + Kompetenz-Fokus (§2.1/§2.2)", () => {
         mitarbeitergespräch: "mitarbeiterfuehrung",
         entwicklungsgespräch: "mitarbeiterfuehrung",
         kollegengespräch: "zusammenarbeit",
+        // Welle 4: Feedback an die eigene Führungskraft (Stefan Rieger).
+        feedbackgespräch: "zusammenarbeit",
         kaltakquise: "vertrieb",
         bedarfsgespräch: "vertrieb",
         preisverhandlung: "vertrieb",
