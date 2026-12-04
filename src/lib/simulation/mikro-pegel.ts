@@ -79,3 +79,20 @@ export function balkenProzent(pegel: number): number {
   if (!Number.isFinite(pegel) || pegel <= 0) return 0;
   return Math.round(Math.min(1, Math.sqrt(pegel / 0.25)) * 100);
 }
+
+/**
+ * 04.12.2026: Effektivwert (0 bis 1) aus rohem Mikrofon-Ton (PCM 16 Bit, Little Endian), wie ihn der Browser an das
+ * Relais schickt. Das Relais erkennt damit, wann die Person zuletzt gesprochen hat (Antwortzeit der Rolle).
+ * Jede vierte Abtastung reicht dafür.
+ */
+export function pegelAusPcm16(bytes: Uint8Array): number {
+  let summe = 0;
+  let n = 0;
+  for (let i = 0; i + 1 < bytes.length; i += 8) {
+    const roh = bytes[i] | (bytes[i + 1] << 8);
+    const v = (roh >= 0x8000 ? roh - 0x10000 : roh) / 32768;
+    summe += v * v;
+    n++;
+  }
+  return n ? Math.sqrt(summe / n) : 0;
+}

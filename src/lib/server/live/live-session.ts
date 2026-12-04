@@ -11,6 +11,7 @@ import {
 } from "@/lib/server/simulation-store";
 import { estimateTokens } from "@/lib/server/cost-cap";
 import { gespraechsZeitMs, pauseRestMs, pauseSetzen, type ZeitLauf } from "@/lib/simulation/zeit";
+import { PEGEL_SCHWELLE, pegelAusPcm16 } from "@/lib/simulation/mikro-pegel";
 import { leererVerbrauch, liveKostenUsd, livePreise, verbrauchPlus, type LiveVerbrauch, type LiveVerbrauchMeldung } from "@/lib/simulation/live-kosten";
 import { gehoertVomBrowser, kuerzeAufGehoertes, schaetzeGehoertMs, tonMs, type TextMarke } from "./gehoert";
 import { liveLanguageCode, liveVoiceFor } from "./live-voice";
@@ -288,6 +289,14 @@ export const GEHOERT_WARTE_MS = 400;
  * Eingabe-Mitschrift so lange nichts mehr kommt und noch kein Ton der Antwort da ist.
  */
 export const DENK_STILLE_MS = 600;
+/**
+ * Antwortzeit (04.12.2026): Gemessen wird vom letzten lauten Ton am Mikrofon bis zum ersten Ton der Antwort. Die
+ * Mitschrift der Person taugt dafür nicht, das Live-Modell liefert sie erst zusammen mit der Antwort (gemessen:
+ * 0 bis 8 ms statt rund 1,8 s). Es zählt nur, wenn mindestens so lange gesprochen wurde, und Werte unter der
+ * Untergrenze sind kein Messwert (schneller als die Stille, auf die das Modell wartet, kann keine Antwort sein).
+ */
+export const SPRACHE_MIN_MS = 300;
+export const ANTWORTZEIT_MIN_MS = 300;
 /** C36: Ab so vielen ungesendeten Bytes zum Browser (rund 20 Sekunden Ton) wird neuer Ton verworfen. */
 export const RUECKSTAU_MAX_BYTES = 1_000_000;
 /** C15: So viele Abrisse zur KI hintereinander fängt das Relais auf; nach einem gelungenen Zug zählt es neu. */
@@ -508,8 +517,11 @@ export async function runLiveSession(
   const timers: Array<ReturnType<typeof setTimeout>> = [];
   let resolveDone: () => void = () => {};
   const done = new Promise<void>((r) => (resolveDone = r));
-  // Antwortzeit: Ende der Eingabe-Mitschrift → erstes Audio der Antwort (ungefähr, je Zug).
+  // Antwortzeit: letzter lauter Ton am Mikrofon → erster Ton der Antwort (04.12.2026). `lastInputAt` (Ende der
+  // Eingabe-Mitschrift) bleibt die Marke für „denkt nach“ und der Ersatz, wenn kein Pegel da ist.
   let lastInputAt = 0;
+  let mikroLautAt = 0; // letzter lauter Ton der Person seit der letzten Antwort
+  let mikroLautMs = 0; // so lange war es seit der letzten Antwort laut
   let audioSeenThisTurn = false;
   const latencies: number[] = [];
   // Paket 4, S22: Zählwerte dieser Sitzung. `liveStatsVorher` ist der Stand früherer Sitzungen dieses Laufs.
@@ -903,12 +915,17 @@ export async function runLiveSession(
       markeFrisch = false;
       tonAusBytes += pcm.length;
       if (personaEnde && !doc.closedByPersona) endeTimerNeu();
+      // S22: Gemessen wird nur am ersten Ton einer Antwort, ab dem letzten lauten Ton am Mikrofon. Ohne Pegel (alter
+      // Client, sehr leise Stimme) zählt das Ende der Mitschrift; Werte unter der Untergrenze sind kein Messwert.
+      if (antwortErsterTonAt == null) {
+        const ab = mikroLautMs >= SPRACHE_MIN_MS ? mikroLautAt : !audioSeenThisTurn ? lastInputAt : 0;
+        const ms = ab ? deps.now() - ab : -1;
+        if (ms >= ANTWORTZEIT_MIN_MS && ms < 60_000) latencies.push(ms);
+        mikroLautAt = 0;
+        mikroLautMs = 0;
+      }
       if (!audioSeenThisTurn && lastInputAt) {
         audioSeenThisTurn = true;
-        const ms = deps.now() - lastInputAt;
-        // S22: Gemessen wird nur am ersten Ton einer Antwort. Läuft die Mitschrift der Person dem Ton nach, entstünde
-        // sonst mitten in der Antwort ein Messwert nahe null.
-        if (ms >= 0 && ms < 60_000 && antwortErsterTonAt == null) latencies.push(ms);
         lastInputAt = 0;
       }
       if (ws.readyState !== WS_OPEN) return;
@@ -1197,8 +1214,14 @@ export async function runLiveSession(
     if (isBinary) {
       if (pausiert) return; // Coach-Pause: kein Mikrofon-Audio an die KI, die Stille-Uhr steht
       resetIdle();
+      const ton = asBuffer(data);
+      // Sprache am Mikrofon merken (für die Antwortzeit): 16 kHz, 16 Bit → 32 Bytes je Millisekunde.
+      if (pegelAusPcm16(ton) >= PEGEL_SCHWELLE) {
+        mikroLautAt = deps.now();
+        mikroLautMs += ton.length / 32;
+      }
       try {
-        upstream?.sendAudio(asBuffer(data));
+        upstream?.sendAudio(ton);
       } catch (e) {
         log("warn", "live-send-audio", { err: e instanceof Error ? e.message : String(e) });
       }

@@ -533,7 +533,8 @@ describe("Nur Gehörtes in den Verlauf (S31)", () => {
     s.v().ev.onTurnComplete();
     await ruhe();
     expect(s.d.turns.at(-1)?.text).toBe(VOLL);
-    expect(s.d.liveStats?.unterbrechungen).toBe(0);
+    // Seit dem 04.12.2026 ist „0 ms“ kein Messwert mehr; ohne Messwert und ohne Unterbrechung steht nichts am Lauf.
+    expect(s.d.liveStats?.unterbrechungen ?? 0).toBe(0);
     await s.ende();
   });
 });
@@ -804,6 +805,33 @@ describe("Zählpunkt und Kennzahlen (S24, S22)", () => {
     const viele = liveKennzahlen(null, { zeiten: Array.from({ length: 80 }, (_, i) => 500 + i), unterbrechungen: 0, gekuerztZeichen: 0 });
     expect(viele?.zeiten).toHaveLength(60);
     expect(viele?.zeiten?.at(-1)).toBe(579);
+  });
+
+  it("Antwortzeit (04.12.2026): zählt ab dem letzten lauten Ton am Mikrofon, nicht ab der Mitschrift", async () => {
+    const s = sitzung();
+    await ruhe();
+    // Eine halbe Sekunde Sprache (lauter Ton), dann Stille: 100-ms-Pakete wie aus dem Browser.
+    const laut = Buffer.alloc(3200);
+    for (let i = 0; i < laut.length; i += 2) laut.writeInt16LE(i % 4 === 0 ? 6000 : -6000, i);
+    for (let i = 0; i < 5; i++) s.ws.emit("message", laut, true);
+    for (let i = 0; i < 3; i++) s.ws.emit("message", Buffer.alloc(3200), true);
+    s.advance(1_800);
+    // Das Live-Modell liefert die Mitschrift erst zusammen mit der Antwort.
+    s.v().ev.onInputText("Ich höre Dir zu.");
+    s.v().ev.onAudio(ton(500));
+    s.v().ev.onOutputText("Danke.");
+    s.v().ev.onTurnComplete();
+    await ruhe();
+    expect(s.saved.at(-1)?.liveStats?.zeiten).toEqual([1_800]);
+    // Ohne Pegel am Mikrofon und mit der Mitschrift direkt vor dem Ton gibt es keinen Messwert (statt „0 ms“).
+    s.v().ev.onInputText("Und weiter?");
+    s.advance(5);
+    s.v().ev.onAudio(ton(500));
+    s.v().ev.onOutputText("Gern.");
+    s.v().ev.onTurnComplete();
+    await ruhe();
+    expect(s.saved.at(-1)?.liveStats?.zeiten).toEqual([1_800]);
+    await s.ende();
   });
 
   it("Verbrauch (04.12.2026): Meldungen des Modells stehen mit Ton der Rolle und Verbindungszeit am Lauf", async () => {
