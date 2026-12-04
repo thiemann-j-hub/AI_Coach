@@ -388,7 +388,8 @@
     "timeoutHintOver": "Przerwa się skończyła, zegar znów biegnie.",
     "speakUnavailable": "Mówienie jest teraz niemożliwe. Możesz kontynuować rozmowę pisemnie.",
     "confirmBodyFree": "Ocena Twojego pierwszego testu nie kosztuje żadnego kredytu. Otrzymasz szczegółową informację zwrotną z ocenami, cytatami, kluczowymi momentami i konkretnym następnym krokiem. Potem rozmowy nie można kontynuować.",
-    "confirmCtaFree": "Tak, oceń"
+    "confirmCtaFree": "Tak, oceń",
+    "methodTitle": "Metoda"
   },
   "auth": {
     "signIn": "Zaloguj się",

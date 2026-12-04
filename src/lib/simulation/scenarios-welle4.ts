@@ -11,7 +11,8 @@ import type { SimulationScenario } from "./types";
  *  6. Yvonne Marten    Preisgespräch aus Verkäufersicht (Stufe 2)
  *
  * Die Gesprächslagen sind durch eine Wettbewerbsanalyse angeregt; Fälle, Figuren, Zahlen und Wortlaut sind eigene.
- * Jedes Szenario übt eine benannte Methode: Sie steht als erster Hinweis unter „So gelingt es“ (approachHints).
+ * Jedes Szenario übt eine benannte Methode: Sie steht als eigene Karte im Briefing (`candidateBriefing.methode`,
+ * Name und drei bis vier Schritte) über „So gelingt es“. Die Schlüsselmomente der Auswertung folgen ihren Schritten.
  * Lehren aus den Probespielen, die für neue Szenarien gelten:
  *  - Was die Figur glaubt, gehört in ihre Fakten; was richtig ist, in die Schlüsselmomente. Steht die richtige Lösung
  *    unter `facts`, spielt das Modell kein Missverständnis mehr (Lina Sommer).
@@ -51,8 +52,16 @@ const jansen: SimulationScenario = {
       "Erst verstehen, dann antworten: herausfinden, was genau sie meint, wie es auf sie gewirkt hat und was sie sich wünscht.",
       "Am Ende steht mindestens ein konkreter Schritt, den Du selbst zusagst, und ein Zeitpunkt, an dem ihr darauf zurückschaut.",
     ],
+    methode: {
+      name: "Kritik annehmen in vier Schritten",
+      schritte: [
+        "Zuhören, ohne sich zu erklären",
+        "Nach einem Beispiel und nach der Wirkung fragen",
+        "In eigenen Worten zusammenfassen und bestätigen lassen",
+        "Danken und einen eigenen Schritt nennen",
+      ],
+    },
     approachHints: [
-      "Methode »Kritik annehmen in vier Schritten«: zuhören, nachfragen, zusammenfassen, danken und einen Schritt nennen.",
       "Erklär Dich nicht, bevor Du verstanden hast. Deine Gründe haben danach Platz: kurz und ohne Rechtfertigung.",
       "Frag nach einem Beispiel und danach, wie es auf sie gewirkt hat. Rechne damit, dass das erste Beispiel nicht das wichtigste ist.",
       "Gib in eigenen Worten wieder, was Du gehört hast, und lass es Dir bestätigen.",
@@ -185,8 +194,16 @@ const rieger: SimulationScenario = {
       "Die Vorfälle mit ihrer Wirkung benennen, Deine Erklärung dafür als Vermutung kennzeichnen und seine Sicht erfragen.",
       "Eine klare Regel vereinbaren: Wer sagt Kunden was zu, und wie schnell erfährt die andere Seite davon?",
     ],
+    methode: {
+      name: "Fakten, meine Lesart, Deine Sicht",
+      schritte: [
+        "Sagen, was passiert ist: Kunde, Zeitpunkt, Folge",
+        "Die eigene Erklärung als Vermutung kennzeichnen",
+        "Fragen, wie der andere es sieht",
+        "Eine Regel vorschlagen, die auch sein Anliegen löst",
+      ],
+    },
     approachHints: [
-      "Methode »Fakten, meine Lesart, Deine Sicht«: erst was passiert ist, dann wie Du es Dir erklärst, dann fragen, wie er es sieht.",
       "Nenne zwei Fälle mit Kunde, Zeitpunkt und Folge für Dein Team. Kein »immer«, kein »Du übergehst mich«.",
       "Wenn Du Deine Erklärung nennst, dann als Vermutung (»Ich erkläre es mir so …«). Frag, wie er es sieht.",
       "Nimm sein Anliegen ernst, bevor Du eine Regel vorschlägst. Die Regel muss auch sein Problem lösen.",
@@ -321,8 +338,16 @@ const niemann: SimulationScenario = {
       "Die Beobachtung und ihre Folge klar ansprechen und herausfinden, was er an diesen Tagen braucht, ohne in sein Privatleben zu drängen.",
       "Einen gemeinsamen Vorschlag für Montag und Mittwoch an die Teamleiterin vereinbaren, mit dem die Freigabe am selben Tag steht.",
     ],
+    methode: {
+      name: "Erst fragen, dann folgern",
+      schritte: [
+        "Die Beobachtung und ihre Folge nennen",
+        "Offen fragen und die Pause aushalten",
+        "Zuhören; was privat ist, bleibt beim anderen",
+        "Erst dann über eine Lösung sprechen",
+      ],
+    },
     approachHints: [
-      "Methode »Erst fragen, dann folgern«: Beobachtung nennen, offen fragen, zuhören, erst dann über Lösungen sprechen.",
       "Sag, was Du gesehen hast und was die Folge war: welche Tage, welche Uhrzeit, was am Donnerstag an der Rampe los war. Kein »Du lässt mich hängen«.",
       "Frag, was an diesen Tagen anders ist und was er braucht. Lass die Pause danach stehen.",
       "Du musst nicht alles wissen. Was er für sich behalten will, bleibt bei ihm.",
@@ -460,8 +485,16 @@ const sommer: SimulationScenario = {
       "Den Auftrag so übergeben, dass Wozu, Ergebnis, Termin und Rahmen wirklich angekommen sind, und das prüfen.",
       "Am Ende gibt Lina den Auftrag richtig wieder, und es ist klar, wen sie fragt, solange Du weg bist.",
     ],
+    methode: {
+      name: "Auftrag übergeben in vier Schritten",
+      schritte: [
+        "Wozu: warum die Aufgabe wichtig ist",
+        "Ergebnis: was genau, bis wann, an wen",
+        "Rahmen: was nicht dazugehört und warum",
+        "Wiedergeben lassen und sachlich korrigieren",
+      ],
+    },
     approachHints: [
-      "Methode »Auftrag übergeben in vier Schritten«: Wozu, Ergebnis, Rahmen, wiedergeben lassen.",
       "Fang mit dem Wozu an: Warum ist die Aufgabe wichtig, und was passiert, wenn sie schiefgeht?",
       "»Alles klar?« prüft nichts. Bitte sie zu sagen, wie sie vorgehen wird.",
       "Korrigiere sachlich, was nicht stimmt, und sag, warum eine Grenze gilt. »Weil es so ist« überzeugt sie nicht.",
@@ -592,9 +625,16 @@ const kroll: SimulationScenario = {
       "Alle drei Punkte ansprechen, jeden mit Beobachtung, Wirkung und Wunsch, und dabei zum eigenen Anteil stehen.",
       "Für die nächste Messe zwei Absprachen treffen, an denen Bastian mitgewirkt hat: wie ihr euch vor Kunden korrigiert und was gilt, wenn einer den Stand verlässt.",
     ],
+    methode: {
+      name: "Beobachtung, Wirkung, Wunsch",
+      schritte: [
+        "Beobachtung: was genau passiert ist",
+        "Wirkung: was es ausgelöst hat",
+        "Wunsch: was Du Dir künftig wünschst",
+      ],
+    },
     approachHints: [
-      "Methode »Beobachtung, Wirkung, Wunsch«: Sag, was Du gesehen hast, was es bewirkt hat und was Du Dir wünschst. Das gilt für das Lob genauso wie für die Kritik.",
-      "Lass das Lob für sich stehen. Kein »aber« im selben Atemzug.",
+      "Die Methode gilt für das Lob genauso wie für die Kritik. Lass das Lob für sich stehen: kein »aber« im selben Atemzug.",
       "Wenn er sich schnell entschuldigt und weiterwill: Bleib freundlich beim Punkt, bis die Wirkung gesagt ist.",
       "Trenn Sache und Art: Er kann in der Sache recht haben, und die Art kann trotzdem ein Thema sein. Frag nach seiner Sicht, bevor Du eine Regel vorschlägst.",
     ],
@@ -737,8 +777,16 @@ const marten: SimulationScenario = {
       "Erst verstehen, was hinter »zu teuer« steckt, dann über Zahlen sprechen.",
       "Einen Abschluss vereinbaren, der nicht unter Deiner Untergrenze liegt und bei dem jeder Nachlass eine Gegenleistung hat.",
     ],
+    methode: {
+      name: "Interessen statt Positionen",
+      schritte: [
+        "Fragen, was der Preis für die Kundin leisten muss",
+        "Die Interessen beider Seiten aussprechen",
+        "Ein Paket bauen: Nachlass nur gegen Gegenleistung",
+        "Nach einem gemeinsamen Maßstab entscheiden",
+      ],
+    },
     approachHints: [
-      "Methode »Interessen statt Positionen«: erst fragen, was der Preis für sie leisten muss, dann ein Paket bauen, dann nach einem gemeinsamen Maßstab entscheiden.",
       "Frag, womit sie vergleicht und was sie mit dem Produkt vorhat, bevor Du eine Zahl nennst.",
       "Gib keinen Nachlass ohne Gegenleistung: Menge, Laufzeit, Anlieferung.",
       "Such einen Maßstab, der für beide gilt, statt nur Kilopreise zu vergleichen.",

@@ -388,7 +388,8 @@
     "timeoutHintOver": "La pausa è finita, l'orologio corre di nuovo.",
     "speakUnavailable": "Al momento non è possibile parlare. Può continuare la conversazione per iscritto.",
     "confirmBodyFree": "La valutazione della sua prima prova non costa alcun credito. Riceverà un feedback dettagliato con voti, citazioni, momenti chiave e un prossimo passo concreto. Dopo non sarà più possibile continuare la conversazione.",
-    "confirmCtaFree": "Sì, valuta"
+    "confirmCtaFree": "Sì, valuta",
+    "methodTitle": "Metodo"
   },
   "auth": {
     "signIn": "Accedi",

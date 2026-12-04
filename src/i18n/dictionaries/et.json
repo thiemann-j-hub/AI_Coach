@@ -388,7 +388,8 @@
     "timeoutHintOver": "Paus on läbi, kell käib jälle.",
     "speakUnavailable": "Rääkimine ei ole praegu võimalik. Saate vestlust kirjalikult jätkata.",
     "confirmBodyFree": "Teie esimese proovivestluse hindamine ei maksa ühtegi krediiti. Saate üksikasjaliku tagasiside hinnete, sõnasõnaliste tsitaatide, võtmehetkede ja ühe konkreetse järgmise sammuga. Pärast seda ei saa vestlust jätkata.",
-    "confirmCtaFree": "Jah, hinda"
+    "confirmCtaFree": "Jah, hinda",
+    "methodTitle": "Meetod"
   },
   "auth": {
     "signIn": "Logi sisse",

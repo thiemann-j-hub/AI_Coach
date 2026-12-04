@@ -82,6 +82,8 @@ export const candidateBriefingSchema = z.object({
   // Autoren-Regel (AC-Muster): GENAU 3 Ziele — Beziehung + Struktur + Anliegen.
   goals: z.array(nonEmpty(400)).length(3),
   timeboxMin: z.number().int().min(5).max(60),
+  // Methoden-Karte (Welle 4): Name und zwei bis fünf kurze Schritte.
+  methode: z.object({ name: nonEmpty(80), schritte: z.array(nonEmpty(160)).min(2).max(5) }).optional(),
   approachHints: z.array(nonEmpty(400)).max(6).optional(),
   expectation: z.string().trim().max(400).optional(),
 });

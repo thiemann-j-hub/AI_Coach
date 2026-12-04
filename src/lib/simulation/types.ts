@@ -97,6 +97,11 @@ export interface CandidateBriefing {
   goals: string[];
   timeboxMin: number;
   /**
+   * Methoden-Karte (Welle 4, 04.12.2026): die benannte Methode, die dieses Rollenspiel übt, mit zwei bis fünf
+   * Schritten. Steht im Briefing über »So gelingt es«. Optional: Szenarien ohne benannte Methode zeigen keine Karte.
+   */
+  methode?: { name: string; schritte: string[] };
+  /**
    * Debrief 2.0 (D3, Kontext-Treppe): »So gelingt es« — 3–4 Autoren-Hinweise
    * zur Gesprächsführung. Bewusst öffentlich (Synthesia-Muster »So gehen Sie
    * vor«): Transparenz über die Erwartung ist Teil der Didaktik. KEINE

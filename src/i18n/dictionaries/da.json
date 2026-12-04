@@ -388,7 +388,8 @@
     "timeoutHintOver": "Pausen er slut, uret går igen.",
     "speakUnavailable": "Det er ikke muligt at tale lige nu. Du kan fortsætte samtalen på skrift.",
     "confirmBodyFree": "Evalueringen af din første prøvesamtale koster ingen credit. Du får detaljeret feedback med karakterer, ordrette belæg, nøgleøjeblikke og ét konkret næste skridt. Samtalen kan ikke fortsættes bagefter.",
-    "confirmCtaFree": "Ja, evaluer"
+    "confirmCtaFree": "Ja, evaluer",
+    "methodTitle": "Metode"
   },
   "auth": {
     "signIn": "Log ind",

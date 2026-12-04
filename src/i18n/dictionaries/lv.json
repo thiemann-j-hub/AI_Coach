@@ -388,7 +388,8 @@
     "timeoutHintOver": "Pauze ir beigusies, pulkstenis atkal tek.",
     "speakUnavailable": "Runāt pašlaik nav iespējams. Sarunu varat turpināt rakstiski.",
     "confirmBodyFree": "Jūsu pirmā izmēģinājuma novērtējums nemaksā nevienu kredītu. Jūs saņemsiet detalizētu atgriezenisko saiti ar vērtējumiem, citātiem no sarunas, atslēgas momentiem un vienu konkrētu nākamo soli. Pēc tam sarunu vairs nevarēs turpināt.",
-    "confirmCtaFree": "Jā, novērtēt"
+    "confirmCtaFree": "Jā, novērtēt",
+    "methodTitle": "Metode"
   },
   "auth": {
     "signIn": "Pierakstīties",

@@ -29,6 +29,7 @@ import {
   HelpCircle,
   Keyboard,
   ListChecks,
+  ListOrdered,
   Flag,
   MessagesSquare,
   Lightbulb,
@@ -115,6 +116,7 @@ interface PublicScenario {
     factSheet?: string[];
     goals: string[];
     timeboxMin: number;
+    methode?: { name: string; schritte: string[] };
     approachHints?: string[];
     expectation?: string;
     factVisuals?: FactVisual[];
@@ -2499,6 +2501,22 @@ export default function SimulationClient() {
             )}
             {briefStep === 2 && (
               <div className="space-y-4">
+                {b.methode && b.methode.schritte.length > 0 && (
+                  <section className="pn-none rounded-xl border border-primary/30 bg-primary/5 p-4">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-primary mb-1 flex items-center gap-1">
+                      <ListOrdered className="h-3.5 w-3.5" /> {ts.methodTitle}
+                    </h3>
+                    <p className="text-sm font-semibold">{b.methode.name}</p>
+                    <ol className="mt-2 space-y-1.5">
+                      {b.methode.schritte.map((s, idx) => (
+                        <li key={idx} className="text-sm leading-relaxed flex gap-2">
+                          <span className="text-primary font-bold shrink-0">{idx + 1}.</span>
+                          <span>{s}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
                 {b.approachHints && b.approachHints.length > 0 && (
                   <section>
                     <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-3 flex items-center gap-1">
@@ -2726,6 +2744,20 @@ export default function SimulationClient() {
             </ul>
           </div>
         ) : null}
+        {b.methode && b.methode.schritte.length > 0 && (
+          <div className="pn-none rounded-xl border border-primary/30 bg-primary/5 p-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-primary mb-1">{ts.methodTitle}</div>
+            <p className="font-semibold">{b.methode.name}</p>
+            <ol className="mt-1 space-y-1">
+              {b.methode.schritte.map((s, idx) => (
+                <li key={idx} className="flex gap-2">
+                  <span className="text-primary font-bold shrink-0">{idx + 1}.</span>
+                  <span>{s}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
         {b.approachHints && b.approachHints.length > 0 && (
           <div>
             <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">{ts.stepApproach}</div>

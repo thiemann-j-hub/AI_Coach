@@ -388,7 +388,8 @@
     "timeoutHintOver": "De pauze is voorbij, de klok loopt weer.",
     "speakUnavailable": "Spreken is nu niet mogelijk. U kunt het gesprek schriftelijk voortzetten.",
     "confirmBodyFree": "De evaluatie van uw eerste proefgesprek kost geen credit. U ontvangt gedetailleerde feedback met scores, letterlijke citaten, sleutelmomenten en één concrete volgende stap. Daarna kan het gesprek niet worden voortgezet.",
-    "confirmCtaFree": "Ja, beoordelen"
+    "confirmCtaFree": "Ja, beoordelen",
+    "methodTitle": "Methode"
   },
   "auth": {
     "signIn": "Aanmelden",

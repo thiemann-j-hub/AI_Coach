@@ -388,7 +388,8 @@
     "timeoutHintOver": "A szünet véget ért, az óra újra jár.",
     "speakUnavailable": "A beszéd most nem lehetséges. A beszélgetést írásban folytathatja.",
     "confirmBodyFree": "Az Ön első próbájának kiértékelése nem kerül kreditbe. Részletes visszajelzést kap pontszámokkal, szó szerinti idézetekkel, kulcsmomentumokkal és egy konkrét következő lépéssel. A beszélgetés ezután nem folytatható.",
-    "confirmCtaFree": "Igen, kiértékelem"
+    "confirmCtaFree": "Igen, kiértékelem",
+    "methodTitle": "Módszer"
   },
   "auth": {
     "signIn": "Bejelentkezés",

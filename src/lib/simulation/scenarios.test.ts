@@ -280,6 +280,10 @@ describe("Anrede in den Texten, die Lernende lesen (U8)", () => {
     b.incidents.forEach((t, i) => texte.push([`incidents.${i}`, t]));
     b.goals.forEach((t, i) => texte.push([`goals.${i}`, t]));
     (b.approachHints ?? []).forEach((t, i) => texte.push([`approachHints.${i}`, t]));
+    if (b.methode) {
+      texte.push(["methode.name", b.methode.name]);
+      b.methode.schritte.forEach((t, i) => texte.push([`methode.schritte.${i}`, t]));
+    }
     (b.factSheet ?? []).forEach((t, i) => texte.push([`factSheet.${i}`, t]));
     (b.factVisuals ?? []).forEach((v, i) => {
       texte.push([`factVisuals.${i}.title`, v.title], [`factVisuals.${i}.note`, v.note ?? ""]);

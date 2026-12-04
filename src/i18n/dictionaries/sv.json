@@ -388,7 +388,8 @@
     "timeoutHintOver": "Pausen är slut, klockan går igen.",
     "speakUnavailable": "Det går inte att tala just nu. Du kan fortsätta samtalet i skrift.",
     "confirmBodyFree": "Utvärderingen av ditt första provsamtal kostar ingen kredit. Du får detaljerad feedback med betyg, ordagranna belägg, nyckelögonblick och ett konkret nästa steg. Samtalet kan inte fortsättas efteråt.",
-    "confirmCtaFree": "Ja, utvärdera"
+    "confirmCtaFree": "Ja, utvärdera",
+    "methodTitle": "Metod"
   },
   "auth": {
     "signIn": "Logga in",
