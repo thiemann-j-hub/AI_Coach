@@ -45,6 +45,8 @@ import {
   Volume2,
   VolumeX,
   Trash2,
+  Video,
+  VideoOff,
   X,
 } from 'lucide-react';
 import AppShell from '@/components/app/app-shell';
@@ -78,6 +80,7 @@ import { decideApiFailure, type ApiFailureBody } from '@/lib/simulation/api-fail
 import type { VoiceMessage } from '@/lib/simulation/live-failure';
 import { uhrStand } from '@/lib/simulation/gespraechs-uhr';
 import { rolleZustand } from '@/lib/simulation/sprech-zustand';
+import { liveVideoSupported } from '@/lib/live-video';
 import { WEG_MERKER, gemerkterWeg, mikrofonVorhanden, wegBeimFortsetzen, wegVorwahl, type Weg } from '@/lib/simulation/weg-wahl';
 import { pauseSetzen } from '@/lib/simulation/zeit';
 import { MikrofonCheck } from './sprechen/MikrofonCheck';
@@ -387,6 +390,16 @@ interface TransferItem {
 
 type View = 'loading' | 'disabled' | 'list' | 'briefing' | 'chat';
 
+/** Avatar-Probe (05.12.2026): Die Wahl „bewegtes Gesicht“ merkt sich das Gerät, damit das nächste Gespräch gleich damit beginnt. */
+const AVATAR_MERKER = 'coach_sim-avatar';
+function liesAvatarWunsch(): boolean {
+  try {
+    return localStorage.getItem(AVATAR_MERKER) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /** Paket 4: Die letzte eigene Wahl „Sprechen | Schreiben“ merkt sich das Gerät (localStorage, try/catch). */
 function liesGemerktenWeg(): Weg | null {
   try {
@@ -545,6 +558,12 @@ export default function SimulationClient() {
   /** Der Mikrofon-Check folgt direkt auf einen Klick (Start, Wechsel zu Sprechen): Dann fragt er das Mikrofon gleich an. */
   const [mikroAusKlick, setMikroAusKlick] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  // ── Avatar-Probe (05.12.2026): bewegtes Gesicht im Sprachgespräch, nur für Betreiber-Konten (Schalter COACH_AVATAR) ──
+  /** Der Server sagt mit dem Lauf, ob dieses Konto die Probe sehen darf. */
+  const [avatarVerfuegbar, setAvatarVerfuegbar] = useState(false);
+  /** Eigene Wahl im Menü „⋯“; das Gerät merkt sie sich. */
+  const [avatarAn, setAvatarAn] = useState(false);
+  useEffect(() => setAvatarAn(liesAvatarWunsch()), []);
   // ── W2-1 sichtbare Uhr; der Server bleibt Wahrheit. Paket 4, C13: Sie rechnet mit Start UND Pausen des Laufs
   //    (src/lib/simulation/gespraechs-uhr.ts) und steht in der Coach-Pause. ──
   const [simStartedAt, setSimStartedAt] = useState<string | null>(null);
@@ -591,6 +610,7 @@ export default function SimulationClient() {
   // läuft mit. Seit Paket 4 der erste Weg: Start im Briefing mit „Sprechen“, davor der Mikrofon-Check.
   const live = useLiveGespraech({
     simId,
+    avatar: avatarVerfuegbar && avatarAn,
     onTurn: (turn) => {
       const at = new Date().toISOString();
       setTurns((prev) => [
@@ -772,6 +792,23 @@ export default function SimulationClient() {
     merkeWeg('schreiben');
     // Die Uhr stand während des Mikrofon-Checks; schreibend läuft sie ab jetzt.
     if (pausen.pauseSince && !timeoutOpen) void setzePause(false);
+  }
+  /**
+   * Avatar-Probe: bewegtes Gesicht ein oder aus. Das Gesicht entscheidet sich beim Verbinden; läuft das Gespräch,
+   * verbindet es deshalb mit der neuen Wahl neu (der Klick im Menü erlaubt dem Browser den Ton).
+   */
+  function schalteAvatar(on: boolean) {
+    setAvatarAn(on);
+    try {
+      localStorage.setItem(AVATAR_MERKER, on ? '1' : '0');
+    } catch {
+      /* localStorage optional */
+    }
+    if (live.state === 'off' && !live.busy) return;
+    stopLive();
+    setError(null);
+    live.vorbereiten();
+    void live.start({ eroeffnung: !turns.some((x) => x.role === 'user'), avatar: on });
   }
   /**
    * Paket 4: „Sprechen“ aus dem Chat. Lief der Mikrofon-Check auf dieser Seite schon, verbindet es gleich; sonst
@@ -1118,6 +1155,7 @@ export default function SimulationClient() {
       // Die Antwort sagt selbst, ob das Sprachgespräch für diesen Lauf geht (z. B. bei einem gerade vorbereiteten
       // Gespräch, das der Katalog noch nicht kennt): Dann bietet das Menü im Gespräch „Sprechen“ an.
       setScenario(typeof json.simulation.liveAvailable === 'boolean' ? { ...s, liveAvailable: json.simulation.liveAvailable } : s);
+      setAvatarVerfuegbar(json.simulation.avatarAvailable === true);
       setFreeEval(json.simulation.freeEval === true);
       setSimId(json.simulation.id);
       setTurns(json.simulation.turns);
@@ -1182,6 +1220,7 @@ export default function SimulationClient() {
       const s: PublicScenario =
         typeof json.simulation.liveAvailable === 'boolean' ? { ...basis, liveAvailable: json.simulation.liveAvailable } : basis;
       setScenario(s);
+      setAvatarVerfuegbar(json.simulation.avatarAvailable === true);
       setFreeEval(json.simulation.freeEval === true);
       setSimId(json.simulation.id);
       setTurns(json.simulation.turns);
@@ -2852,6 +2891,12 @@ export default function SimulationClient() {
                 <DropdownMenuItem onSelect={() => live.setTonAus(!live.tonAus)} className={menuePunkt}>
                   {live.tonAus ? <Volume2 /> : <VolumeX />} {live.tonAus ? ts.menuSoundOn : ts.menuSoundOff}
                 </DropdownMenuItem>
+                {/* Avatar-Probe: nur für Betreiber-Konten (der Server meldet es mit dem Lauf) und nur, wenn der Browser das Video spielen kann. */}
+                {avatarVerfuegbar && liveVideoSupported() && (
+                  <DropdownMenuItem onSelect={() => schalteAvatar(!avatarAn)} className={menuePunkt} data-testid="menue-avatar">
+                    {avatarAn ? <VideoOff /> : <Video />} {avatarAn ? ts.menuAvatarOff : ts.menuAvatarOn}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => setBriefingOpen(true)} className={menuePunkt}>
                   <FileText /> {ts.briefingShow}
                 </DropdownMenuItem>
@@ -2954,6 +2999,7 @@ export default function SimulationClient() {
             name={personaName}
             rolle={scenario.persona.role}
             portrait={portraitOf(scenario)}
+            video={avatarVerfuegbar && avatarAn ? { aktiv: live.avatarAktiv, element: live.videoElement } : null}
             zustand={rolleZustand({
               verbunden: live.state === 'on',
               verbindet: live.state === 'connecting' || live.busy,

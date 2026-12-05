@@ -16,6 +16,7 @@ import { leererVerbrauch, liveKostenUsd, livePreise, verbrauchPlus, type LiveVer
 import { gehoertVomBrowser, kuerzeAufGehoertes, schaetzeGehoertMs, tonMs, type TextMarke } from "./gehoert";
 import { liveLanguageCode, liveVoiceFor } from "./live-voice";
 import type { LiveTicket } from "./ticket-store";
+import { istAvatarGesicht } from "@/lib/simulation/avatar";
 
 /**
  * Sprachmodus „Live“ — Kern des Relais (Owner-GO 28.10.2026, Register N4-231).
@@ -78,15 +79,18 @@ export type ClientMessage =
 
 /**
  * Nachrichten Server → Browser (Text-Frames als JSON, Binär-Frames = Audio 24 kHz).
+ * Avatar-Probe (05.12.2026): Trägt `ready` das Feld `avatar`, sind die Binär-Frames Stücke eines MP4-Stroms (Bild und Ton).
  * Paket 4: `ready` trägt die Pausenfelder der Uhr und `eroeffnung` (die Rolle eröffnet gleich hörbar); `thinking` =
  * die Person ist fertig, die Antwort entsteht; `reconnecting` / `reconnected` = das Relais verbindet sich neu zur KI.
  * Nach `interrupted` kann `persona` einen KÜRZEREN Text tragen als zuvor (nur das Gehörte, auch leer).
  */
 export type ServerMessage =
-  | { t: "ready"; persona: string; voice: string; pausedMs: number; pauseSince: string | null; eroeffnung: boolean }
+  | { t: "ready"; persona: string; voice: string; pausedMs: number; pauseSince: string | null; eroeffnung: boolean; avatar?: boolean }
   | { t: "you"; text: string }
   | { t: "persona"; text: string }
   | { t: "interrupted" }
+  // Avatar-Probe: Die Rolle beginnt oder beendet einen Redebeitrag (der Browser hat keinen eigenen Tonstrom, an dem er es sähe).
+  | { t: "speaking"; on: boolean }
   | { t: "thinking" }
   | { t: "reconnecting" }
   | { t: "reconnected" }
@@ -151,6 +155,8 @@ export interface LiveToolCall {
 
 export interface UpstreamEvents {
   onAudio(pcm24k: Buffer): void;
+  /** Avatar-Probe (05.12.2026): ein Stück des Videostroms (MP4 mit Bild und Ton); nur der Avatar-Anschluss meldet es. */
+  onVideo?(mp4: Buffer): void;
   onInputText(text: string): void;
   onOutputText(text: string): void;
   onInterrupted(): void;
@@ -184,6 +190,8 @@ export interface UpstreamConfig {
   endeWerkzeug?: boolean;
   /** Stille in Millisekunden, nach der ein Beitrag als beendet gilt; null = Voreinstellung von Google (flags.ts). */
   stilleMs?: number | null;
+  /** Avatar-Probe (05.12.2026): Name des fertigen Gesichts. Gesetzt = der Avatar-Anschluss liefert Video statt Ton. */
+  avatar?: string | null;
 }
 
 export type ConnectUpstream = (cfg: UpstreamConfig, events: UpstreamEvents) => Promise<Upstream>;
@@ -299,6 +307,10 @@ export const SPRACHE_MIN_MS = 300;
 export const ANTWORTZEIT_MIN_MS = 300;
 /** C36: Ab so vielen ungesendeten Bytes zum Browser (rund 20 Sekunden Ton) wird neuer Ton verworfen. */
 export const RUECKSTAU_MAX_BYTES = 1_000_000;
+/** Avatar-Probe: Der Videostrom trägt rund 1 MB je Sekunde; erst ab diesem Rückstau werden Stücke verworfen. */
+export const AVATAR_RUECKSTAU_MAX_BYTES = 8_000_000;
+/** Avatar-Probe: Google berechnet 6.192 Video-Tokens je Sekunde Sprechzeit (Preisseite, gelesen am 05.12.2026). */
+export const AVATAR_TOKENS_JE_MS = 6.192;
 /** C15: So viele Abrisse zur KI hintereinander fängt das Relais auf; nach einem gelungenen Zug zählt es neu. */
 export const MAX_WIEDERAUFNAHMEN = 2;
 
@@ -479,6 +491,20 @@ export async function runLiveSession(
   const durationMin = sessionDurationMin(doc, scenario);
   const voice = liveVoiceFor(scenario.persona.voice, scenario.id, scenario.persona.liveVoice);
   const languageCode = liveLanguageCode(doc.convoLocale ?? scenario.locale);
+  // Avatar-Probe (05.12.2026): Das Gesicht steht in der Karte (Betreiber-Konto, Schalter COACH_AVATAR). Ohne Gesicht
+  // ändert sich an diesem Relais nichts.
+  const avatar = istAvatarGesicht(ticket.avatar) ? ticket.avatar : null;
+  let avatarVideoBytes = 0;
+  let avatarStau = false;
+  // Der Browser erfährt erst mit `ready`, dass die Binär-Frames Video sind: vorher geht kein Stück hinaus.
+  let bereitGesendet = false;
+  // Im Avatar-Modus meldet das Relais Beginn und Ende jedes Redebeitrags (auch der Eröffnung) für die Anzeige „spricht“.
+  let avatarSpricht = false;
+  const avatarSprichtMelden = (on: boolean) => {
+    if (!avatar || avatarSpricht === on) return;
+    avatarSpricht = on;
+    sendJson({ t: "speaking", on });
+  };
   const spielbuch = deps.loadSpielbuch ? await deps.loadSpielbuch(scenario) : null;
   // C36: während des Ladens aufgelegt (oder von einer neueren Verbindung ersetzt) → nichts verbinden.
   if (closing) return;
@@ -537,7 +563,8 @@ export async function runLiveSession(
   const verbrauchJetzt = (): LiveVerbrauch => ({
     ...verbrauch,
     verbundenMs: verbrauch.verbundenMs + (verbundenSeit == null ? 0 : Math.max(0, deps.now() - verbundenSeit)),
-    tonAusMs: Math.round(tonMs(tonAusBytes)),
+    // Avatar-Probe: Der Ton steckt im Video; die Sprechzeit ergibt sich aus den berechneten Video-Tokens.
+    tonAusMs: avatar ? Math.round((verbrauch.videoAus ?? 0) / AVATAR_TOKENS_JE_MS) : Math.round(tonMs(tonAusBytes)),
   });
   const kennzahlen = () => liveKennzahlen(liveStatsVorher, { zeiten: latencies, unterbrechungen, gekuerztZeichen, verbrauch: verbrauchJetzt() });
   // Paket 4, S31: Ton und Textstand der laufenden Antwort; `kuerzung` läuft nach einer Unterbrechung.
@@ -941,6 +968,23 @@ export async function runLiveSession(
       antwortTonBytes += pcm.length;
       tonSeitMeldungBytes += pcm.length;
     },
+    // Avatar-Probe (05.12.2026): Bild und Ton kommen als EIN Videostrom, durchgehend, auch im Zuhören. Das Relais
+    // reicht die Stücke durch. Was am Ton hängt (Antwortzeit, Ende nach dem Abschied), läuft dort über die Mitschrift.
+    onVideo: (mp4) => {
+      // Das Bild läuft auch im Zuhören und ist kein Gesprächsinhalt: Eine frische Wiederaufnahme-Marke bleibt frisch
+      // (gesprochen wird immer mit Mitschrift, und die setzt `markeFrisch` zurück).
+      if (ws.readyState !== WS_OPEN) return;
+      // Verwerfen macht den Strom kurz unruhig (der Browser überspringt die Lücke); deshalb erst bei großem Rückstau.
+      if ((ws.bufferedAmount ?? 0) > AVATAR_RUECKSTAU_MAX_BYTES) {
+        if (!avatarStau) log("warn", "live-avatar-rueckstau", { gestautBytes: ws.bufferedAmount });
+        avatarStau = true;
+        verworfenBytes += mp4.length;
+        return;
+      }
+      avatarStau = false;
+      ws.send(mp4);
+      avatarVideoBytes += mp4.length;
+    },
     onInputText: (text) => {
       markeFrisch = false;
       // Die Person spricht: Eröffnung und abgebrochene Antwort sind vorbei (Sicherheitsnetz, falls das Modell den
@@ -955,8 +999,23 @@ export async function runLiveSession(
     },
     onOutputText: (text) => {
       markeFrisch = false;
+      if (!antwortAbgebrochen) avatarSprichtMelden(true);
       // S1: Der gesprochene Eröffnungssatz steht schon im Verlauf. S31: Nachzügler einer abgebrochenen Antwort zählen nicht.
       if (eroeffnungLaeuft || antwortAbgebrochen) return;
+      if (avatar && antwortErsterTonAt == null) {
+        // Avatar-Probe: Der Videostrom läuft auch im Zuhören, der erste Ton der Antwort ist darin nicht zu erkennen.
+        // Als Beginn der Antwort gilt das erste Stück ihrer Mitschrift (dieselbe Rechnung wie beim ersten Ton).
+        const ab = mikroLautMs >= SPRACHE_MIN_MS ? mikroLautAt : !audioSeenThisTurn ? lastInputAt : 0;
+        const ms = ab ? deps.now() - ab : -1;
+        if (ms >= ANTWORTZEIT_MIN_MS && ms < 60_000) latencies.push(ms);
+        mikroLautAt = 0;
+        mikroLautMs = 0;
+        if (!audioSeenThisTurn && lastInputAt) {
+          audioSeenThisTurn = true;
+          lastInputAt = 0;
+        }
+        antwortErsterTonAt = deps.now();
+      }
       pendingPersona += text;
       antwortMarken.push({ ms: tonMs(antwortTonBytes), zeichen: pendingPersona.length });
       if (personaEnde && !doc.closedByPersona) endeTimerNeu();
@@ -964,6 +1023,7 @@ export async function runLiveSession(
     },
     onInterrupted: () => {
       sendJson({ t: "interrupted" });
+      avatarSprichtMelden(false);
       // Ton, den der Browser in sein `heard` einrechnet, der aber vor dieser Antwort lag (z. B. die Eröffnung).
       const vorlaufMs = tonMs(tonSeitMeldungBytes - antwortTonBytes);
       tonSeitMeldungBytes = 0;
@@ -975,6 +1035,8 @@ export async function runLiveSession(
       }
       // S31: Nur Gehörtes in den Verlauf. Der Browser meldet mit `heard`, wie viel wirklich gespielt wurde; ohne
       // Meldung (alter Client) zählt die Zeit seit dem ersten Ton dieser Antwort.
+      // Avatar-Probe: Ohne eigenen Tonstrom gibt es kein Maß für das Gehörte; die Mitschrift bleibt, wie sie ist.
+      if (avatar) return;
       const text = pendingPersona;
       if (!text.trim() || kuerzung) return;
       const marken = antwortMarken;
@@ -1010,6 +1072,7 @@ export async function runLiveSession(
     },
     onTurnComplete: () => {
       eroeffnungLaeuft = false;
+      avatarSprichtMelden(false);
       enqueueFinalize();
     },
     onToolCall: (calls) => {
@@ -1091,6 +1154,8 @@ export async function runLiveSession(
       verbrauch.audioEin += v.audioEin;
       verbrauch.textAus += v.textAus;
       verbrauch.audioAus += v.audioAus;
+      // Avatar-Probe: Video-Tokens der Antwort (6.192 je Sekunde Sprechzeit); ohne Avatar 0.
+      verbrauch.videoAus = (verbrauch.videoAus ?? 0) + (v.videoAus ?? 0);
     },
     onResumptionHandle: (h) => {
       resumeHandle = h;
@@ -1120,9 +1185,22 @@ export async function runLiveSession(
   /** C15: Ereignisse nur von der Verbindung durchlassen, die trägt oder gerade aufgebaut wird (Abriss und Fehler: nur von der tragenden). */
   const nurVon = (kennung: object): UpstreamEvents => {
     const gilt = () => kennung === aktiv || kennung === imAufbau;
+    // Avatar-Probe: Jede Verbindung beginnt ihren Videostrom mit einem Kopfstück (ftyp, moov). Bild zeigt nur die
+    // tragende Verbindung; wird eine vorab aufgebaute tragend, geht ihr Kopfstück zuerst an den Browser.
+    let videoKopf: Buffer | null = null;
+    let kopfGesendet = false;
     return {
       onAudio: (pcm) => {
         if (gilt()) events.onAudio(pcm);
+      },
+      onVideo: (mp4) => {
+        if (!videoKopf) videoKopf = mp4;
+        if (kennung !== aktiv || !bereitGesendet) return;
+        if (!kopfGesendet) {
+          kopfGesendet = true;
+          if (videoKopf !== mp4) events.onVideo?.(videoKopf);
+        }
+        events.onVideo?.(mp4);
       },
       onInputText: (text) => {
         if (gilt()) events.onInputText(text);
@@ -1173,6 +1251,7 @@ export async function runLiveSession(
       resumeHandle: marke,
       endeWerkzeug,
       stilleMs: deps.stilleMs ?? null,
+      ...(avatar ? { avatar } : {}),
     };
     const kennung = {};
     imAufbau = kennung;
@@ -1273,7 +1352,14 @@ export async function runLiveSession(
           log("info", "live-latency", { ...sitzung, unterbrechungen, gekuerztZeichen, ...(verworfenBytes ? { verworfenBytes } : {}) });
         }
         const v = verbrauchJetzt();
-        if (v.meldungen) log("info", "live-verbrauch", { ...v, usd: +liveKostenUsd(v, livePreise()).toFixed(4) });
+        if (v.meldungen) {
+          log("info", "live-verbrauch", {
+            ...v,
+            usd: +liveKostenUsd(v, livePreise()).toFixed(4),
+            // Avatar-Probe: so viel Video ging durch das Relais an den Browser (läuft auch im Zuhören).
+            ...(avatar ? { avatar, videoMB: +(avatarVideoBytes / 1_000_000).toFixed(1) } : {}),
+          });
+        }
         const stats = sitzung || unterbrechungen || v.meldungen ? kennzahlen() : null;
         let erstesWort = false;
         if (user || persona || stats || offen.length) {
@@ -1335,8 +1421,10 @@ export async function runLiveSession(
     pausedMs: doc.pausedMs ?? 0,
     pauseSince: doc.pauseSince ?? null,
     eroeffnung: eroeffnen,
+    ...(avatar ? { avatar: true } : {}),
   });
-  log("info", "live-ready", { scenarioId: scenario.id, voice, turns: doc.turns.length, endeWerkzeug, eroeffnung: eroeffnen });
+  bereitGesendet = true;
+  log("info", "live-ready", { scenarioId: scenario.id, voice, turns: doc.turns.length, endeWerkzeug, eroeffnung: eroeffnen, ...(avatar ? { avatar } : {}) });
 
   // S1: Die Rolle spricht ihren gespeicherten Eröffnungssatz wörtlich. Was sie dabei sagt, wird weder noch einmal
   // gespeichert noch als Zug gemeldet (`eroeffnungLaeuft` gilt bis zum Abschluss dieses Zugs).

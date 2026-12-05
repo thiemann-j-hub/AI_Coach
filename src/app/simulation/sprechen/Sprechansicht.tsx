@@ -42,6 +42,11 @@ export function Sprechansicht(props: {
   rolle: string;
   /** Kennung des Porträts (public/personas/<kennung>.jpg). */
   portrait: string;
+  /**
+   * Avatar-Probe (05.12.2026, nur Betreiber-Konten): Das Video-Element für das bewegte Gesicht. Es liegt über dem
+   * Porträt im selben runden Rahmen und ist nur zu sehen, solange die Verbindung das Gesicht liefert (`aktiv`).
+   */
+  video?: { aktiv: boolean; element(el: HTMLVideoElement | null): void } | null;
   zustand: RolleZustand;
   turns: BlasenZug[];
   /** Mitlaufende Mitschrift des laufenden Zugs. */
@@ -102,6 +107,18 @@ export function Sprechansicht(props: {
                 alt=""
                 className="h-full w-full object-cover"
                 onError={() => setBildFehlt(true)}
+              />
+            )}
+            {props.video && (
+              // Das Bild ist 704 x 1280 hoch; der Ausschnitt setzt das Gesicht in die Mitte des Kreises. Der Ton der
+              // Rolle kommt aus diesem Video. Das Kennzeichen „KI-Rolle“ steht wie immer neben dem Namen.
+              <video
+                ref={props.video.element}
+                playsInline
+                autoPlay
+                aria-hidden
+                data-testid="rolle-video"
+                className={cx('absolute inset-0 h-full w-full object-cover object-[50%_22%]', props.video.aktiv ? '' : 'hidden')}
               />
             )}
           </span>

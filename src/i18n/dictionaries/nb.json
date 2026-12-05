@@ -379,6 +379,8 @@
     "menuToSpeak": "Bytt til å snakke",
     "menuSoundOff": "Slå av lyden til rollen",
     "menuSoundOn": "Slå på lyden til rollen",
+    "menuAvatarOff": "Slå av det levende ansiktet",
+    "menuAvatarOn": "Slå på det levende ansiktet (prøve)",
     "menuHelp": "Hjelp",
     "speakHelp1": "Bare begynn å snakke. Du kan avbryte når som helst.",
     "speakHelp2": "Hører du ingenting? Sjekk volumet på enheten og lyden til rollen i menyen.",

@@ -49,6 +49,15 @@ async function accessToken(): Promise<string> {
   return token;
 }
 
+/**
+ * Avatar-Probe (05.12.2026): Zugangs-Kopfzeile des Dienstkontos für einen weiteren Vertex-Anschluss desselben
+ * Projekts (Live Avatar über einen rohen WebSocket, src/lib/server/live/live-avatar.ts). Die Kopfzeile entsteht nur
+ * hier (Leitplanke in credits/cs-credential.test.ts); der Aufrufer reicht sie durch und protokolliert sie nie.
+ */
+export async function vertexZugangsKopf(): Promise<Record<string, string>> {
+  return { Authorization: `Bearer ${await accessToken()}` };
+}
+
 export interface ClaudeReply {
   text: string;
   tokens: { prompt?: number; output?: number };

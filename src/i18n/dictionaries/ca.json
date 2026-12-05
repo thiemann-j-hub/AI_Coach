@@ -379,6 +379,8 @@
     "menuToSpeak": "Canvia a parlar",
     "menuSoundOff": "Apaga el so del rol",
     "menuSoundOn": "Activa el so del rol",
+    "menuAvatarOff": "Desactiva el rostre animat",
+    "menuAvatarOn": "Activa el rostre animat (prova)",
     "menuHelp": "Ajuda",
     "speakHelp1": "Comenceu a parlar sense més. Podeu interrompre en qualsevol moment.",
     "speakHelp2": "No sentiu res? Comproveu el volum del dispositiu i el so del rol al menú.",

@@ -379,6 +379,8 @@
     "menuToSpeak": "Overschakelen naar spreken",
     "menuSoundOff": "Geluid van de rol uitschakelen",
     "menuSoundOn": "Geluid van de rol inschakelen",
+    "menuAvatarOff": "Bewegend gezicht uitschakelen",
+    "menuAvatarOn": "Bewegend gezicht inschakelen (proef)",
     "menuHelp": "Help",
     "speakHelp1": "Begin gewoon te praten. U mag op elk moment onderbreken.",
     "speakHelp2": "Hoort u niets? Controleer het volume van uw apparaat en het geluid van de rol in het menu.",

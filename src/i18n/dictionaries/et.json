@@ -379,6 +379,8 @@
     "menuToSpeak": "Lülitu rääkimisele",
     "menuSoundOff": "Lülita rolli heli välja",
     "menuSoundOn": "Lülita rolli heli sisse",
+    "menuAvatarOff": "Lülita liikuv nägu välja",
+    "menuAvatarOn": "Lülita liikuv nägu sisse (proov)",
     "menuHelp": "Abi",
     "speakHelp1": "Hakake lihtsalt rääkima. Võite igal ajal vahele segada.",
     "speakHelp2": "Kas te ei kuule midagi? Kontrollige seadme helitugevust ja rolli heli menüüs.",

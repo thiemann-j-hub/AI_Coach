@@ -1,3 +1,4 @@
+import { avatarErlaubt } from "@/lib/simulation/avatar";
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -174,6 +175,8 @@ export async function POST(req: NextRequest) {
         pauseSince: doc.pauseSince ?? null,
         // Paket 4: Erlaubt dieses Szenario das Live-Gespräch? Dann bietet der Browser „Sprechen“ an.
         liveAvailable: coachLiveEnabledFor(scenario.id),
+        // Avatar-Probe (05.12.2026): bewegtes Gesicht im Sprachgespräch, nur für Betreiber-Konten (Schalter COACH_AVATAR).
+        ...(avatarErlaubt(isCostCapAdmin(auth.email)) ? { avatarAvailable: true } : {}),
         // Freier Probelauf offen: Der Dialog vor der Auswertung nennt dann keinen Credit.
         freeEval: freilauf,
       },

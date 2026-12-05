@@ -379,6 +379,8 @@
     "menuToSpeak": "Przełącz na mówienie",
     "menuSoundOff": "Wyłącz dźwięk roli",
     "menuSoundOn": "Włącz dźwięk roli",
+    "menuAvatarOff": "Wyłącz animowaną twarz",
+    "menuAvatarOn": "Włącz animowaną twarz (próba)",
     "menuHelp": "Pomoc",
     "speakHelp1": "Po prostu zacznij mówić. Możesz przerwać w każdej chwili.",
     "speakHelp2": "Nic nie słyszysz? Sprawdź głośność urządzenia i dźwięk roli w menu.",

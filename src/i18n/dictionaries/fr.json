@@ -379,6 +379,8 @@
     "menuToSpeak": "Passer à la voix",
     "menuSoundOff": "Couper le son du rôle",
     "menuSoundOn": "Activer le son du rôle",
+    "menuAvatarOff": "Désactiver le visage animé",
+    "menuAvatarOn": "Activer le visage animé (essai)",
     "menuHelp": "Aide",
     "speakHelp1": "Parlez simplement. Vous pouvez interrompre à tout moment.",
     "speakHelp2": "Vous n'entendez rien ? Vérifiez le volume de votre appareil et le son du rôle dans le menu.",

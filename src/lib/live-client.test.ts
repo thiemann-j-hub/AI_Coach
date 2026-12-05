@@ -210,3 +210,24 @@ describe('openLiveConnection', () => {
     expect(JSON.parse(String(ws.sent[1]))).toEqual({ t: 'end' });
   });
 });
+
+describe('Avatar-Probe (05.12.2026)', () => {
+  it('`ready` trägt `avatar` nur, wenn das Relais es meldet (dann sind die Binär-Frames Video)', () => {
+    expect(parseLiveMessage('{"t":"ready","persona":"Alex","voice":"Kore","eroeffnung":true,"avatar":true}')).toMatchObject({ t: 'ready', avatar: true });
+    const ohne = parseLiveMessage('{"t":"ready","persona":"Alex","voice":"Kore","eroeffnung":true}');
+    expect(ohne && 'avatar' in ohne).toBe(false);
+    const falsch = parseLiveMessage('{"t":"ready","persona":"Alex","voice":"Kore","eroeffnung":true,"avatar":"ja"}');
+    expect(falsch && 'avatar' in falsch).toBe(false);
+  });
+
+  it('`ready.avatar` und `speaking` kommen beim Hörer an; ein Hörer ohne `onSpeaking` stört sich nicht daran', () => {
+    const ev = { ...hoerer(), onSpeaking: vi.fn() };
+    dispatchLiveMessage(parseLiveMessage('{"t":"ready","persona":"Alex","voice":"Kore","eroeffnung":false,"avatar":true}')!, ev);
+    expect(ev.onReady).toHaveBeenCalledWith({ persona: 'Alex', voice: 'Kore', eroeffnung: false, avatar: true });
+    dispatchLiveMessage(parseLiveMessage('{"t":"speaking","on":true}')!, ev);
+    dispatchLiveMessage(parseLiveMessage('{"t":"speaking","on":false}')!, ev);
+    dispatchLiveMessage(parseLiveMessage('{"t":"speaking"}')!, ev);
+    expect(ev.onSpeaking.mock.calls).toEqual([[true], [false], [false]]);
+    expect(() => dispatchLiveMessage({ t: 'speaking', on: true }, hoerer())).not.toThrow();
+  });
+});

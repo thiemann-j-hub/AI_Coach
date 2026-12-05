@@ -14,6 +14,8 @@ export interface LiveTicket {
   email: string | null;
   oid: string | null;
   simId: string;
+  /** Avatar-Probe (05.12.2026): Name des fertigen Gesichts; nur die Karten-Route setzt ihn, nur für Betreiber-Konten. */
+  avatar?: string | null;
 }
 
 interface Stored {

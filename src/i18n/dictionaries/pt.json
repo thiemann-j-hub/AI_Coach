@@ -379,6 +379,8 @@
     "menuToSpeak": "Mudar para voz",
     "menuSoundOff": "Desligar o som do papel",
     "menuSoundOn": "Ligar o som do papel",
+    "menuAvatarOff": "Desativar o rosto animado",
+    "menuAvatarOn": "Ativar o rosto animado (teste)",
     "menuHelp": "Ajuda",
     "speakHelp1": "Comece simplesmente a falar. Pode interromper a qualquer momento.",
     "speakHelp2": "Não ouve nada? Verifique o volume do dispositivo e o som do papel no menu.",

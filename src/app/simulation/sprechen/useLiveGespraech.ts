@@ -18,11 +18,16 @@
  *   - S4: `spricht` und `denkt` für den Zustand am Porträt. S6: stumm ohne Auflegen. C13: Pause.
  *   - S31: Nach einer Unterbrechung erfährt das Relais, wie viel der Antwort zu hören war.
  *   - C15: `reconnecting` / `reconnected` des Relais zeigen den Hinweis; das Mikrofon bleibt an.
+ * Avatar-Probe (05.12.2026, nur Betreiber-Konten): Mit `avatar` bittet die Karte um das bewegte Gesicht. Meldet das
+ * Relais `ready.avatar`, sind die Binär-Frames Video mit Ton; sie gehen an den Videospieler (src/lib/live-video.ts)
+ * statt an den Tonweg. Das Mikrofon läuft weiter über den Tonweg. Kann der Browser das Video nicht spielen, verbindet
+ * der Client einmal still ohne Gesicht neu.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authFetch } from '@/lib/api-client';
 import { createLiveAudio, liveAudioSupported, type LiveAudio } from '@/lib/live-audio';
 import { openLiveConnection, type LiveConnection, type LiveTurn } from '@/lib/live-client';
+import { createLiveVideo, liveVideoSupported, type LiveVideo } from '@/lib/live-video';
 import type { ApiFailureBody } from '@/lib/simulation/api-failure';
 import { decideLiveEnd, type LiveEndCause, type VoiceMessage } from '@/lib/simulation/live-failure';
 
@@ -32,6 +37,8 @@ export type LiveHinweis = { kind: 'idle' | 'reconnecting' | 'reconnected'; secon
 export interface LiveGespraechOptions {
   /** Der Lauf des Gesprächs. Direkt nach dem Start kennt ihn erst `start({ simId })`. */
   simId: string | null;
+  /** Avatar-Probe: Das bewegte Gesicht ist gewünscht (der Server entscheidet, ob das Konto es bekommt). */
+  avatar?: boolean;
   /** Ein Zug ist gespeichert (eigener Beitrag, Antwort der Rolle oder beides). */
   onTurn(turn: LiveTurn): void;
   /** Die Rolle hat das Gespräch beendet (Grund in der Autorensprache, Art). */
@@ -68,10 +75,17 @@ export interface LiveGespraech {
   spricht: boolean;
   /** Die Antwort entsteht, oder die Rolle eröffnet gleich. */
   denkt: boolean;
+  /** Avatar-Probe: Diese Verbindung liefert das bewegte Gesicht; die Sprechansicht zeigt das Video statt des Porträts. */
+  avatarAktiv: boolean;
+  /** Avatar-Probe: Das Video-Element der Sprechansicht (als `ref` übergeben). */
+  videoElement(el: HTMLVideoElement | null): void;
   /** Im Klick aufrufen (C30): legt den Tonweg an oder setzt ihn fort. null, wenn der Browser keinen Live-Ton kann. */
   vorbereiten(): LiveAudio | null;
-  /** `simId`: nur direkt nach dem Start nötig, solange die Seite den neuen Lauf noch nicht gezeichnet hat. */
-  start(o?: { eroeffnung?: boolean; simId?: string }): Promise<void>;
+  /**
+   * `simId`: nur direkt nach dem Start nötig, solange die Seite den neuen Lauf noch nicht gezeichnet hat.
+   * `avatar` (Avatar-Probe): Wunsch für diese und die folgenden Verbindungen, wenn er im selben Klick gewechselt hat.
+   */
+  start(o?: { eroeffnung?: boolean; simId?: string; avatar?: boolean }): Promise<void>;
   stop(): void;
   setStumm(on: boolean): void;
   setTonAus(on: boolean): void;
@@ -82,9 +96,17 @@ export interface LiveGespraech {
 export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
   const opts = useRef(options);
   opts.current = options;
+  /** Avatar-Probe: Wunsch nach dem bewegten Gesicht; folgt der Option und kann im Klick über `start` gesetzt werden. */
+  const avatarWunschRef = useRef(options.avatar === true);
+  avatarWunschRef.current = options.avatar === true;
 
   const connRef = useRef<LiveConnection | null>(null);
   const audioRef = useRef<LiveAudio | null>(null);
+  /** Avatar-Probe: Videospieler der tragenden Verbindung und das Video-Element der Sprechansicht. */
+  const videoRef = useRef<LiveVideo | null>(null);
+  const videoElRef = useRef<HTMLVideoElement | null>(null);
+  /** Der Browser konnte das Video nicht spielen: In dieser Sitzung wird nicht noch einmal um das Gesicht gebeten. */
+  const avatarGescheitertRef = useRef(false);
   /** Das Gespräch ist gewollt: Nur dann wird nach einem Abriss neu verbunden. */
   const wantRef = useRef(false);
   /** Der Lauf dieser Sprechsitzung (bleibt für das Neuverbinden stehen). */
@@ -109,6 +131,12 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
   const [tonAus, setTonAusState] = useState(false);
   const [spricht, setSpricht] = useState(false);
   const [denkt, setDenkt] = useState(false);
+  const [avatarAktiv, setAvatarAktiv] = useState(false);
+
+  const videoElement = useCallback((el: HTMLVideoElement | null) => {
+    videoElRef.current = el;
+    videoRef.current?.attach(el);
+  }, []);
 
   const vorbereiten = useCallback((): LiveAudio | null => {
     if (!liveAudioSupported()) return null;
@@ -166,7 +194,8 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
     try {
       const res = await authFetch('/api/simulation/live/ticket', {
         method: 'POST',
-        body: JSON.stringify({ simId }),
+        // Avatar-Probe: Der Wunsch geht nur mit, wenn dieser Browser das Video auch spielen kann.
+        body: JSON.stringify(avatarWunschRef.current && !avatarGescheitertRef.current && liveVideoSupported() ? { simId, avatar: true } : { simId }),
       });
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; ticket?: string; path?: string; code?: string; url?: string; error?: string };
       if (res.status === 403 && j.code === 'EINWILLIGUNG') {
@@ -216,6 +245,18 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
     opts.current.onError(null);
     // Paket 1, C10: der erste Grund, den diese Verbindung für ihr Ende nennt (Mikrofon, Fehler, Abschied).
     let cause: LiveEndCause | null = null;
+    // Avatar-Probe: der Videospieler dieser Verbindung (null = gewöhnliche Verbindung mit Ton).
+    let video: LiveVideo | null = null;
+    const videoZu = (ausspielen: boolean) => {
+      if (!video) return;
+      if (videoRef.current === video) {
+        videoRef.current = null;
+        setAvatarAktiv(false);
+      }
+      if (ausspielen) video.finish();
+      else video.close();
+      video = null;
+    };
     const conn = openLiveConnection(
       karte.path,
       karte.ticket,
@@ -225,6 +266,27 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
           // S1: Eröffnet die Rolle gleich, steht „denkt nach“ bis zum ersten Ton; sonst hört sie zu.
           if (p.eroeffnung) eroeffnetRef.current = simId;
           setDenkt(p.eroeffnung);
+          if (p.avatar) {
+            try {
+              const v = createLiveVideo();
+              v.setMuted(tonAusRef.current);
+              v.setPaused(pausiertRef.current);
+              // Der Browser spielt den Strom nicht: einmal still ohne Gesicht neu verbinden (Abriss ohne Grund).
+              v.onFehler(() => {
+                avatarGescheitertRef.current = true;
+                conn.close();
+              });
+              videoRef.current?.close();
+              v.attach(videoElRef.current);
+              videoRef.current = v;
+              video = v;
+              setAvatarAktiv(true);
+            } catch {
+              avatarGescheitertRef.current = true;
+              conn.close();
+              return;
+            }
+          }
           if (pausiertRef.current) conn.pause();
           void audio
             .startMic((pcm) => conn.sendAudio(pcm))
@@ -259,6 +321,12 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
         // S31: Nach einer Unterbrechung trägt `persona` den gekürzten (auch leeren) Text. Die laufende Blase wird
         // ersetzt, nie angehängt.
         onPersona: (text) => setPersona(text),
+        // Avatar-Probe: Der Ton steckt im Video; Beginn und Ende eines Redebeitrags meldet das Relais.
+        onSpeaking: (on) => {
+          if (!video) return;
+          setSpricht(on);
+          if (on) setDenkt(false);
+        },
         onThinking: () => setDenkt(true),
         // C15: Das Relais verbindet sich neu zur KI. Das Mikrofon bleibt an, nur der Hinweis erscheint.
         onReconnecting: () => setHinweis({ kind: 'reconnecting' }),
@@ -267,12 +335,18 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
         onIdleWarn: (seconds) => setHinweis({ kind: 'idle', seconds }),
         onInterrupted: () => {
           // S31: sofort still, und dem Relais sagen, wie viel der Antwort wirklich zu hören war.
-          conn.heard(audio.interrupt());
+          // Avatar-Probe: Das Video verstummt von selbst (die KI bricht ihren Strom ab); ein Maß für das Gehörte gibt es nicht.
+          if (video) setSpricht(false);
+          else conn.heard(audio.interrupt());
           setDenkt(false);
         },
-        onAudio: (pcm) => audio.play(pcm),
+        onAudio: (daten) => {
+          if (video) video.append(daten);
+          else audio.play(daten);
+        },
         onTurn: (turn) => {
           audio.answerDone();
+          if (video) setSpricht(false);
           setYou('');
           setPersona('');
           setDenkt(false);
@@ -289,9 +363,15 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
           if (connRef.current !== conn) {
             // Schon über `stop()` abgeräumt oder verwaist (Paket 1, C11).
             if (audioRef.current !== audio) audio.close();
+            videoZu(false);
             return;
           }
           connRef.current = null;
+          // Avatar-Probe: Nach einem Abschied oder einem Fehler spielt das Video noch aus, was schon da ist.
+          if (video) {
+            videoZu(cause != null);
+            setSpricht(false);
+          }
           setState('off');
           setYou('');
           setPersona('');
@@ -345,13 +425,19 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
   const setTonAus = useCallback((on: boolean) => {
     tonAusRef.current = on;
     audioRef.current?.setOutputMuted(on);
+    videoRef.current?.setMuted(on);
     setTonAusState(on);
   }, []);
 
   const start = useCallback(
-    async (o?: { eroeffnung?: boolean; simId?: string }) => {
+    async (o?: { eroeffnung?: boolean; simId?: string; avatar?: boolean }) => {
       // Paket 1, C11: Läuft schon ein Start, eine Verbindung oder ein Neuversuch, tut ein zweiter Klick nichts.
       if (connRef.current || startingRef.current || retryTimerRef.current) return;
+      if (typeof o?.avatar === 'boolean') {
+        avatarWunschRef.current = o.avatar;
+        // Wer das Gesicht ausdrücklich wieder einschaltet, bekommt einen neuen Versuch.
+        if (o.avatar) avatarGescheitertRef.current = false;
+      }
       const simId = o?.simId ?? opts.current.simId;
       laufRef.current = simId;
       wantRef.current = true;
@@ -388,6 +474,9 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
     const a = audioRef.current;
     audioRef.current = null;
     a?.close();
+    videoRef.current?.close();
+    videoRef.current = null;
+    setAvatarAktiv(false);
     pausiertRef.current = false;
     setState('off');
     setBusy(startingRef.current);
@@ -403,10 +492,11 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
     if (on) connRef.current?.pause();
     else connRef.current?.resume();
     audioRef.current?.setPaused(on);
+    videoRef.current?.setPaused(on);
   }, []);
 
   // Paket 1, C12 (12.11.2026): Beim Abbau der Seite alles freigeben.
   useEffect(() => stop, [stop]);
 
-  return { state, busy, you, persona, hinweis, stumm, tonAus, spricht, denkt, vorbereiten, start, stop, setStumm, setTonAus, pause };
+  return { state, busy, you, persona, hinweis, stumm, tonAus, spricht, denkt, avatarAktiv, videoElement, vorbereiten, start, stop, setStumm, setTonAus, pause };
 }

@@ -379,6 +379,8 @@
     "menuToSpeak": "Zu Sprechen wechseln",
     "menuSoundOff": "Ton der Rolle ausschalten",
     "menuSoundOn": "Ton der Rolle einschalten",
+    "menuAvatarOff": "Bewegtes Gesicht ausschalten",
+    "menuAvatarOn": "Bewegtes Gesicht einschalten (Probe)",
     "menuHelp": "Hilfe",
     "speakHelp1": "Sprich einfach los. Du darfst jederzeit unterbrechen.",
     "speakHelp2": "Hörst Du nichts? Prüfe die Lautstärke Deines Geräts und den Ton der Rolle im Menü.",

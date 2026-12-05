@@ -11,6 +11,8 @@ import { getScenarioForUser } from "@/lib/server/scenario-store";
 import { SIM_MAX_USER_TURNS, countUserTurns, getSimulation } from "@/lib/server/simulation-store";
 import { coachLiveEnabledFor, simulationEnabled } from "@/lib/simulation/flags";
 import { LIVE_WS_PATH } from "@/lib/simulation/live-protocol";
+import { avatarErlaubt, avatarFuerStimme } from "@/lib/simulation/avatar";
+import { isCostCapAdmin } from "@/lib/server/cost-cap";
 import { logger } from "@/lib/logger";
 
 /**
@@ -30,6 +32,8 @@ export const dynamic = "force-dynamic";
 
 const requestSchema = z.object({
   simId: z.string().min(8).max(64).regex(/^[A-Za-z0-9-]+$/),
+  /** Avatar-Probe (05.12.2026): Wunsch nach dem bewegten Gesicht; zählt nur für Betreiber-Konten (Schalter COACH_AVATAR). */
+  avatar: z.boolean().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -49,6 +53,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: parsed.error.flatten() }, { status: 400 });
   }
   const { simId } = parsed.data;
+  const avatarGewuenscht = parsed.data.avatar === true;
 
   const doc = await getSimulation(auth.uid, simId);
   if (!doc) return NextResponse.json({ ok: false, code: "NOT_FOUND" }, { status: 404 });
@@ -74,10 +79,13 @@ export async function POST(req: NextRequest) {
   }
 
   registerLiveAccept();
-  const ticket = liveTicketStore().issue({ uid: auth.uid, email: auth.email ?? null, oid: auth.oid ?? null, simId });
-  logger.api("/api/simulation/live/ticket", "ok", { uid: auth.uid, simId, scenarioId: doc.scenarioId });
+  const voice = liveVoiceFor(scenario.persona.voice, scenario.id, scenario.persona.liveVoice);
+  // Avatar-Probe: Das Gesicht wählt der Server zur Stimme der Rolle; der Browser kann nur darum bitten.
+  const avatar = avatarGewuenscht && avatarErlaubt(isCostCapAdmin(auth.email)) ? avatarFuerStimme(voice) : null;
+  const ticket = liveTicketStore().issue({ uid: auth.uid, email: auth.email ?? null, oid: auth.oid ?? null, simId, ...(avatar ? { avatar } : {}) });
+  logger.api("/api/simulation/live/ticket", "ok", { uid: auth.uid, simId, scenarioId: doc.scenarioId, ...(avatar ? { avatar } : {}) });
   return NextResponse.json(
-    { ok: true, ticket, path: LIVE_WS_PATH, persona: scenario.persona.name, voice: liveVoiceFor(scenario.persona.voice, scenario.id, scenario.persona.liveVoice) },
+    { ok: true, ticket, path: LIVE_WS_PATH, persona: scenario.persona.name, voice, ...(avatar ? { avatar } : {}) },
     { headers: { "Cache-Control": "private, no-store" } }
   );
 }

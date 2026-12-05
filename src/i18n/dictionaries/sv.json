@@ -379,6 +379,8 @@
     "menuToSpeak": "Byt till att tala",
     "menuSoundOff": "Stäng av rollens ljud",
     "menuSoundOn": "Slå på rollens ljud",
+    "menuAvatarOff": "Slå av det rörliga ansiktet",
+    "menuAvatarOn": "Slå på det rörliga ansiktet (test)",
     "menuHelp": "Hjälp",
     "speakHelp1": "Börja bara prata. Du får avbryta när som helst.",
     "speakHelp2": "Hör du inget? Kontrollera enhetens volym och rollens ljud i menyn.",

@@ -379,6 +379,8 @@
     "menuToSpeak": "Vaihda puhumiseen",
     "menuSoundOff": "Mykistä roolin ääni",
     "menuSoundOn": "Ota roolin ääni käyttöön",
+    "menuAvatarOff": "Poista liikkuvat kasvot käytöstä",
+    "menuAvatarOn": "Ota liikkuvat kasvot käyttöön (kokeilu)",
     "menuHelp": "Ohje",
     "speakHelp1": "Ala vain puhua. Saat keskeyttää milloin tahansa.",
     "speakHelp2": "Etkö kuule mitään? Tarkista laitteesi äänenvoimakkuus ja roolin ääni valikosta.",

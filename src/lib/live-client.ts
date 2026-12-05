@@ -4,6 +4,8 @@ import { withBasePath } from "@/lib/base-path";
  * Browser-Seite der Live-Verbindung (Sprachmodus Live, N4-231).
  * Text-Frames sind JSON (Protokoll in src/lib/server/live/live-session.ts), Binär-Frames Audio:
  * hin PCM 16 kHz, zurück PCM 24 kHz.
+ * Avatar-Probe (05.12.2026): Meldet `ready` das Feld `avatar`, sind die Binär-Frames zurück Stücke eines
+ * MP4-Stroms mit Bild und Ton (src/lib/live-video.ts spielt sie).
  *
  * Paket 4 (12.11.2026, WELLE3-SPRECHEN.md): Die Nachrichten des Relais werden in `parseLiveMessage` geprüft und in
  * `dispatchLiveMessage` verteilt (beides ohne Socket testbar). Neu, alles rückwärtsverträglich: `hello` mit
@@ -28,6 +30,8 @@ export interface LiveReady {
   pauseSince?: string | null;
   /** Die Rolle eröffnet gleich hörbar (S1). */
   eroeffnung: boolean;
+  /** Avatar-Probe: Die Binär-Frames dieser Verbindung sind Video (Bild und Ton der Rolle), kein reiner Ton. */
+  avatar?: boolean;
 }
 
 /** Eine geprüfte Nachricht des Relais. */
@@ -36,6 +40,7 @@ export type LiveServerMessage =
   | { t: "you"; text: string }
   | { t: "persona"; text: string }
   | { t: "interrupted" }
+  | { t: "speaking"; on: boolean }
   | { t: "thinking" }
   | { t: "reconnecting" }
   | { t: "reconnected" }
@@ -50,11 +55,14 @@ export interface LiveEvents {
   onYou(text: string): void;
   onPersona(text: string): void;
   onInterrupted(): void;
+  /** Avatar-Probe: Die Rolle beginnt (true) oder beendet (false) einen Redebeitrag; nur im Avatar-Modus gemeldet. */
+  onSpeaking?(on: boolean): void;
   /** Paket 4, S4: Die Person ist fertig, die Antwort entsteht („denkt nach“ bis zum ersten Ton). */
   onThinking?(): void;
   /** Paket 4, C15: Das Relais verbindet sich neu zur KI; das Mikrofon bleibt an. */
   onReconnecting?(): void;
   onReconnected?(): void;
+  /** Ein Binär-Frame: Ton der Rolle (PCM 24 kHz) oder, im Avatar-Modus, ein Stück des Videostroms. */
   onAudio(pcm24k: ArrayBuffer): void;
   onTurn(turn: LiveTurn): void;
   /** `message`: Meldung für die Person, wenn der Server eine mitschickt (A4: KI_AUS). */
@@ -113,12 +121,15 @@ export function parseLiveMessage(raw: string): LiveServerMessage | null {
         voice: String(m.voice ?? ""),
         ...(pausedMs !== undefined ? { pausedMs, pauseSince } : {}),
         eroeffnung: m.eroeffnung === true,
+        ...(m.avatar === true ? { avatar: true } : {}),
       };
     }
     case "you":
       return { t: "you", text: String(m.text ?? "") };
     case "persona":
       return { t: "persona", text: String(m.text ?? "") };
+    case "speaking":
+      return { t: "speaking", on: m.on === true };
     case "interrupted":
     case "thinking":
     case "reconnecting":
@@ -155,6 +166,7 @@ export function dispatchLiveMessage(m: LiveServerMessage, ev: Omit<LiveEvents, "
         voice: m.voice,
         ...(m.pausedMs !== undefined ? { pausedMs: m.pausedMs, pauseSince: m.pauseSince ?? null } : {}),
         eroeffnung: m.eroeffnung,
+        ...(m.avatar ? { avatar: true } : {}),
       });
       break;
     case "you":
@@ -165,6 +177,9 @@ export function dispatchLiveMessage(m: LiveServerMessage, ev: Omit<LiveEvents, "
       break;
     case "interrupted":
       ev.onInterrupted();
+      break;
+    case "speaking":
+      ev.onSpeaking?.(m.on);
       break;
     case "thinking":
       ev.onThinking?.();

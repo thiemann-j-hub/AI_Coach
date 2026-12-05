@@ -24,6 +24,7 @@ import {
   WS_OPEN,
 } from "./live-session";
 import { liveTicketStore } from "./ticket-store";
+import { createVertexAvatarConnector } from "./live-avatar";
 
 /**
  * Sprachmodus Live — Anschluss an die echte Außenwelt (N4-231):
@@ -61,7 +62,10 @@ function genAi(): GoogleGenAI {
 }
 
 export function createVertexLiveConnector(): ConnectUpstream {
+  const avatarAnschluss = createVertexAvatarConnector();
   return async (cfg, ev) => {
+    // Avatar-Probe (05.12.2026): Trägt die Karte ein Gesicht, geht die Sitzung über den eigenen Avatar-Anschluss.
+    if (cfg.avatar) return avatarAnschluss(cfg, ev);
     const ai = genAi();
     let closedByUs = false;
     let timer: ReturnType<typeof setTimeout> | undefined;

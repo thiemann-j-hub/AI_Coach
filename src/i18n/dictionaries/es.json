@@ -379,6 +379,8 @@
     "menuToSpeak": "Cambiar a hablar",
     "menuSoundOff": "Apagar el sonido del rol",
     "menuSoundOn": "Activar el sonido del rol",
+    "menuAvatarOff": "Desactivar el rostro animado",
+    "menuAvatarOn": "Activar el rostro animado (prueba)",
     "menuHelp": "Ayuda",
     "speakHelp1": "Empiece a hablar sin más. Puede interrumpir en cualquier momento.",
     "speakHelp2": "¿No oye nada? Compruebe el volumen del dispositivo y el sonido del rol en el menú.",

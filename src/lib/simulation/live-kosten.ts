@@ -25,6 +25,8 @@ export interface LiveVerbrauch {
   textAus: number;
   /** Ausgabe-Tokens als Ton (die Stimme der Rolle). */
   audioAus: number;
+  /** Ausgabe-Tokens als Video (Avatar-Probe, 05.12.2026): 6.192 Tokens je Sekunde Sprechzeit; ohne Avatar 0; fehlt bei Läufen vor dem 05.12.2026. */
+  videoAus?: number;
   /** Zeit, in der die Verbindung zum Live-Modell stand, in Millisekunden. */
   verbundenMs: number;
   /** Gesprochener Ton der Rolle in Millisekunden. */
@@ -32,7 +34,7 @@ export interface LiveVerbrauch {
 }
 
 /** Tokens einer einzelnen Meldung des Live-Modells, nach Art getrennt. */
-export type LiveVerbrauchMeldung = Pick<LiveVerbrauch, "textEin" | "audioEin" | "textAus" | "audioAus">;
+export type LiveVerbrauchMeldung = Pick<LiveVerbrauch, "textEin" | "audioEin" | "textAus" | "audioAus" | "videoAus">;
 
 /** Preise in US-Dollar je 1 Million Tokens. */
 export interface LivePreise {
@@ -40,20 +42,23 @@ export interface LivePreise {
   audioEin: number;
   textAus: number;
   audioAus: number;
+  /** Video-Ausgabe des Avatars (Preisseite von Google, gelesen am 05.12.2026: 1 Dollar je Million Tokens). */
+  videoAus?: number;
 }
 
 /** Listenpreis für Gemini 3.8 Live (Preisseite von Google, gelesen am 04.12.2026). */
-export const LIVE_PREISE_STANDARD: LivePreise = { textEin: 0.75, audioEin: 3, textAus: 4.5, audioAus: 12 };
+export const LIVE_PREISE_STANDARD: LivePreise = { textEin: 0.75, audioEin: 3, textAus: 4.5, audioAus: 12, videoAus: 1 };
 export const LIVE_PREISE_STAND = "04.12.2026";
 
 /**
- * Preise aus der Umgebung: COACH_LIVE_PREISE = "TextEin,TonEin,TextAus,TonAus" in Dollar je 1 Million Tokens.
+ * Preise aus der Umgebung: COACH_LIVE_PREISE = "TextEin,TonEin,TextAus,TonAus" in Dollar je 1 Million Tokens,
+ * wahlweise mit einem fünften Wert für die Video-Ausgabe des Avatars.
  * Fehlt die Variable oder ist sie unlesbar, gilt der Listenpreis.
  */
 export function livePreise(env: Record<string, string | undefined> = process.env): LivePreise {
   const teile = (env.COACH_LIVE_PREISE ?? "").split(",").map((x) => Number(x.trim().replace(",", ".")));
-  if (teile.length !== 4 || teile.some((x) => !Number.isFinite(x) || x < 0)) return LIVE_PREISE_STANDARD;
-  return { textEin: teile[0], audioEin: teile[1], textAus: teile[2], audioAus: teile[3] };
+  if ((teile.length !== 4 && teile.length !== 5) || teile.some((x) => !Number.isFinite(x) || x < 0)) return LIVE_PREISE_STANDARD;
+  return { textEin: teile[0], audioEin: teile[1], textAus: teile[2], audioAus: teile[3], videoAus: teile[4] ?? LIVE_PREISE_STANDARD.videoAus };
 }
 
 type ModalZahl = { modality?: string | null; tokenCount?: number | null };
@@ -78,26 +83,31 @@ export function verbrauchAusMeldung(u: LiveUsageRoh | null | undefined): LiveVer
   if (!u) return null;
   const teile = (liste: ModalZahl[] | null | undefined) => {
     let ton = 0;
+    let video = 0;
     let rest = 0;
     for (const d of liste ?? []) {
-      if (String(d.modality ?? "").toUpperCase() === "AUDIO") ton += zahl(d.tokenCount);
+      const art = String(d.modality ?? "").toUpperCase();
+      if (art === "AUDIO") ton += zahl(d.tokenCount);
+      else if (art === "VIDEO") video += zahl(d.tokenCount);
       else rest += zahl(d.tokenCount);
     }
-    return { ton, rest, da: Boolean(liste?.length) };
+    return { ton, video, rest, da: Boolean(liste?.length) };
   };
   const ein = teile(u.promptTokensDetails);
   const aus = teile(u.responseTokensDetails);
   const m: LiveVerbrauchMeldung = {
-    textEin: (ein.da ? ein.rest : zahl(u.promptTokenCount)) + zahl(u.toolUsePromptTokenCount),
+    // Video in der Eingabe gibt es bei uns nicht; käme welches, zählt es wie bisher zum Text.
+    textEin: (ein.da ? ein.rest + ein.video : zahl(u.promptTokenCount)) + zahl(u.toolUsePromptTokenCount),
     audioEin: ein.da ? ein.ton : 0,
     textAus: (aus.da ? aus.rest : 0) + zahl(u.thoughtsTokenCount),
     audioAus: aus.da ? aus.ton : zahl(u.responseTokenCount),
+    videoAus: aus.da ? aus.video : 0,
   };
-  return m.textEin + m.audioEin + m.textAus + m.audioAus > 0 ? m : null;
+  return m.textEin + m.audioEin + m.textAus + m.audioAus + zahl(m.videoAus) > 0 ? m : null;
 }
 
 export function leererVerbrauch(): LiveVerbrauch {
-  return { meldungen: 0, textEin: 0, audioEin: 0, textAus: 0, audioAus: 0, verbundenMs: 0, tonAusMs: 0 };
+  return { meldungen: 0, textEin: 0, audioEin: 0, textAus: 0, audioAus: 0, videoAus: 0, verbundenMs: 0, tonAusMs: 0 };
 }
 
 /** Zwei Stände zusammenzählen (frühere Sitzungen desselben Laufs plus die laufende). */
@@ -111,7 +121,7 @@ export function verbrauchPlus(a: Partial<LiveVerbrauch> | null | undefined, b: P
 export function liveKostenUsd(v: Partial<LiveVerbrauch> | null | undefined, preise: LivePreise = LIVE_PREISE_STANDARD): number {
   if (!v) return 0;
   return (
-    (zahl(v.textEin) * preise.textEin + zahl(v.audioEin) * preise.audioEin + zahl(v.textAus) * preise.textAus + zahl(v.audioAus) * preise.audioAus) /
+    (zahl(v.textEin) * preise.textEin + zahl(v.audioEin) * preise.audioEin + zahl(v.textAus) * preise.textAus + zahl(v.audioAus) * preise.audioAus + zahl(v.videoAus) * (preise.videoAus ?? LIVE_PREISE_STANDARD.videoAus ?? 0)) /
     1_000_000
   );
 }

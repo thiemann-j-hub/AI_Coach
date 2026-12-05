@@ -8,6 +8,7 @@ import { computeDebrief } from "@/lib/simulation/debrief";
 import type { SimulationFeedbackOutput } from "@/ai/flows/simulation-feedback";
 import { logger } from "@/lib/logger";
 import { isCostCapAdmin } from "@/lib/server/cost-cap";
+import { avatarErlaubt } from "@/lib/simulation/avatar";
 import { nochmalErlaubt } from "@/lib/simulation/nochmal";
 
 export const runtime = "nodejs";
@@ -72,6 +73,8 @@ export async function GET(req: NextRequest) {
         pausedMs: doc.pausedMs ?? 0,
         pauseSince: doc.pauseSince ?? null,
         liveAvailable,
+        // Avatar-Probe (05.12.2026): bewegtes Gesicht im Sprachgespräch, nur für Betreiber-Konten (Schalter COACH_AVATAR).
+        ...(avatarErlaubt(isCostCapAdmin(auth.email)) ? { avatarAvailable: true } : {}),
         freeEval,
         turns: doc.turns,
         feedback: doc.feedbackJson ?? null,
