@@ -389,7 +389,22 @@
     "speakUnavailable": "Rääkimine ei ole praegu võimalik. Saate vestlust kirjalikult jätkata.",
     "confirmBodyFree": "Teie esimese proovivestluse hindamine ei maksa ühtegi krediiti. Saate üksikasjaliku tagasiside hinnete, sõnasõnaliste tsitaatide, võtmehetkede ja ühe konkreetse järgmise sammuga. Pärast seda ei saa vestlust jätkata.",
     "confirmCtaFree": "Jah, hinda",
-    "methodTitle": "Meetod"
+    "methodTitle": "Meetod",
+    "nochmalStart": "Harjutage seda kohta uuesti",
+    "nochmalSaid": "{name} ütles",
+    "nochmalCounterpart": "Teie vestluspartner",
+    "nochmalFirst": "Esimene katse",
+    "nochmalAttempt": "Katse {n}",
+    "nochmalLabel": "Teie uus katse",
+    "nochmalPlaceholder": "Mida te selles kohas ütlete?",
+    "nochmalSubmit": "Küsige tagasisidet",
+    "nochmalBusy": "Treener võrdleb …",
+    "nochmalBetter": "Mis on nüüd parem",
+    "nochmalNotYet": "Veel mitte mõjusam",
+    "nochmalAgain": "Veel üks katse",
+    "nochmalHint": "Kuni kolm uut katset, ilma krediidita. Punktisumma ei muutu.",
+    "nochmalLimit": "Need olid kolm uut katset. Punktisumma jääb samaks.",
+    "nochmalError": "See ei õnnestunud. Palun proovige uuesti."
   },
   "auth": {
     "signIn": "Logi sisse",

@@ -389,7 +389,22 @@
     "speakUnavailable": "Sprechen ist gerade nicht möglich. Du kannst das Gespräch schreibend weiterführen.",
     "confirmBodyFree": "Die Auswertung Deines ersten Probelaufs kostet keinen Credit. Du erhältst ein detailliertes Feedback mit Noten, wörtlichen Belegen, Schlüsselmomenten und einem konkreten nächsten Schritt. Danach kann das Gespräch nicht fortgesetzt werden.",
     "confirmCtaFree": "Ja, auswerten",
-    "methodTitle": "Methode"
+    "methodTitle": "Methode",
+    "nochmalStart": "Diese Stelle noch einmal üben",
+    "nochmalSaid": "{name} sagte",
+    "nochmalCounterpart": "Dein Gegenüber",
+    "nochmalFirst": "Erster Versuch",
+    "nochmalAttempt": "{n}. Versuch",
+    "nochmalLabel": "Dein neuer Versuch",
+    "nochmalPlaceholder": "Was sagst Du an dieser Stelle?",
+    "nochmalSubmit": "Rückmeldung holen",
+    "nochmalBusy": "Der Coach vergleicht …",
+    "nochmalBetter": "Was jetzt besser ist",
+    "nochmalNotYet": "Noch nicht wirksamer",
+    "nochmalAgain": "Noch ein Versuch",
+    "nochmalHint": "Bis zu drei neue Versuche, ohne Credit. Die Punktzahl ändert sich nicht.",
+    "nochmalLimit": "Das waren drei neue Versuche. Die Punktzahl bleibt, wie sie ist.",
+    "nochmalError": "Das hat nicht geklappt. Bitte versuch es noch einmal."
   },
   "auth": {
     "signIn": "Anmelden",

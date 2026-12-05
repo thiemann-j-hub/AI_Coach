@@ -13,6 +13,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { NochmalVersuch } from '@/lib/simulation/nochmal';
+import type { NochmalAntwort } from './eval-nochmal';
 import { MessagesSquare, Sparkles } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -94,6 +96,8 @@ export function SimulationEvaluation(props: {
   onCommit?: (text: string, source: 'model' | 'user') => void;
   /** Zurück zum Einstieg. */
   onNew: () => void;
+  /** 05.12.2026: „Diese Stelle noch einmal üben“ im Kasten „Größter Hebel“; null = nicht verfügbar. */
+  nochmal?: { versuche: NochmalVersuch[]; onSenden: (text: string) => Promise<NochmalAntwort> } | null;
 }) {
   const { t } = useTranslation();
   const ts = t.simulation;
@@ -282,6 +286,7 @@ export function SimulationEvaluation(props: {
             suggestion={suggestion}
             saved={saved}
             onSaveCommitment={saveCommitment}
+            nochmal={props.nochmal ?? null}
           />
         </TabsContent>
 

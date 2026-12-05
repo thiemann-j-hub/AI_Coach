@@ -389,7 +389,22 @@
     "speakUnavailable": "Al momento non è possibile parlare. Può continuare la conversazione per iscritto.",
     "confirmBodyFree": "La valutazione della sua prima prova non costa alcun credito. Riceverà un feedback dettagliato con voti, citazioni, momenti chiave e un prossimo passo concreto. Dopo non sarà più possibile continuare la conversazione.",
     "confirmCtaFree": "Sì, valuta",
-    "methodTitle": "Metodo"
+    "methodTitle": "Metodo",
+    "nochmalStart": "Esercitarsi di nuovo su questo punto",
+    "nochmalSaid": "{name} ha detto",
+    "nochmalCounterpart": "Il suo interlocutore",
+    "nochmalFirst": "Primo tentativo",
+    "nochmalAttempt": "Tentativo {n}",
+    "nochmalLabel": "Il suo nuovo tentativo",
+    "nochmalPlaceholder": "Che cosa dice in questo punto?",
+    "nochmalSubmit": "Ottenere un riscontro",
+    "nochmalBusy": "Il coach sta confrontando …",
+    "nochmalBetter": "Che cosa è migliorato",
+    "nochmalNotYet": "Non ancora più efficace",
+    "nochmalAgain": "Un altro tentativo",
+    "nochmalHint": "Fino a tre nuovi tentativi, senza credito. Il punteggio non cambia.",
+    "nochmalLimit": "Erano tre nuovi tentativi. Il punteggio resta com'è.",
+    "nochmalError": "Non ha funzionato. Riprovi."
   },
   "auth": {
     "signIn": "Accedi",

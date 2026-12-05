@@ -13,6 +13,7 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { NochmalVersuch } from '@/lib/simulation/nochmal';
 import { useParams, useRouter } from 'next/navigation';
 import { AlertTriangle, Loader2, Trash2 } from 'lucide-react';
 import AppShell from '@/components/app/app-shell';
@@ -64,6 +65,8 @@ interface LoadedSim {
   hardness: 'mild' | 'standard' | 'hart';
   /** O2: vom Lernenden angepasster Vorsatz (null = Modellvorschlag gilt). */
   commitment: { text: string; source: 'model' | 'user' } | null;
+  /** 05.12.2026: „Diese Stelle noch einmal üben“ — sieht dieses Konto die Funktion, und welche Versuche gibt es schon. */
+  nochmal: { verfuegbar: boolean; versuche: NochmalVersuch[] };
 }
 
 /** Lauf, dessen Auswertung noch rechnet oder gescheitert ist: nur, was Warteansicht und Fehlschlag brauchen. */
@@ -196,6 +199,7 @@ export default function EvalClient() {
           mode: s.mode ?? 'practice',
           hardness: s.hardness ?? 'standard',
           commitment: s.commitment ?? null,
+          nochmal: { verfuegbar: s.nochmal?.verfuegbar === true, versuche: Array.isArray(s.nochmal?.versuche) ? s.nochmal.versuche : [] },
         });
       } else {
         setPending({ scenarioTitle, personaName, turns: turns ?? [], finishError: phase === 'failed' ? s.finishError : null });
@@ -509,6 +513,19 @@ export default function EvalClient() {
           }).catch(() => undefined);
         }}
         onNew={() => router.push('/')}
+        nochmal={
+          sim.nochmal.verfuegbar
+            ? {
+                versuche: sim.nochmal.versuche,
+                onSenden: async (text) => {
+                  const res = await authFetch('/api/simulation/nochmal', { method: 'POST', body: JSON.stringify({ simId, text }) });
+                  const json = (await res.json().catch(() => null)) as { ok?: boolean; versuch?: NochmalVersuch; frei?: number; code?: string } | null;
+                  if (res.ok && json?.ok && json.versuch) return { ok: true, versuch: json.versuch, frei: json.frei ?? 0 };
+                  return { ok: false, code: json?.code ?? null };
+                },
+              }
+            : null
+        }
       />
     </AppShell>
   );

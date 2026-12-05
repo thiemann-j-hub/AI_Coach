@@ -389,7 +389,22 @@
     "speakUnavailable": "Parler n'est pas possible pour le moment. Vous pouvez poursuivre la conversation par écrit.",
     "confirmBodyFree": "L'évaluation de votre premier essai ne coûte aucun crédit. Vous recevrez un retour détaillé avec des notes, des citations, les moments clés et une prochaine étape concrète. La conversation ne pourra plus être poursuivie ensuite.",
     "confirmCtaFree": "Oui, évaluer",
-    "methodTitle": "Méthode"
+    "methodTitle": "Méthode",
+    "nochmalStart": "S'exercer à nouveau sur ce passage",
+    "nochmalSaid": "{name} a dit",
+    "nochmalCounterpart": "Votre interlocuteur",
+    "nochmalFirst": "Première tentative",
+    "nochmalAttempt": "Tentative {n}",
+    "nochmalLabel": "Votre nouvelle tentative",
+    "nochmalPlaceholder": "Que dites-vous à ce moment-là ?",
+    "nochmalSubmit": "Obtenir un retour",
+    "nochmalBusy": "Le coach compare …",
+    "nochmalBetter": "Ce qui est mieux maintenant",
+    "nochmalNotYet": "Pas encore plus efficace",
+    "nochmalAgain": "Encore une tentative",
+    "nochmalHint": "Jusqu'à trois nouvelles tentatives, sans crédit. Le score ne change pas.",
+    "nochmalLimit": "C'étaient trois nouvelles tentatives. Le score reste tel quel.",
+    "nochmalError": "Cela n'a pas fonctionné. Veuillez réessayer."
   },
   "auth": {
     "signIn": "Se connecter",

@@ -7,6 +7,7 @@ import type { SimulationTurn } from "@/lib/simulation/types";
 import type { LiveVerbrauch } from "@/lib/simulation/live-kosten";
 import { einzeilig } from "@/lib/simulation/beitrag";
 import type { Commitment, TransferCheck } from "@/lib/simulation/transfer";
+import type { NochmalStand } from "@/lib/simulation/nochmal";
 
 /**
  * Persistenz der Gesprächssimulation (SIM-2).
@@ -83,6 +84,8 @@ export interface SimulationDoc {
   commitment?: Commitment | null;
   /** Rückmeldung beim nächsten Login: probiert / teilweise / nicht / nicht mehr fragen. */
   transferCheck?: TransferCheck | null;
+  /** 05.12.2026: „Diese Stelle noch einmal üben“ — Stelle des größten Hebels und bis zu drei neue Versuche. */
+  nochmal?: NochmalStand | null;
   /** Provenienz: Schreiber-Modell der Auswertung (z. B. googleai/gemini-3.5-flash). */
   modelId?: string;
   // ── Synthesia-Angleich (Owner-Vorgabe 04.08.) ─────────────────────────────

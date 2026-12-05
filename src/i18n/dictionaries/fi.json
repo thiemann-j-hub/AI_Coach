@@ -389,7 +389,22 @@
     "speakUnavailable": "Puhuminen ei juuri nyt onnistu. Voit jatkaa keskustelua kirjoittamalla.",
     "confirmBodyFree": "Ensimmäisen testikeskustelusi arviointi ei maksa krediittiä. Saat yksityiskohtaisen palautteen, joka sisältää arvosanat, sanatarkat näyttölainaukset, avainhetket ja yhden konkreettisen seuraavan askeleen. Keskustelua ei voi jatkaa arvioinnin jälkeen.",
     "confirmCtaFree": "Kyllä, arvioi",
-    "methodTitle": "Menetelmä"
+    "methodTitle": "Menetelmä",
+    "nochmalStart": "Harjoittele tätä kohtaa uudelleen",
+    "nochmalSaid": "{name} sanoi",
+    "nochmalCounterpart": "Keskustelukumppanisi",
+    "nochmalFirst": "Ensimmäinen yritys",
+    "nochmalAttempt": "Yritys {n}",
+    "nochmalLabel": "Uusi yrityksesi",
+    "nochmalPlaceholder": "Mitä sanot tässä kohdassa?",
+    "nochmalSubmit": "Hae palaute",
+    "nochmalBusy": "Valmentaja vertaa …",
+    "nochmalBetter": "Mikä on nyt paremmin",
+    "nochmalNotYet": "Ei vielä vaikuttavampi",
+    "nochmalAgain": "Vielä yksi yritys",
+    "nochmalHint": "Enintään kolme uutta yritystä, ilman krediittiä. Pistemäärä ei muutu.",
+    "nochmalLimit": "Siinä oli kolme uutta yritystä. Pistemäärä pysyy ennallaan.",
+    "nochmalError": "Se ei onnistunut. Yritä uudelleen."
   },
   "auth": {
     "signIn": "Kirjaudu sisään",

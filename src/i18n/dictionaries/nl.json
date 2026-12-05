@@ -389,7 +389,22 @@
     "speakUnavailable": "Spreken is nu niet mogelijk. U kunt het gesprek schriftelijk voortzetten.",
     "confirmBodyFree": "De evaluatie van uw eerste proefgesprek kost geen credit. U ontvangt gedetailleerde feedback met scores, letterlijke citaten, sleutelmomenten en één concrete volgende stap. Daarna kan het gesprek niet worden voortgezet.",
     "confirmCtaFree": "Ja, beoordelen",
-    "methodTitle": "Methode"
+    "methodTitle": "Methode",
+    "nochmalStart": "Deze plek nog eens oefenen",
+    "nochmalSaid": "{name} zei",
+    "nochmalCounterpart": "Uw gesprekspartner",
+    "nochmalFirst": "Eerste poging",
+    "nochmalAttempt": "Poging {n}",
+    "nochmalLabel": "Uw nieuwe poging",
+    "nochmalPlaceholder": "Wat zegt u op dit moment?",
+    "nochmalSubmit": "Feedback ophalen",
+    "nochmalBusy": "De coach vergelijkt …",
+    "nochmalBetter": "Wat nu beter is",
+    "nochmalNotYet": "Nog niet effectiever",
+    "nochmalAgain": "Nog een poging",
+    "nochmalHint": "Maximaal drie nieuwe pogingen, zonder credit. De score verandert niet.",
+    "nochmalLimit": "Dat waren drie nieuwe pogingen. De score blijft zoals hij is.",
+    "nochmalError": "Dat is niet gelukt. Probeer het opnieuw."
   },
   "auth": {
     "signIn": "Aanmelden",

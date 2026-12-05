@@ -7,6 +7,8 @@ import { getScenarioForUser, hasOpenFreeTestEval } from "@/lib/server/scenario-s
 import { computeDebrief } from "@/lib/simulation/debrief";
 import type { SimulationFeedbackOutput } from "@/ai/flows/simulation-feedback";
 import { logger } from "@/lib/logger";
+import { isCostCapAdmin } from "@/lib/server/cost-cap";
+import { nochmalErlaubt } from "@/lib/simulation/nochmal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -92,6 +94,9 @@ export async function GET(req: NextRequest) {
         // O2 Micro-Transfer: Vorsatz (Modell oder Lernende:r) + Rückmeldung.
         commitment: doc.commitment ?? null,
         transferCheck: doc.transferCheck ?? null,
+        // 05.12.2026: „Diese Stelle noch einmal üben“. `verfuegbar` sagt, ob dieses Konto die Funktion sieht
+        // (Schalter COACH_NOCHMAL); die Stelle selbst sucht die Seite mit derselben Funktion wie der Server.
+        nochmal: { verfuegbar: nochmalErlaubt(isCostCapAdmin(auth.email)), versuche: doc.nochmal?.versuche ?? [], turn: doc.nochmal?.turn ?? null },
       },
     });
   } catch (err) {

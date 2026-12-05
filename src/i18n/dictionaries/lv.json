@@ -389,7 +389,22 @@
     "speakUnavailable": "Runāt pašlaik nav iespējams. Sarunu varat turpināt rakstiski.",
     "confirmBodyFree": "Jūsu pirmā izmēģinājuma novērtējums nemaksā nevienu kredītu. Jūs saņemsiet detalizētu atgriezenisko saiti ar vērtējumiem, citātiem no sarunas, atslēgas momentiem un vienu konkrētu nākamo soli. Pēc tam sarunu vairs nevarēs turpināt.",
     "confirmCtaFree": "Jā, novērtēt",
-    "methodTitle": "Metode"
+    "methodTitle": "Metode",
+    "nochmalStart": "Izmēģiniet šo vietu vēlreiz",
+    "nochmalSaid": "{name} teica",
+    "nochmalCounterpart": "Jūsu sarunu partneris",
+    "nochmalFirst": "Pirmais mēģinājums",
+    "nochmalAttempt": "{n}. mēģinājums",
+    "nochmalLabel": "Jūsu jaunais mēģinājums",
+    "nochmalPlaceholder": "Ko jūs sakāt šajā vietā?",
+    "nochmalSubmit": "Saņemt atsauksmi",
+    "nochmalBusy": "Treneris salīdzina …",
+    "nochmalBetter": "Kas tagad ir labāk",
+    "nochmalNotYet": "Vēl nav iedarbīgāk",
+    "nochmalAgain": "Vēl viens mēģinājums",
+    "nochmalHint": "Līdz trim jauniem mēģinājumiem, bez kredīta. Punktu skaits nemainās.",
+    "nochmalLimit": "Tie bija trīs jauni mēģinājumi. Punktu skaits paliek, kāds ir.",
+    "nochmalError": "Neizdevās. Lūdzu, mēģiniet vēlreiz."
   },
   "auth": {
     "signIn": "Pierakstīties",

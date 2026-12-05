@@ -389,7 +389,22 @@
     "speakUnavailable": "Mluvení teď není možné. V rozhovoru můžete pokračovat písemně.",
     "confirmBodyFree": "Vyhodnocení vaší první zkoušky nestojí žádný kredit. Obdržíte podrobnou zpětnou vazbu se známkami, citacemi, klíčovými momenty a konkrétním dalším krokem. Poté už nelze v rozhovoru pokračovat.",
     "confirmCtaFree": "Ano, vyhodnotit",
-    "methodTitle": "Metoda"
+    "methodTitle": "Metoda",
+    "nochmalStart": "Procvičit toto místo znovu",
+    "nochmalSaid": "{name} říká",
+    "nochmalCounterpart": "Váš protějšek",
+    "nochmalFirst": "První pokus",
+    "nochmalAttempt": "Pokus {n}",
+    "nochmalLabel": "Váš nový pokus",
+    "nochmalPlaceholder": "Co na tomto místě řeknete?",
+    "nochmalSubmit": "Získat zpětnou vazbu",
+    "nochmalBusy": "Kouč porovnává …",
+    "nochmalBetter": "Co je teď lepší",
+    "nochmalNotYet": "Zatím to není účinnější",
+    "nochmalAgain": "Ještě jeden pokus",
+    "nochmalHint": "Až tři nové pokusy, bez kreditu. Skóre se nemění.",
+    "nochmalLimit": "To byly tři nové pokusy. Skóre zůstává, jak je.",
+    "nochmalError": "Nepodařilo se. Zkuste to prosím znovu."
   },
   "auth": {
     "signIn": "Přihlásit se",

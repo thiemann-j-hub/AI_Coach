@@ -389,7 +389,22 @@
     "speakUnavailable": "Ní féidir labhairt faoi láthair. Is féidir leat leanúint den chomhrá i scríbhinn.",
     "confirmBodyFree": "Ní chosnaíonn measúnú do chéad trialach aon chreidmheas. Gheobhaidh tú aiseolas mionsonraithe le scóir, fianaise athfhriotail, príomhnóiméid agus céim nithiúil amháin le tógáil ina dhiaidh seo. Ní féidir leanúint den chomhrá ina dhiaidh sin.",
     "confirmCtaFree": "Sea, measúnaigh",
-    "methodTitle": "Modh"
+    "methodTitle": "Modh",
+    "nochmalStart": "Cleacht an pointe seo arís",
+    "nochmalSaid": "Dúirt {name}",
+    "nochmalCounterpart": "Do chomhpháirtí comhrá",
+    "nochmalFirst": "An chéad iarracht",
+    "nochmalAttempt": "Iarracht {n}",
+    "nochmalLabel": "D'iarracht nua",
+    "nochmalPlaceholder": "Cad a deir tú ag an bpointe seo?",
+    "nochmalSubmit": "Faigh aiseolas",
+    "nochmalBusy": "Tá an cóitseálaí ag déanamh comparáide …",
+    "nochmalBetter": "Cad atá níos fearr anois",
+    "nochmalNotYet": "Níl sé níos éifeachtaí fós",
+    "nochmalAgain": "Iarracht amháin eile",
+    "nochmalHint": "Suas le trí iarracht nua, gan chreidmheas. Ní athraíonn an scór.",
+    "nochmalLimit": "Sin trí iarracht nua. Fanann an scór mar atá.",
+    "nochmalError": "Níor éirigh leis. Bain triail eile as, le do thoil."
   },
   "auth": {
     "signIn": "Sínigh isteach",

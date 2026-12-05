@@ -389,7 +389,22 @@
     "speakUnavailable": "Vorbitul nu este posibil momentan. Puteți continua conversația în scris.",
     "confirmBodyFree": "Evaluarea primului dvs. test nu costă niciun credit. Primiți un feedback detaliat cu note, citate exacte, momente-cheie și un pas următor concret. După aceea, conversația nu mai poate fi continuată.",
     "confirmCtaFree": "Da, evaluați",
-    "methodTitle": "Metodă"
+    "methodTitle": "Metodă",
+    "nochmalStart": "Exersați din nou acest moment",
+    "nochmalSaid": "{name} a spus",
+    "nochmalCounterpart": "Interlocutorul dumneavoastră",
+    "nochmalFirst": "Prima încercare",
+    "nochmalAttempt": "Încercarea {n}",
+    "nochmalLabel": "Noua dumneavoastră încercare",
+    "nochmalPlaceholder": "Ce spuneți în acest moment?",
+    "nochmalSubmit": "Obțineți feedback",
+    "nochmalBusy": "Coach-ul compară …",
+    "nochmalBetter": "Ce este mai bine acum",
+    "nochmalNotYet": "Încă nu este mai eficient",
+    "nochmalAgain": "Încă o încercare",
+    "nochmalHint": "Până la trei încercări noi, fără credit. Punctajul nu se schimbă.",
+    "nochmalLimit": "Au fost trei încercări noi. Punctajul rămâne cum este.",
+    "nochmalError": "Nu a funcționat. Vă rugăm să încercați din nou."
   },
   "auth": {
     "signIn": "Conectare",

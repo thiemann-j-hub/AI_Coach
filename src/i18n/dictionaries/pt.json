@@ -389,7 +389,22 @@
     "speakUnavailable": "De momento não é possível falar. Pode continuar a conversa por escrito.",
     "confirmBodyFree": "A avaliação do seu primeiro teste não custa nenhum crédito. Vai receber feedback detalhado com notas, citações textuais, momentos-chave e um próximo passo concreto. Depois, a conversa não pode ser retomada.",
     "confirmCtaFree": "Sim, avaliar",
-    "methodTitle": "Método"
+    "methodTitle": "Método",
+    "nochmalStart": "Praticar este momento de novo",
+    "nochmalSaid": "{name} disse",
+    "nochmalCounterpart": "O seu interlocutor",
+    "nochmalFirst": "Primeira tentativa",
+    "nochmalAttempt": "Tentativa {n}",
+    "nochmalLabel": "A sua nova tentativa",
+    "nochmalPlaceholder": "O que diz neste momento?",
+    "nochmalSubmit": "Obter feedback",
+    "nochmalBusy": "O coach está a comparar …",
+    "nochmalBetter": "O que está melhor agora",
+    "nochmalNotYet": "Ainda não é mais eficaz",
+    "nochmalAgain": "Mais uma tentativa",
+    "nochmalHint": "Até três novas tentativas, sem crédito. A pontuação não muda.",
+    "nochmalLimit": "Foram três novas tentativas. A pontuação fica como está.",
+    "nochmalError": "Não funcionou. Tente novamente."
   },
   "auth": {
     "signIn": "Iniciar sessão",

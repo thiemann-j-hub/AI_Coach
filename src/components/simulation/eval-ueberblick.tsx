@@ -11,6 +11,8 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRight, Check, CheckCircle2, ChevronRight, History, Loader2, Minus, Pencil, RotateCcw, Sparkles } from 'lucide-react';
 import { ScoreRing } from '@/components/app/score-ring';
 import { textMitSpruengen } from '@/lib/simulation/zitat-stelle';
+import type { NochmalVersuch } from '@/lib/simulation/nochmal';
+import { EvalNochmal, type NochmalAntwort } from './eval-nochmal';
 import { useTranslation } from '@/i18n/useTranslation';
 import {
   DeltaTag,
@@ -242,6 +244,8 @@ export function EvalUeberblick(props: {
   suggestion: string;
   saved: string | null;
   onSaveCommitment: (text: string, source: 'model' | 'user') => void;
+  /** 05.12.2026: „Diese Stelle noch einmal üben“; null oder weggelassen = dieses Konto sieht die Funktion nicht. */
+  nochmal?: { versuche: NochmalVersuch[]; onSenden: (text: string) => Promise<NochmalAntwort> } | null;
 }) {
   const { t } = useTranslation();
   const ts = t.simulation;
@@ -369,6 +373,15 @@ export function EvalUeberblick(props: {
             )
           )}
         </p>
+        {props.nochmal && (
+          <EvalNochmal
+            nextStep={feedback.nextStep}
+            turns={props.turns}
+            personaName={props.personaName}
+            anfang={props.nochmal.versuche}
+            onSenden={props.nochmal.onSenden}
+          />
+        )}
         {/* V3 (Owner-GO 25.09.): Merkkarten aus der Coaching-Bibliothek zum nächsten Schritt. */}
         {feedback.cards && feedback.cards.length > 0 && (
           <div className="mt-3 space-y-1.5" data-testid="debrief-cards">

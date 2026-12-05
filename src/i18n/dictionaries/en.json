@@ -389,7 +389,22 @@
     "speakUnavailable": "Speaking is not possible right now. You can continue the conversation in writing.",
     "confirmBodyFree": "The evaluation of your first test run costs no credit. You'll receive detailed feedback with scores, quoted evidence, key moments and one concrete next step. The conversation cannot be continued afterwards.",
     "confirmCtaFree": "Yes, evaluate",
-    "methodTitle": "Method"
+    "methodTitle": "Method",
+    "nochmalStart": "Practise this moment again",
+    "nochmalSaid": "{name} said",
+    "nochmalCounterpart": "Your counterpart",
+    "nochmalFirst": "First attempt",
+    "nochmalAttempt": "Attempt {n}",
+    "nochmalLabel": "Your new attempt",
+    "nochmalPlaceholder": "What do you say at this point?",
+    "nochmalSubmit": "Get feedback",
+    "nochmalBusy": "The coach is comparing …",
+    "nochmalBetter": "What is better now",
+    "nochmalNotYet": "Not more effective yet",
+    "nochmalAgain": "One more attempt",
+    "nochmalHint": "Up to three new attempts, no credit. Your score does not change.",
+    "nochmalLimit": "That was three new attempts. Your score stays as it is.",
+    "nochmalError": "That did not work. Please try again."
   },
   "auth": {
     "signIn": "Sign In",

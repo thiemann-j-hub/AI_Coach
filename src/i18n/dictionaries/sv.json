@@ -389,7 +389,22 @@
     "speakUnavailable": "Det går inte att tala just nu. Du kan fortsätta samtalet i skrift.",
     "confirmBodyFree": "Utvärderingen av ditt första provsamtal kostar ingen kredit. Du får detaljerad feedback med betyg, ordagranna belägg, nyckelögonblick och ett konkret nästa steg. Samtalet kan inte fortsättas efteråt.",
     "confirmCtaFree": "Ja, utvärdera",
-    "methodTitle": "Metod"
+    "methodTitle": "Metod",
+    "nochmalStart": "Öva det här stället en gång till",
+    "nochmalSaid": "{name} sa",
+    "nochmalCounterpart": "Din samtalspartner",
+    "nochmalFirst": "Första försöket",
+    "nochmalAttempt": "Försök {n}",
+    "nochmalLabel": "Ditt nya försök",
+    "nochmalPlaceholder": "Vad säger du på det här stället?",
+    "nochmalSubmit": "Hämta återkoppling",
+    "nochmalBusy": "Coachen jämför …",
+    "nochmalBetter": "Vad som är bättre nu",
+    "nochmalNotYet": "Inte mer verkningsfullt än",
+    "nochmalAgain": "Ett försök till",
+    "nochmalHint": "Upp till tre nya försök, utan credit. Poängen ändras inte.",
+    "nochmalLimit": "Det var tre nya försök. Poängen blir som den är.",
+    "nochmalError": "Det gick inte. Försök igen."
   },
   "auth": {
     "signIn": "Logga in",

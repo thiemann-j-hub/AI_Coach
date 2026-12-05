@@ -389,7 +389,22 @@
     "speakUnavailable": "Ara mateix no es pot parlar. Podeu continuar la conversa per escrit.",
     "confirmBodyFree": "L'avaluació de la vostra primera prova no costa cap crèdit. Rebreu un feedback detallat amb notes, cites textuals, moments clau i un proper pas concret. Després no podreu continuar la conversa.",
     "confirmCtaFree": "Sí, avalua",
-    "methodTitle": "Mètode"
+    "methodTitle": "Mètode",
+    "nochmalStart": "Practiqueu aquest moment una altra vegada",
+    "nochmalSaid": "{name} va dir",
+    "nochmalCounterpart": "El vostre interlocutor",
+    "nochmalFirst": "Primer intent",
+    "nochmalAttempt": "Intent {n}",
+    "nochmalLabel": "El vostre nou intent",
+    "nochmalPlaceholder": "Què dieu en aquest moment?",
+    "nochmalSubmit": "Obtenir valoració",
+    "nochmalBusy": "El coach està comparant …",
+    "nochmalBetter": "Què és millor ara",
+    "nochmalNotYet": "Encara no és més eficaç",
+    "nochmalAgain": "Un altre intent",
+    "nochmalHint": "Fins a tres intents nous, sense crèdit. La puntuació no canvia.",
+    "nochmalLimit": "Han estat tres intents nous. La puntuació es queda com està.",
+    "nochmalError": "No ha funcionat. Torneu-ho a provar."
   },
   "auth": {
     "signIn": "Inicia la sessió",

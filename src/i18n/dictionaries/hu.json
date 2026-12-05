@@ -389,7 +389,22 @@
     "speakUnavailable": "A beszéd most nem lehetséges. A beszélgetést írásban folytathatja.",
     "confirmBodyFree": "Az Ön első próbájának kiértékelése nem kerül kreditbe. Részletes visszajelzést kap pontszámokkal, szó szerinti idézetekkel, kulcsmomentumokkal és egy konkrét következő lépéssel. A beszélgetés ezután nem folytatható.",
     "confirmCtaFree": "Igen, kiértékelem",
-    "methodTitle": "Módszer"
+    "methodTitle": "Módszer",
+    "nochmalStart": "Gyakorolja újra ezt a részt",
+    "nochmalSaid": "{name} ezt mondta",
+    "nochmalCounterpart": "Az Ön beszélgetőpartnere",
+    "nochmalFirst": "Első próbálkozás",
+    "nochmalAttempt": "{n}. próbálkozás",
+    "nochmalLabel": "Az Ön új próbálkozása",
+    "nochmalPlaceholder": "Mit mond ezen a ponton?",
+    "nochmalSubmit": "Visszajelzés kérése",
+    "nochmalBusy": "A coach összehasonlít …",
+    "nochmalBetter": "Mi lett most jobb",
+    "nochmalNotYet": "Még nem hatásosabb",
+    "nochmalAgain": "Még egy próbálkozás",
+    "nochmalHint": "Legfeljebb három új próbálkozás, kredit nélkül. A pontszám nem változik.",
+    "nochmalLimit": "Ez három új próbálkozás volt. A pontszám marad, ahogy van.",
+    "nochmalError": "Nem sikerült. Kérjük, próbálja újra."
   },
   "auth": {
     "signIn": "Bejelentkezés",

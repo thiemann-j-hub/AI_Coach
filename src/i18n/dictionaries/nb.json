@@ -389,7 +389,22 @@
     "speakUnavailable": "Det er ikke mulig å snakke akkurat nå. Du kan fortsette samtalen skriftlig.",
     "confirmBodyFree": "Evalueringen av din første prøvesamtale koster ingen kreditt. Du får detaljert tilbakemelding med karakterer, ordrette belegg, nøkkeløyeblikk og ett konkret neste steg. Samtalen kan ikke fortsettes etterpå.",
     "confirmCtaFree": "Ja, evaluer",
-    "methodTitle": "Metode"
+    "methodTitle": "Metode",
+    "nochmalStart": "Øv på dette stedet en gang til",
+    "nochmalSaid": "{name} sa",
+    "nochmalCounterpart": "Samtalepartneren din",
+    "nochmalFirst": "Første forsøk",
+    "nochmalAttempt": "Forsøk {n}",
+    "nochmalLabel": "Ditt nye forsøk",
+    "nochmalPlaceholder": "Hva sier du på dette stedet?",
+    "nochmalSubmit": "Hent tilbakemelding",
+    "nochmalBusy": "Coachen sammenligner …",
+    "nochmalBetter": "Hva som er bedre nå",
+    "nochmalNotYet": "Ikke mer virkningsfullt ennå",
+    "nochmalAgain": "Ett forsøk til",
+    "nochmalHint": "Opptil tre nye forsøk, uten credit. Poengsummen endrer seg ikke.",
+    "nochmalLimit": "Det var tre nye forsøk. Poengsummen blir som den er.",
+    "nochmalError": "Det gikk ikke. Prøv igjen."
   },
   "auth": {
     "signIn": "Logg inn",

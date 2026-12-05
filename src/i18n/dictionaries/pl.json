@@ -389,7 +389,22 @@
     "speakUnavailable": "Mówienie jest teraz niemożliwe. Możesz kontynuować rozmowę pisemnie.",
     "confirmBodyFree": "Ocena Twojego pierwszego testu nie kosztuje żadnego kredytu. Otrzymasz szczegółową informację zwrotną z ocenami, cytatami, kluczowymi momentami i konkretnym następnym krokiem. Potem rozmowy nie można kontynuować.",
     "confirmCtaFree": "Tak, oceń",
-    "methodTitle": "Metoda"
+    "methodTitle": "Metoda",
+    "nochmalStart": "Przećwicz to miejsce jeszcze raz",
+    "nochmalSaid": "{name} mówi",
+    "nochmalCounterpart": "Twój rozmówca",
+    "nochmalFirst": "Pierwsza próba",
+    "nochmalAttempt": "Próba {n}",
+    "nochmalLabel": "Twoja nowa próba",
+    "nochmalPlaceholder": "Co mówisz w tym miejscu?",
+    "nochmalSubmit": "Pobierz informację zwrotną",
+    "nochmalBusy": "Coach porównuje …",
+    "nochmalBetter": "Co jest teraz lepsze",
+    "nochmalNotYet": "Jeszcze nie skuteczniej",
+    "nochmalAgain": "Jeszcze jedna próba",
+    "nochmalHint": "Do trzech nowych prób, bez kredytu. Wynik się nie zmienia.",
+    "nochmalLimit": "To były trzy nowe próby. Wynik zostaje bez zmian.",
+    "nochmalError": "Nie udało się. Spróbuj ponownie."
   },
   "auth": {
     "signIn": "Zaloguj się",
