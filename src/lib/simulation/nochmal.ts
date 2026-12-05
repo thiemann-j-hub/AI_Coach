@@ -57,8 +57,8 @@ const kurz = (text: string) => {
  *     bist Du zu schnell in die Lösung gegangen“ zitiert nur die Rolle, gemeint ist die Antwort darauf).
  * Ein Beispielsatz des Coaches steht in keinem Beitrag und zählt deshalb nie. Ohne Treffer gibt es keinen zweiten
  * Versuch (null), dann zeigt die Seite den Knopf nicht.
- * Gemessen am 05.12.2026 an den 28 fertigen Auswertungen im Betrieb: Regel 1 traf 18, bei den 19 seit dem neuen
- * Richter (30.10.2026) fehlte nur eine.
+ * Gemessen am 05.12.2026 an den 28 fertigen Auswertungen im Betrieb: 18 mit Stelle; von den 14 seit dem neuen
+ * Richter (30.10.2026) hatten 13 eine, von den 14 älteren nur 5 (dort zitierte der Hebel oft gar nicht).
  */
 export function findeHebelStelle(
   nextStep: string | null | undefined,
