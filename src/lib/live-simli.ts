@@ -18,6 +18,11 @@
 const STUECK_WERTE = 3000;
 /** So lange darf der Aufbau bei Simli dauern, bevor das Gespräch ohne Gesicht beginnt. */
 export const SIMLI_START_MAX_MS = 12_000;
+/**
+ * Simli meldet zwischen zwei Sätzen kurz „still“ (im Betrieb gemessen am 05.12.2026: 150 ms). Erst nach dieser Zeit
+ * ohne neuen Ton gilt die Rolle als still; sonst flackert die Anzeige „spricht“.
+ */
+const STILLE_ENTPRELLT_MS = 350;
 /** Nach dem Ende des Gesprächs spielt der Abschied noch aus; länger als das wartet niemand. */
 const AUSSPIELEN_MAX_MS = 8000;
 
@@ -138,6 +143,13 @@ export async function startLiveSimli(sessionToken: string, opts: { timeoutMs?: n
   let antwortHoerbarSeit: number | null = null;
   let zuletztGesendetAt = 0;
   let stilleWarter: (() => void) | null = null;
+  let stilleTimer: ReturnType<typeof setTimeout> | null = null;
+  let gemeldetSpricht = false;
+  const melde = (on: boolean) => {
+    if (gemeldetSpricht === on) return;
+    gemeldetSpricht = on;
+    sprichtHoerer?.(on);
+  };
 
   const spiegeln = () => {
     if (!sichtbar) return;
@@ -162,6 +174,8 @@ export async function startLiveSimli(sessionToken: string, opts: { timeoutMs?: n
     if (zu) return;
     zu = true;
     offen = false;
+    if (stilleTimer) clearTimeout(stilleTimer);
+    stilleTimer = null;
     loesen();
     try {
       anker.remove();
@@ -178,14 +192,21 @@ export async function startLiveSimli(sessionToken: string, opts: { timeoutMs?: n
   };
 
   client.on('speaking', () => {
+    if (stilleTimer) clearTimeout(stilleTimer);
+    stilleTimer = null;
     spricht = true;
     if (antwortLaeuft && antwortHoerbarSeit == null) antwortHoerbarSeit = performance.now();
-    sprichtHoerer?.(true);
+    melde(true);
   });
   client.on('silent', () => {
     spricht = false;
-    sprichtHoerer?.(false);
-    stilleWarter?.();
+    if (stilleTimer) clearTimeout(stilleTimer);
+    stilleTimer = setTimeout(() => {
+      stilleTimer = null;
+      if (spricht) return;
+      melde(false);
+      stilleWarter?.();
+    }, STILLE_ENTPRELLT_MS);
   });
   client.on('stop', () => beendet('stop'));
   client.on('error', (detail) => beendet(`fehler: ${String(detail).slice(0, 80)}`));
@@ -257,6 +278,10 @@ export async function startLiveSimli(sessionToken: string, opts: { timeoutMs?: n
       antwortLaeuft = false;
       antwortGesendetMs = 0;
       antwortHoerbarSeit = null;
+      // Die Anzeige wartet nicht auf die Meldung von Simli: Die Rolle ist ab jetzt still.
+      if (stilleTimer) clearTimeout(stilleTimer);
+      stilleTimer = null;
+      melde(false);
       return Math.max(0, Math.round(gehoert));
     },
     answerDone() {

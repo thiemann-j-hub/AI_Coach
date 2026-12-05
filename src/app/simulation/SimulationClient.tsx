@@ -2916,7 +2916,7 @@ export default function SimulationClient() {
                 )}
                 {avatarVerfuegbar && avatarWeg !== 'google' && liveVideoSupported() && (
                   <DropdownMenuItem onSelect={() => schalteAvatar('google')} className={menuePunkt} data-testid="menue-avatar">
-                    <Video /> {ts.menuAvatarOn}
+                    <Video /> {avatarSimliDa ? ts.menuAvatarOn1 : ts.menuAvatarOn}
                   </DropdownMenuItem>
                 )}
                 {/* Zweiter Weg (Simli, Owner am 05.12.2026): nur, wenn sein Schlüssel auf dem Server liegt. */}

@@ -381,6 +381,7 @@
     "menuSoundOn": "Turn the role's sound on",
     "menuAvatarOff": "Turn the moving face off",
     "menuAvatarOn": "Turn the moving face on (trial)",
+    "menuAvatarOn1": "Moving face, first provider (trial)",
     "menuAvatarOn2": "Moving face, second provider (trial)",
     "menuHelp": "Help",
     "speakHelp1": "Just start talking. You may interrupt at any time.",
