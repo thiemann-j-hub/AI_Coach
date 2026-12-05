@@ -46,7 +46,7 @@ export function Sprechansicht(props: {
    * Avatar-Probe (05.12.2026, nur Betreiber-Konten): Das Video-Element für das bewegte Gesicht. Es liegt über dem
    * Porträt im selben runden Rahmen und ist nur zu sehen, solange die Verbindung das Gesicht liefert (`aktiv`).
    */
-  video?: { aktiv: boolean; element(el: HTMLVideoElement | null): void } | null;
+  video?: { aktiv: boolean; form: 'hoch' | 'quadrat'; element(el: HTMLVideoElement | null): void } | null;
   zustand: RolleZustand;
   turns: BlasenZug[];
   /** Mitlaufende Mitschrift des laufenden Zugs. */
@@ -110,15 +110,20 @@ export function Sprechansicht(props: {
               />
             )}
             {props.video && (
-              // Das Bild ist 704 x 1280 hoch; der Ausschnitt setzt das Gesicht in die Mitte des Kreises. Der Ton der
-              // Rolle kommt aus diesem Video. Das Kennzeichen „KI-Rolle“ steht wie immer neben dem Namen.
+              // Erster Weg: Das Bild ist 704 x 1280 hoch; der Ausschnitt setzt das Gesicht in die Mitte des Kreises,
+              // und der Ton der Rolle kommt aus diesem Video. Zweiter Weg (Simli): Das Bild ist quadratisch und
+              // stumm, der Ton kommt aus einem eigenen Element. Das Kennzeichen „KI-Rolle“ steht wie immer neben dem Namen.
               <video
                 ref={props.video.element}
                 playsInline
                 autoPlay
                 aria-hidden
                 data-testid="rolle-video"
-                className={cx('absolute inset-0 h-full w-full object-cover object-[50%_22%]', props.video.aktiv ? '' : 'hidden')}
+                className={cx(
+                  'absolute inset-0 h-full w-full object-cover',
+                  props.video.form === 'quadrat' ? 'object-center' : 'object-[50%_22%]',
+                  props.video.aktiv ? '' : 'hidden'
+                )}
               />
             )}
           </span>

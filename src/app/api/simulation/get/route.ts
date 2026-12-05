@@ -8,7 +8,7 @@ import { computeDebrief } from "@/lib/simulation/debrief";
 import type { SimulationFeedbackOutput } from "@/ai/flows/simulation-feedback";
 import { logger } from "@/lib/logger";
 import { isCostCapAdmin } from "@/lib/server/cost-cap";
-import { avatarErlaubt } from "@/lib/simulation/avatar";
+import { avatarWege } from "@/lib/simulation/avatar";
 import { nochmalErlaubt } from "@/lib/simulation/nochmal";
 
 export const runtime = "nodejs";
@@ -55,6 +55,7 @@ export async function GET(req: NextRequest) {
     // Live-Prüfung 12.11.2026: `liveAvailable` wie in `start` und im Katalog, am Szenario und am Lauf. Sonst fehlte
     // beim Fortsetzen eines Laufs, dessen Szenario nicht im geladenen Katalog steht, die Wahl „Sprechen“.
     const liveAvailable = coachLiveEnabledFor(doc.scenarioId);
+    const avatarProbe = avatarWege(isCostCapAdmin(auth.email));
     // Wie in `start`: Steht der freie Probelauf dieses Szenarios noch offen, nennt der Dialog vor der Auswertung keinen Credit.
     const freeEval = await hasOpenFreeTestEval(auth.uid, auth.oid, doc.scenarioId).catch(() => false);
     return NextResponse.json({
@@ -74,7 +75,8 @@ export async function GET(req: NextRequest) {
         pauseSince: doc.pauseSince ?? null,
         liveAvailable,
         // Avatar-Probe (05.12.2026): bewegtes Gesicht im Sprachgespräch, nur für Betreiber-Konten (Schalter COACH_AVATAR).
-        ...(avatarErlaubt(isCostCapAdmin(auth.email)) ? { avatarAvailable: true } : {}),
+        // `avatarSimli`: Der zweite Weg (Simli) steht nur im Menü, wenn sein Schlüssel in der Umgebung liegt.
+        ...(avatarProbe.length ? { avatarAvailable: true, ...(avatarProbe.includes("simli") ? { avatarSimli: true } : {}) } : {}),
         freeEval,
         turns: doc.turns,
         feedback: doc.feedbackJson ?? null,

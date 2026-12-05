@@ -22,14 +22,22 @@
  * Relais `ready.avatar`, sind die Binär-Frames Video mit Ton; sie gehen an den Videospieler (src/lib/live-video.ts)
  * statt an den Tonweg. Das Mikrofon läuft weiter über den Tonweg. Kann der Browser das Video nicht spielen, verbindet
  * der Client einmal still ohne Gesicht neu.
+ * Zweiter Weg (Owner am 05.12.2026, Simli): Die Verbindung zum Relais bleibt eine gewöhnliche mit Ton. Neben dem
+ * Abruf der Karte entsteht eine Sitzung bei Simli (src/lib/live-simli.ts); der Ton der Rolle geht dann dorthin statt
+ * an den eigenen Tonweg, und Simli liefert Bild und Ton zurück. Scheitert Simli oder endet seine Sitzung, läuft das
+ * Gespräch ohne Gesicht mit dem Ton des Relais weiter.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authFetch } from '@/lib/api-client';
 import { createLiveAudio, liveAudioSupported, type LiveAudio } from '@/lib/live-audio';
 import { openLiveConnection, type LiveConnection, type LiveTurn } from '@/lib/live-client';
+import { liveSimliSupported, startLiveSimli, type LiveSimli } from '@/lib/live-simli';
 import { createLiveVideo, liveVideoSupported, type LiveVideo } from '@/lib/live-video';
 import type { ApiFailureBody } from '@/lib/simulation/api-failure';
 import { decideLiveEnd, type LiveEndCause, type VoiceMessage } from '@/lib/simulation/live-failure';
+
+/** Avatar-Probe: der gewünschte Weg zum bewegten Gesicht (null = keins). */
+export type AvatarWahl = 'google' | 'simli' | null;
 
 /** Statuszeile im Sprachgespräch: Stille-Vorwarnung, Verbindung kurz weg, wieder da. */
 export type LiveHinweis = { kind: 'idle' | 'reconnecting' | 'reconnected'; seconds?: number } | null;
@@ -37,8 +45,8 @@ export type LiveHinweis = { kind: 'idle' | 'reconnecting' | 'reconnected'; secon
 export interface LiveGespraechOptions {
   /** Der Lauf des Gesprächs. Direkt nach dem Start kennt ihn erst `start({ simId })`. */
   simId: string | null;
-  /** Avatar-Probe: Das bewegte Gesicht ist gewünscht (der Server entscheidet, ob das Konto es bekommt). */
-  avatar?: boolean;
+  /** Avatar-Probe: Das bewegte Gesicht ist gewünscht, auf diesem Weg (der Server entscheidet, ob das Konto es bekommt). */
+  avatar?: AvatarWahl;
   /** Ein Zug ist gespeichert (eigener Beitrag, Antwort der Rolle oder beides). */
   onTurn(turn: LiveTurn): void;
   /** Die Rolle hat das Gespräch beendet (Grund in der Autorensprache, Art). */
@@ -77,6 +85,8 @@ export interface LiveGespraech {
   denkt: boolean;
   /** Avatar-Probe: Diese Verbindung liefert das bewegte Gesicht; die Sprechansicht zeigt das Video statt des Porträts. */
   avatarAktiv: boolean;
+  /** Avatar-Probe: Bildformat des Gesichts: hochkant (erster Weg) oder quadratisch (Simli). */
+  avatarForm: 'hoch' | 'quadrat';
   /** Avatar-Probe: Das Video-Element der Sprechansicht (als `ref` übergeben). */
   videoElement(el: HTMLVideoElement | null): void;
   /** Im Klick aufrufen (C30): legt den Tonweg an oder setzt ihn fort. null, wenn der Browser keinen Live-Ton kann. */
@@ -85,7 +95,7 @@ export interface LiveGespraech {
    * `simId`: nur direkt nach dem Start nötig, solange die Seite den neuen Lauf noch nicht gezeichnet hat.
    * `avatar` (Avatar-Probe): Wunsch für diese und die folgenden Verbindungen, wenn er im selben Klick gewechselt hat.
    */
-  start(o?: { eroeffnung?: boolean; simId?: string; avatar?: boolean }): Promise<void>;
+  start(o?: { eroeffnung?: boolean; simId?: string; avatar?: AvatarWahl }): Promise<void>;
   stop(): void;
   setStumm(on: boolean): void;
   setTonAus(on: boolean): void;
@@ -97,8 +107,8 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
   const opts = useRef(options);
   opts.current = options;
   /** Avatar-Probe: Wunsch nach dem bewegten Gesicht; folgt der Option und kann im Klick über `start` gesetzt werden. */
-  const avatarWunschRef = useRef(options.avatar === true);
-  avatarWunschRef.current = options.avatar === true;
+  const avatarWunschRef = useRef<AvatarWahl>(options.avatar ?? null);
+  avatarWunschRef.current = options.avatar ?? null;
 
   const connRef = useRef<LiveConnection | null>(null);
   const audioRef = useRef<LiveAudio | null>(null);
@@ -107,6 +117,10 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
   const videoElRef = useRef<HTMLVideoElement | null>(null);
   /** Der Browser konnte das Video nicht spielen: In dieser Sitzung wird nicht noch einmal um das Gesicht gebeten. */
   const avatarGescheitertRef = useRef(false);
+  /** Zweiter Weg: die Sitzung bei Simli (bleibt über ein stilles Neuverbinden zum Relais hinweg bestehen). */
+  const simliRef = useRef<LiveSimli | null>(null);
+  /** Simli war nicht bereit oder hat die Sitzung beendet: Bis zum nächsten eigenen Start bleibt es beim Ton. */
+  const simliGescheitertRef = useRef(false);
   /** Das Gespräch ist gewollt: Nur dann wird nach einem Abriss neu verbunden. */
   const wantRef = useRef(false);
   /** Der Lauf dieser Sprechsitzung (bleibt für das Neuverbinden stehen). */
@@ -132,10 +146,25 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
   const [spricht, setSpricht] = useState(false);
   const [denkt, setDenkt] = useState(false);
   const [avatarAktiv, setAvatarAktiv] = useState(false);
+  const [avatarForm, setAvatarForm] = useState<'hoch' | 'quadrat'>('hoch');
 
   const videoElement = useCallback((el: HTMLVideoElement | null) => {
     videoElRef.current = el;
     videoRef.current?.attach(el);
+    simliRef.current?.attach(el);
+  }, []);
+
+  /** Zweiter Weg: Sitzungskarte von unserem Server holen und die Sitzung bei Simli aufbauen. null = ohne Gesicht weiter. */
+  const simliStarten = useCallback(async (simId: string): Promise<LiveSimli | null> => {
+    if (!liveSimliSupported()) return null;
+    try {
+      const res = await authFetch('/api/simulation/live/simli', { method: 'POST', body: JSON.stringify({ simId }) });
+      const j = (await res.json().catch(() => null)) as { ok?: boolean; sessionToken?: string } | null;
+      if (!res.ok || !j?.ok || !j.sessionToken) return null;
+      return await startLiveSimli(j.sessionToken);
+    } catch {
+      return null;
+    }
   }, []);
 
   const vorbereiten = useCallback((): LiveAudio | null => {
@@ -182,11 +211,46 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
     startingRef.current = true;
     setBusy(true);
     setState('connecting');
+    // Avatar-Probe: der Weg dieser Verbindung. Simli startet neben dem Abruf der Karte, damit schon die Eröffnung
+    // der Rolle ein Gesicht hat; eine laufende Sitzung (stilles Neuverbinden) wird weiter genutzt.
+    const weg: AvatarWahl = avatarWunschRef.current;
+    let simliLauf: Promise<LiveSimli | null> | null =
+      weg === 'simli' && !simliGescheitertRef.current && !simliRef.current?.aktiv() ? simliStarten(simId) : null;
+    const simliUebernehmen = (s: LiveSimli) => {
+      if (!wantRef.current) {
+        s.close();
+        return;
+      }
+      s.onSpeaking((on) => {
+        setSpricht(on);
+        if (on) setDenkt(false);
+      });
+      // Simli hat die Sitzung beendet: Das Gespräch läuft mit dem Ton des Relais weiter.
+      s.onEnde(() => {
+        if (simliRef.current !== s) return;
+        simliRef.current = null;
+        simliGescheitertRef.current = true;
+        setAvatarAktiv(false);
+        setSpricht(false);
+      });
+      s.setMuted(tonAusRef.current);
+      s.setPaused(pausiertRef.current);
+      s.attach(videoElRef.current);
+      simliRef.current?.close();
+      simliRef.current = s;
+      setAvatarForm('quadrat');
+      setAvatarAktiv(true);
+    };
     const aus = () => {
       wantRef.current = false;
       const a = audioRef.current;
       audioRef.current = null;
       a?.close();
+      void simliLauf?.then((s) => s?.close());
+      const s0 = simliRef.current;
+      simliRef.current = null;
+      s0?.close();
+      if (s0 || simliLauf) setAvatarAktiv(false);
       setState('off');
       setDenkt(false);
     };
@@ -195,7 +259,7 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
       const res = await authFetch('/api/simulation/live/ticket', {
         method: 'POST',
         // Avatar-Probe: Der Wunsch geht nur mit, wenn dieser Browser das Video auch spielen kann.
-        body: JSON.stringify(avatarWunschRef.current && !avatarGescheitertRef.current && liveVideoSupported() ? { simId, avatar: true } : { simId }),
+        body: JSON.stringify(weg === 'google' && !avatarGescheitertRef.current && liveVideoSupported() ? { simId, avatar: true } : { simId }),
       });
       const j = (await res.json().catch(() => ({}))) as { ok?: boolean; ticket?: string; path?: string; code?: string; url?: string; error?: string };
       if (res.status === 403 && j.code === 'EINWILLIGUNG') {
@@ -221,6 +285,13 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
         return false;
       }
       karte = { ticket: j.ticket, path: j.path };
+      // Zweiter Weg: auf Simli warten (höchstens die Frist dort). Ohne Sitzung geht es mit dem Ton weiter.
+      if (simliLauf) {
+        const s = await simliLauf;
+        simliLauf = null;
+        if (s) simliUebernehmen(s);
+        else simliGescheitertRef.current = true;
+      }
     } catch {
       aus();
       return false;
@@ -280,6 +351,7 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
               v.attach(videoElRef.current);
               videoRef.current = v;
               video = v;
+              setAvatarForm('hoch');
               setAvatarAktiv(true);
             } catch {
               avatarGescheitertRef.current = true;
@@ -336,16 +408,22 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
         onInterrupted: () => {
           // S31: sofort still, und dem Relais sagen, wie viel der Antwort wirklich zu hören war.
           // Avatar-Probe: Das Video verstummt von selbst (die KI bricht ihren Strom ab); ein Maß für das Gehörte gibt es nicht.
+          // Zweiter Weg: Simli verwirft den Rest und nennt, wie viel zu hören war.
+          const simli = simliRef.current;
           if (video) setSpricht(false);
+          else if (simli?.aktiv()) conn.heard(simli.interrupt());
           else conn.heard(audio.interrupt());
           setDenkt(false);
         },
         onAudio: (daten) => {
+          const simli = simliRef.current;
           if (video) video.append(daten);
+          else if (simli?.aktiv()) simli.play(daten);
           else audio.play(daten);
         },
         onTurn: (turn) => {
           audio.answerDone();
+          simliRef.current?.answerDone();
           if (video) setSpricht(false);
           setYou('');
           setPersona('');
@@ -407,6 +485,14 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
           // Die letzte Antwort (z. B. die Verabschiedung) spielt noch zu Ende; das Mikrofon ist sofort frei.
           if (audioRef.current === audio) audioRef.current = null;
           audio.finish();
+          // Zweiter Weg: Auch bei Simli spielt der Abschied noch aus; erst danach verschwindet das Gesicht.
+          const simli = simliRef.current;
+          if (simli) {
+            simliRef.current = null;
+            void simli.finish().then(() => {
+              if (!simliRef.current && !videoRef.current) setAvatarAktiv(false);
+            });
+          }
           if (d.message) opts.current.onError(opts.current.voiceText(d.message));
         },
       },
@@ -426,18 +512,21 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
     tonAusRef.current = on;
     audioRef.current?.setOutputMuted(on);
     videoRef.current?.setMuted(on);
+    simliRef.current?.setMuted(on);
     setTonAusState(on);
   }, []);
 
   const start = useCallback(
-    async (o?: { eroeffnung?: boolean; simId?: string; avatar?: boolean }) => {
+    async (o?: { eroeffnung?: boolean; simId?: string; avatar?: AvatarWahl }) => {
       // Paket 1, C11: Läuft schon ein Start, eine Verbindung oder ein Neuversuch, tut ein zweiter Klick nichts.
       if (connRef.current || startingRef.current || retryTimerRef.current) return;
-      if (typeof o?.avatar === 'boolean') {
-        avatarWunschRef.current = o.avatar;
+      if (o && 'avatar' in o) {
+        avatarWunschRef.current = o.avatar ?? null;
         // Wer das Gesicht ausdrücklich wieder einschaltet, bekommt einen neuen Versuch.
         if (o.avatar) avatarGescheitertRef.current = false;
       }
+      // Jeder eigene Start versucht Simli neu; nur das stille Neuverbinden bleibt nach einem Fehlschlag beim Ton.
+      simliGescheitertRef.current = false;
       const simId = o?.simId ?? opts.current.simId;
       laufRef.current = simId;
       wantRef.current = true;
@@ -476,6 +565,9 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
     a?.close();
     videoRef.current?.close();
     videoRef.current = null;
+    const simli = simliRef.current;
+    simliRef.current = null;
+    simli?.close();
     setAvatarAktiv(false);
     pausiertRef.current = false;
     setState('off');
@@ -493,10 +585,11 @@ export function useLiveGespraech(options: LiveGespraechOptions): LiveGespraech {
     else connRef.current?.resume();
     audioRef.current?.setPaused(on);
     videoRef.current?.setPaused(on);
+    simliRef.current?.setPaused(on);
   }, []);
 
   // Paket 1, C12 (12.11.2026): Beim Abbau der Seite alles freigeben.
   useEffect(() => stop, [stop]);
 
-  return { state, busy, you, persona, hinweis, stumm, tonAus, spricht, denkt, avatarAktiv, videoElement, vorbereiten, start, stop, setStumm, setTonAus, pause };
+  return { state, busy, you, persona, hinweis, stumm, tonAus, spricht, denkt, avatarAktiv, avatarForm, videoElement, vorbereiten, start, stop, setStumm, setTonAus, pause };
 }

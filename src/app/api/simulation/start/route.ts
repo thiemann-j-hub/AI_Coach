@@ -1,4 +1,4 @@
-import { avatarErlaubt } from "@/lib/simulation/avatar";
+import { avatarWege } from "@/lib/simulation/avatar";
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -157,6 +157,7 @@ export async function POST(req: NextRequest) {
     });
     // Paket 4, S24: Zählpunkt „Gespräch gestartet“ (ohne Nutzertext).
     zaehlpunkt("start", scenario.id, parsed.data.weg);
+    const avatarProbe = avatarWege(isCostCapAdmin(auth.email));
     return NextResponse.json({
       ok: true,
       simulation: {
@@ -176,7 +177,8 @@ export async function POST(req: NextRequest) {
         // Paket 4: Erlaubt dieses Szenario das Live-Gespräch? Dann bietet der Browser „Sprechen“ an.
         liveAvailable: coachLiveEnabledFor(scenario.id),
         // Avatar-Probe (05.12.2026): bewegtes Gesicht im Sprachgespräch, nur für Betreiber-Konten (Schalter COACH_AVATAR).
-        ...(avatarErlaubt(isCostCapAdmin(auth.email)) ? { avatarAvailable: true } : {}),
+        // `avatarSimli`: Der zweite Weg (Simli) steht nur im Menü, wenn sein Schlüssel in der Umgebung liegt.
+        ...(avatarProbe.length ? { avatarAvailable: true, ...(avatarProbe.includes("simli") ? { avatarSimli: true } : {}) } : {}),
         // Freier Probelauf offen: Der Dialog vor der Auswertung nennt dann keinen Credit.
         freeEval: freilauf,
       },

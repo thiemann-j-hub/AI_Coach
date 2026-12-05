@@ -80,6 +80,7 @@ import { decideApiFailure, type ApiFailureBody } from '@/lib/simulation/api-fail
 import type { VoiceMessage } from '@/lib/simulation/live-failure';
 import { uhrStand } from '@/lib/simulation/gespraechs-uhr';
 import { rolleZustand } from '@/lib/simulation/sprech-zustand';
+import { liveSimliSupported } from '@/lib/live-simli';
 import { liveVideoSupported } from '@/lib/live-video';
 import { WEG_MERKER, gemerkterWeg, mikrofonVorhanden, wegBeimFortsetzen, wegVorwahl, type Weg } from '@/lib/simulation/weg-wahl';
 import { pauseSetzen } from '@/lib/simulation/zeit';
@@ -392,11 +393,13 @@ type View = 'loading' | 'disabled' | 'list' | 'briefing' | 'chat';
 
 /** Avatar-Probe (05.12.2026): Die Wahl „bewegtes Gesicht“ merkt sich das Gerät, damit das nächste Gespräch gleich damit beginnt. */
 const AVATAR_MERKER = 'coach_sim-avatar';
-function liesAvatarWunsch(): boolean {
+/** `1` = erster Weg (Stand vom 05.12.2026 mittags), `simli` = zweiter Weg, alles andere = aus. */
+function liesAvatarWunsch(): 'aus' | 'google' | 'simli' {
   try {
-    return localStorage.getItem(AVATAR_MERKER) === '1';
+    const v = localStorage.getItem(AVATAR_MERKER);
+    return v === 'simli' ? 'simli' : v === '1' || v === 'google' ? 'google' : 'aus';
   } catch {
-    return false;
+    return 'aus';
   }
 }
 
@@ -561,9 +564,21 @@ export default function SimulationClient() {
   // ── Avatar-Probe (05.12.2026): bewegtes Gesicht im Sprachgespräch, nur für Betreiber-Konten (Schalter COACH_AVATAR) ──
   /** Der Server sagt mit dem Lauf, ob dieses Konto die Probe sehen darf. */
   const [avatarVerfuegbar, setAvatarVerfuegbar] = useState(false);
+  /** Der zweite Weg (Simli) ist eingerichtet: Sein Schlüssel liegt auf dem Server. */
+  const [avatarSimliDa, setAvatarSimliDa] = useState(false);
   /** Eigene Wahl im Menü „⋯“; das Gerät merkt sie sich. */
-  const [avatarAn, setAvatarAn] = useState(false);
-  useEffect(() => setAvatarAn(liesAvatarWunsch()), []);
+  const [avatarWahl, setAvatarWahl] = useState<'aus' | 'google' | 'simli'>('aus');
+  useEffect(() => setAvatarWahl(liesAvatarWunsch()), []);
+  /** Der Weg, der für dieses Konto und diesen Browser wirklich geht (null = ohne Gesicht). */
+  const avatarWeg: 'google' | 'simli' | null = !avatarVerfuegbar
+    ? null
+    : avatarWahl === 'simli'
+      ? avatarSimliDa
+        ? 'simli'
+        : null
+      : avatarWahl === 'google'
+        ? 'google'
+        : null;
   // ── W2-1 sichtbare Uhr; der Server bleibt Wahrheit. Paket 4, C13: Sie rechnet mit Start UND Pausen des Laufs
   //    (src/lib/simulation/gespraechs-uhr.ts) und steht in der Coach-Pause. ──
   const [simStartedAt, setSimStartedAt] = useState<string | null>(null);
@@ -610,7 +625,7 @@ export default function SimulationClient() {
   // läuft mit. Seit Paket 4 der erste Weg: Start im Briefing mit „Sprechen“, davor der Mikrofon-Check.
   const live = useLiveGespraech({
     simId,
-    avatar: avatarVerfuegbar && avatarAn,
+    avatar: avatarWeg,
     onTurn: (turn) => {
       const at = new Date().toISOString();
       setTurns((prev) => [
@@ -797,10 +812,10 @@ export default function SimulationClient() {
    * Avatar-Probe: bewegtes Gesicht ein oder aus. Das Gesicht entscheidet sich beim Verbinden; läuft das Gespräch,
    * verbindet es deshalb mit der neuen Wahl neu (der Klick im Menü erlaubt dem Browser den Ton).
    */
-  function schalteAvatar(on: boolean) {
-    setAvatarAn(on);
+  function schalteAvatar(wahl: 'aus' | 'google' | 'simli') {
+    setAvatarWahl(wahl);
     try {
-      localStorage.setItem(AVATAR_MERKER, on ? '1' : '0');
+      localStorage.setItem(AVATAR_MERKER, wahl === 'google' ? '1' : wahl === 'simli' ? 'simli' : '0');
     } catch {
       /* localStorage optional */
     }
@@ -808,7 +823,7 @@ export default function SimulationClient() {
     stopLive();
     setError(null);
     live.vorbereiten();
-    void live.start({ eroeffnung: !turns.some((x) => x.role === 'user'), avatar: on });
+    void live.start({ eroeffnung: !turns.some((x) => x.role === 'user'), avatar: wahl === 'aus' ? null : wahl });
   }
   /**
    * Paket 4: „Sprechen“ aus dem Chat. Lief der Mikrofon-Check auf dieser Seite schon, verbindet es gleich; sonst
@@ -1156,6 +1171,7 @@ export default function SimulationClient() {
       // Gespräch, das der Katalog noch nicht kennt): Dann bietet das Menü im Gespräch „Sprechen“ an.
       setScenario(typeof json.simulation.liveAvailable === 'boolean' ? { ...s, liveAvailable: json.simulation.liveAvailable } : s);
       setAvatarVerfuegbar(json.simulation.avatarAvailable === true);
+      setAvatarSimliDa(json.simulation.avatarSimli === true);
       setFreeEval(json.simulation.freeEval === true);
       setSimId(json.simulation.id);
       setTurns(json.simulation.turns);
@@ -1221,6 +1237,7 @@ export default function SimulationClient() {
         typeof json.simulation.liveAvailable === 'boolean' ? { ...basis, liveAvailable: json.simulation.liveAvailable } : basis;
       setScenario(s);
       setAvatarVerfuegbar(json.simulation.avatarAvailable === true);
+      setAvatarSimliDa(json.simulation.avatarSimli === true);
       setFreeEval(json.simulation.freeEval === true);
       setSimId(json.simulation.id);
       setTurns(json.simulation.turns);
@@ -2892,9 +2909,20 @@ export default function SimulationClient() {
                   {live.tonAus ? <Volume2 /> : <VolumeX />} {live.tonAus ? ts.menuSoundOn : ts.menuSoundOff}
                 </DropdownMenuItem>
                 {/* Avatar-Probe: nur für Betreiber-Konten (der Server meldet es mit dem Lauf) und nur, wenn der Browser das Video spielen kann. */}
-                {avatarVerfuegbar && liveVideoSupported() && (
-                  <DropdownMenuItem onSelect={() => schalteAvatar(!avatarAn)} className={menuePunkt} data-testid="menue-avatar">
-                    {avatarAn ? <VideoOff /> : <Video />} {avatarAn ? ts.menuAvatarOff : ts.menuAvatarOn}
+                {avatarVerfuegbar && avatarWeg && (
+                  <DropdownMenuItem onSelect={() => schalteAvatar('aus')} className={menuePunkt} data-testid="menue-avatar-aus">
+                    <VideoOff /> {ts.menuAvatarOff}
+                  </DropdownMenuItem>
+                )}
+                {avatarVerfuegbar && avatarWeg !== 'google' && liveVideoSupported() && (
+                  <DropdownMenuItem onSelect={() => schalteAvatar('google')} className={menuePunkt} data-testid="menue-avatar">
+                    <Video /> {ts.menuAvatarOn}
+                  </DropdownMenuItem>
+                )}
+                {/* Zweiter Weg (Simli, Owner am 05.12.2026): nur, wenn sein Schlüssel auf dem Server liegt. */}
+                {avatarVerfuegbar && avatarSimliDa && avatarWeg !== 'simli' && liveSimliSupported() && (
+                  <DropdownMenuItem onSelect={() => schalteAvatar('simli')} className={menuePunkt} data-testid="menue-avatar-2">
+                    <Video /> {ts.menuAvatarOn2}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onSelect={() => setBriefingOpen(true)} className={menuePunkt}>
@@ -2999,7 +3027,7 @@ export default function SimulationClient() {
             name={personaName}
             rolle={scenario.persona.role}
             portrait={portraitOf(scenario)}
-            video={avatarVerfuegbar && avatarAn ? { aktiv: live.avatarAktiv, element: live.videoElement } : null}
+            video={avatarWeg ? { aktiv: live.avatarAktiv, form: live.avatarForm, element: live.videoElement } : null}
             zustand={rolleZustand({
               verbunden: live.state === 'on',
               verbindet: live.state === 'connecting' || live.busy,
