@@ -81,18 +81,19 @@ export const SIMLI_MUSTER = {
   Mei: "084479bf-de7c-4df0-8d9c-5484193ecd27",
   Elena: "80459b57-2d66-4ca7-8682-59e1c649bc53",
   Lukas: "a36d66df-a23d-4569-996b-d0e990019857",
-  Daniel: "03ce3ee8-db97-4150-a333-8f643d48fee9",
   Mateo: "99767950-9d68-4783-a305-9118006d3363",
   Hank: "9fcd5739-bf66-49a5-b525-d02d7f0bc2fc",
-  Victor: "3bad681f-1b4a-4507-bc54-fbc675c191b7",
 } as const;
 export type SimliMuster = keyof typeof SIMLI_MUSTER;
 
 /**
  * Owner am 05.12.2026: Die Gesichter sollen zu unseren Personenbildern passen. Solange es keine eigenen Gesichter
  * gibt (bezahlter Tarif), bekommt jede Rolle das Mustergesicht, das ihrem Porträt in `public/personas` am nächsten
- * kommt: Haare, Alter, Brille, Kleidung, am 05.12.2026 Bild für Bild verglichen. Schlüssel ist die Kennung des
- * Porträts (bei Varianten die des Grundszenarios).
+ * kommt: Gesamteindruck, Haare, Alter, Brille, Kleidung, am 05.12.2026 Bild für Bild verglichen. Schlüssel ist die
+ * Kennung des Porträts (bei Varianten die des Grundszenarios).
+ * Grenze: Für Männer gibt es unter den Mustern nur drei Gesichter, die unseren Porträts ähneln. Deshalb teilen sich
+ * mehrere Rollen ein Gesicht (im Betrieb gesehen am 05.12.2026: Das zuerst gewählte Muster für Viktor Lang passte
+ * nicht zum Porträt). Wirklich passend wird es erst mit eigenen Gesichtern aus unseren Porträts (`SIMLI_FACES`).
  */
 export const SIMLI_MUSTER_JE_PORTRAET: Readonly<Record<string, SimliMuster>> = {
   "sim-appraisal-stone": "Lukas",
@@ -100,18 +101,18 @@ export const SIMLI_MUSTER_JE_PORTRAET: Readonly<Record<string, SimliMuster>> = {
   "sim-coaching-morgan": "Anna",
   "sim-cold-kessler": "Tina",
   "sim-complaint-hartmann": "Anna",
-  "sim-critique-vance": "Daniel",
+  "sim-critique-vance": "Hank",
   "sim-discovery-weber": "Lukas",
   "sim-disengaged-keller": "Lukas",
   "sim-feedback-jansen": "Anna",
   "sim-feedback-kroll": "Mateo",
   "sim-handover-sommer": "Kate",
   "sim-media-vogt": "Elena",
-  "sim-merge-brandt": "Daniel",
-  "sim-peer-falk": "Victor",
-  "sim-peer-lang": "Victor",
+  "sim-merge-brandt": "Hank",
+  "sim-peer-falk": "Hank",
+  "sim-peer-lang": "Hank",
   "sim-peer-niemann": "Hank",
-  "sim-performance-reed": "Daniel",
+  "sim-performance-reed": "Lukas",
   "sim-price-faber": "Hank",
   "sim-price-marten": "Sophie",
   "sim-promotion-albrecht": "Mei",
@@ -160,6 +161,6 @@ export function simliGesichtFuer(
   const v = LIVE_VOICES.find((x) => x.id === p.stimme);
   if (!v) return null;
   const reif = v.character === "mature" || v.character === "firm" || v.character === "informative";
-  const name: SimliMuster = v.gender === "w" ? (reif ? "Sophie" : "Anna") : reif ? "Victor" : "Lukas";
+  const name: SimliMuster = v.gender === "w" ? (reif ? "Sophie" : "Anna") : reif ? "Hank" : "Lukas";
   return { faceId: SIMLI_MUSTER[name], name };
 }

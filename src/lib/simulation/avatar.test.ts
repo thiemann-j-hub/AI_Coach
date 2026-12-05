@@ -84,7 +84,7 @@ describe("Zweiter Weg: Simli", () => {
 
   it("jede Rolle mit Porträt bekommt das Mustergesicht, das ihrem Porträt am nächsten kommt", () => {
     expect(simliGesichtFuer({ szenarioId: "sim-feedback-jansen", stimme: "Despina" }, K)).toEqual({ faceId: SIMLI_MUSTER.Anna, name: "Anna" });
-    expect(simliGesichtFuer({ szenarioId: "sim-peer-lang", stimme: "Charon" }, K)).toEqual({ faceId: SIMLI_MUSTER.Victor, name: "Victor" });
+    expect(simliGesichtFuer({ szenarioId: "sim-peer-lang", stimme: "Charon" }, K)).toEqual({ faceId: SIMLI_MUSTER.Hank, name: "Hank" });
     expect(simliGesichtFuer({ szenarioId: "sim-handover-sommer", stimme: "Kore" }, K)?.name).toBe("Kate");
     // Varianten teilen das Porträt des Grundszenarios.
     expect(simliGesichtFuer({ szenarioId: "sim-feedback-kroll-v2", portraet: "sim-feedback-kroll", stimme: "Puck" }, K)?.name).toBe("Mateo");
@@ -100,7 +100,7 @@ describe("Zweiter Weg: Simli", () => {
     expect(simliGesichtFuer({ szenarioId: "ws-mein-1", stimme: "Despina" }, K)).toEqual({ faceId: SIMLI_MUSTER.Anna, name: "Anna" });
     expect(simliGesichtFuer({ szenarioId: "ws-mein-1", stimme: "Gacrux" }, K)).toEqual({ faceId: SIMLI_MUSTER.Sophie, name: "Sophie" });
     expect(simliGesichtFuer({ szenarioId: "ws-mein-1", stimme: "Puck" }, K)).toEqual({ faceId: SIMLI_MUSTER.Lukas, name: "Lukas" });
-    expect(simliGesichtFuer({ szenarioId: "ws-mein-1", stimme: "Charon" }, K)).toEqual({ faceId: SIMLI_MUSTER.Victor, name: "Victor" });
+    expect(simliGesichtFuer({ szenarioId: "ws-mein-1", stimme: "Charon" }, K)).toEqual({ faceId: SIMLI_MUSTER.Hank, name: "Hank" });
     expect(simliGesichtFuer({ szenarioId: "ws-mein-1", stimme: "Unbekannt" }, K)).toBeNull();
   });
 
