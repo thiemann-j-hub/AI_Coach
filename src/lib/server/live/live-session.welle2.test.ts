@@ -292,3 +292,48 @@ describe("Welle 2 — reine Helfer", () => {
     expect(liveAddendum("en", true)).toContain("FIRST call the tool");
   });
 });
+
+/**
+ * 05.12.2026 (Nordskills Schritt 6): Ein „Ziel“ der Rolle gilt erst ab Öffnungsstufe 2. Im Sprachweg zählt der letzte
+ * Stand der Spielleitung; die Prüfung per KI läuft dann gar nicht erst.
+ */
+describe("Ziel erst ab Stufe 2 (05.12.2026) — Sprachweg", () => {
+  const stand = (stufe: number, fehlt?: string) => ({ stufe, erfuellt: [], eskaliert: false, notiz: "", turn: 1, ts: "t", delivered: true, ...(fehlt ? { fehlt } : {}) });
+  const zielRufen = async (d0: SimulationDoc) => {
+    const ws = fakeSocket();
+    const up = fakeUpstream();
+    let geprueft = 0;
+    const { deps: d, saved } = deps(up, d0, {
+      endePruefen: async () => {
+        geprueft++;
+        return { erfuellt: true, fehlt: "" };
+      },
+    });
+    const run = runLiveSession(ws, ticket, d);
+    await tick();
+    up.ev().onInputText("Ich gebe Ihnen die Zusage.");
+    up.ev().onToolCall([{ id: "c1", name: ENDE_WERKZEUG, args: { grund: "Abmachung steht.", ergebnis: "ziel" } }]);
+    await tick();
+    await tick();
+    const tool = up.calls.find((c) => c.k === "tool")?.v as Array<{ response: Record<string, unknown> }>;
+    ws.emit("close");
+    await run;
+    return { tool, geprueft: () => geprueft, saved };
+  };
+
+  it("Stufe 1: das Werkzeug antwortet „noch nicht“ mit dem, was fehlt, und die KI-Prüfung läuft nicht", async () => {
+    const { tool, geprueft, saved } = await zielRufen(doc({ regie: [stand(1, "Erfahrung anerkennen.")] }));
+    expect(tool[0].response.ok).toBe(false);
+    expect(String(tool[0].response.hinweis)).toContain("sag noch nicht zu: Deine Öffnungs-Bedingungen sind noch nicht erfüllt. Es fehlt: Erfahrung anerkennen.");
+    expect(geprueft()).toBe(0);
+    expect(saved.at(-1)?.closedByPersona).toBeUndefined();
+  });
+
+  it("Stufe 2 oder noch kein Stand: die Prüfung läuft wie bisher", async () => {
+    const mit = await zielRufen(doc({ regie: [stand(2)] }));
+    expect(mit.geprueft()).toBe(1);
+    expect(mit.tool[0].response.ok).toBe(true);
+    const ohne = await zielRufen(doc());
+    expect(ohne.geprueft()).toBe(1);
+  });
+});

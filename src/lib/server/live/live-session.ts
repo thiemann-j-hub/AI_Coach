@@ -1,6 +1,6 @@
 import { buildPersonaSystemPrompt, personaStageNote, type PersonaEndeErgebnis, type PersonaTimeSignal } from "@/ai/flows/simulation-persona";
 import { regieStageNote, type RegieStand } from "@/ai/flows/simulation-regie";
-import { ENDE_PRUEFUNG_TIMEOUT_MS, endeAbgelehntNote } from "@/ai/flows/simulation-ende-pruefung";
+import { ENDE_PRUEFUNG_TIMEOUT_MS, endeAbgelehntNote, zielVerfrueht, type EndeAblehnung } from "@/ai/flows/simulation-ende-pruefung";
 import type { SimulationScenario, SimulationTurn } from "@/lib/simulation/types";
 import { ohneRegieKlammern } from "@/lib/simulation/beitrag";
 import {
@@ -203,7 +203,7 @@ export interface LiveDeps {
   /** Welle 2: Regie-Beobachter nach einem Zug der lernenden Person; optional (Tests, Rückweg). */
   regie?(scenario: SimulationScenario, turns: SimulationTurn[], bisher: RegieStand | null): Promise<RegieStand | null>;
   /** Torwächter (01.11.2026): prüft das gewünschte Ende gegen die Endbedingungen; optional (fehlt = Ende gilt). */
-  endePruefen?(scenario: SimulationScenario, turns: SimulationTurn[], ende: { grund: string; ergebnis: "ziel" | "verabschiedung" | "abbruch" }): Promise<{ erfuellt: boolean; fehlt: string; geprueft?: boolean }>;
+  endePruefen?(scenario: SimulationScenario, turns: SimulationTurn[], ende: { grund: string; ergebnis: "ziel" | "verabschiedung" | "abbruch" }): Promise<{ erfuellt: boolean; fehlt: string; geprueft?: boolean; ablehnung?: EndeAblehnung }>;
   budget(args: { uid: string; email: string | null; estimatedTokens: number }): Promise<{ allowed: boolean }>;
   /**
    * A4: KI-Schalter des Unternehmens für diese Kennung. Liefert die Meldung für die Person, wenn er aus ist,
@@ -1038,11 +1038,15 @@ export async function runLiveSession(
           // Paket 2, C7 (12.11.2026): Fällt der Torwächter aus, gilt das Ende weiter (fail-open), aber es steht im
           // Protokoll, ohne Nutzertext. Fehler sieht das Relais direkt; die Frist erkennt es an der Dauer (nach
           // ihrem Ablauf gibt die Prüfung ungeprüft frei).
-          let pruefung: { erfuellt: boolean; fehlt: string; geprueft?: boolean } = { erfuellt: true, fehlt: "" };
+          let pruefung: { erfuellt: boolean; fehlt: string; geprueft?: boolean; ablehnung?: EndeAblehnung } = { erfuellt: true, fehlt: "" };
           // 04.12.2026: Gibt der Torwächter ein „Ziel erreicht“ frei, ohne es geprüft zu haben (Frist, Fehler), steht das
           // am Ende (`ungeprueft`). Für „bestanden“ zählt es dann nur, wenn der Richter das Ziel auch sieht (tatsachen.ts).
           let ungeprueft = false;
-          if (deps.endePruefen) {
+          // 05.12.2026: Ein „Ziel“ der Rolle gilt erst ab Öffnungsstufe 2 (letzter Stand der Spielleitung, ohne KI).
+          const verfrueht = zielVerfrueht(ende, doc.regie?.length ? doc.regie[doc.regie.length - 1] : null);
+          if (verfrueht) {
+            pruefung = verfrueht;
+          } else if (deps.endePruefen) {
             const t0 = deps.now();
             let anlass: "fehler" | "frist" | null = null;
             try {
@@ -1057,7 +1061,7 @@ export async function runLiveSession(
           }
           if (closing) return;
           if (!pruefung.erfuellt) {
-            const notiz = endeAbgelehntNote(scenario, pruefung.fehlt);
+            const notiz = endeAbgelehntNote(scenario, pruefung.fehlt, pruefung.ablehnung);
             antworten({ ok: false, hinweis: notiz });
             const letzte = doc.regie?.[doc.regie.length - 1];
             const stand: RegieStand = { stufe: letzte?.stufe ?? 0, erfuellt: letzte?.erfuellt ?? [], eskaliert: false, notiz, turn: turnsJetzt.length, ts, delivered: true, fehlt: pruefung.fehlt };

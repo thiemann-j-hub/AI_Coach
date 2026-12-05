@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { runPersonaTurn, type PersonaTimeSignal } from "@/ai/flows/simulation-persona";
 import { beobachteRegie, offeneRegieNotiz, regieStageNote } from "@/ai/flows/simulation-regie";
-import { endeAbgelehntNote, pruefeEnde } from "@/ai/flows/simulation-ende-pruefung";
+import { endeAbgelehntNote, ersterVorfall, pruefeEnde, zielVerfrueht, type EndeAblehnung } from "@/ai/flows/simulation-ende-pruefung";
 import { requireAuth } from "@/lib/api-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { checkAndConsumeBudget, estimateTokens } from "@/lib/server/cost-cap";
@@ -136,6 +136,8 @@ export async function POST(req: NextRequest) {
     // Welle 2: Regie-Notiz des Beobachters vom VORIGEN Zug (ein Zug Verzögerung, keine Wartezeit).
     const offeneNotiz = offeneRegieNotiz(doc.regie);
     const regieNotiz = offeneNotiz ? regieStageNote(scenario, offeneNotiz) : null;
+    // 05.12.2026: Die Rolle erfährt bei jedem Beitrag ihre Öffnungsstufe (mit der Länge, die dazu gehört).
+    const stufe = coachRegieOn() ? (doc.regie?.length ? doc.regie[doc.regie.length - 1].stufe : 0) : null;
     const now = new Date().toISOString();
     const turnsMitNutzer = [...doc.turns, { role: "user" as const, text: d.message, ts: now }];
     const [result, regie] = await Promise.all([
@@ -150,6 +152,7 @@ export async function POST(req: NextRequest) {
             hardness: doc.hardness,
             spielbuch,
             regieNotiz,
+            stufe,
           }),
         { ms: LLM_TIMEOUT_MS, label: "gemini-sim-turn", retries: 1 }
       ),
@@ -163,20 +166,30 @@ export async function POST(req: NextRequest) {
     let reply = result.reply;
     let ende = result.ende ?? null;
     let abgelehnt: string | null = null;
+    // 05.12.2026: besonderer Grund der Ablehnung (erster Vorfall, Lösung kam von der Rolle); bestimmt die Regie-Notiz.
+    let ablehnung: EndeAblehnung | undefined;
     // 04.12.2026: „Ziel erreicht“ ohne echte Prüfung (Frist, Fehler der Spielleitung) wird am Ende vermerkt.
     let endeUngeprueft = false;
     // Torwächter (01.11.2026): Das Ende gilt nur, wenn die Endbedingung wirklich erfüllt ist. Sonst wird der Zug mit der
     // Regie-Notiz einmal wiederholt (eine zusätzliche Antwort, nur in diesem Fall), damit der Abschied die Person nie erreicht.
     if (ende) {
-      const pruefung = await pruefeEnde({ scenario, turns: [...turnsMitNutzer, { role: "persona" as const, text: reply, ts: now }], ende });
+      // 05.12.2026: Ein „Ziel“ der Rolle gilt erst ab Öffnungsstufe 2 (Stand dieses Zugs, sonst der letzte). Das
+      // prüft kein Modell, die Stufe führt die Spielleitung ohnehin mit.
+      const standJetzt = regie ?? (doc.regie?.length ? doc.regie[doc.regie.length - 1] : null);
+      const pruefung =
+        zielVerfrueht(ende, coachRegieOn() ? standJetzt : null) ??
+        // Abbruch im Beitrag der ersten Eskalation: gilt nicht, die Person soll es zurücknehmen können.
+        ersterVorfall(ende, regie, doc.regie) ??
+        (await pruefeEnde({ scenario, turns: [...turnsMitNutzer, { role: "persona" as const, text: reply, ts: now }], ende }));
       endeUngeprueft = ende.ergebnis === "ziel" && pruefung.erfuellt && pruefung.geprueft === false;
       if (!pruefung.erfuellt) {
         abgelehnt = pruefung.fehlt;
+        ablehnung = pruefung.ablehnung;
         ende = null;
-        const notiz = regieStageNote(scenario, { stufe: 0, erfuellt: [], eskaliert: false, notiz: endeAbgelehntNote(scenario, pruefung.fehlt), turn: turnsMitNutzer.length, ts: now });
+        const notiz = regieStageNote(scenario, { stufe: 0, erfuellt: [], eskaliert: false, notiz: endeAbgelehntNote(scenario, pruefung.fehlt, pruefung.ablehnung), turn: turnsMitNutzer.length, ts: now });
         try {
           const wieder = await withRetry(
-            () => runPersonaTurn({ scenario, turns: doc.turns, userMessage: d.message, convoLocale: doc.convoLocale, timeSignal, hardness: doc.hardness, spielbuch, regieNotiz: notiz }),
+            () => runPersonaTurn({ scenario, turns: doc.turns, userMessage: d.message, convoLocale: doc.convoLocale, timeSignal, hardness: doc.hardness, spielbuch, regieNotiz: notiz, stufe }),
             { ms: LLM_TIMEOUT_MS, label: "gemini-sim-turn-wdh", retries: 0 }
           );
           reply = wieder.reply;
@@ -218,7 +231,7 @@ export async function POST(req: NextRequest) {
         const letzte = lauf.regie?.[lauf.regie.length - 1];
         lauf.regie = [
           ...(lauf.regie ?? []).slice(-40),
-          { stufe: letzte?.stufe ?? 0, erfuellt: letzte?.erfuellt ?? [], eskaliert: false, notiz: endeAbgelehntNote(scenario, fehlt), turn: lauf.turns.length, ts: antwortTs, delivered: true, fehlt },
+          { stufe: letzte?.stufe ?? 0, erfuellt: letzte?.erfuellt ?? [], eskaliert: false, notiz: endeAbgelehntNote(scenario, fehlt, ablehnung), turn: lauf.turns.length, ts: antwortTs, delivered: true, fehlt },
         ];
       }
     });

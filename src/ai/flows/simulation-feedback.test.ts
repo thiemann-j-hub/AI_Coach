@@ -44,6 +44,14 @@ describe("Auswertungs-Prompt (Welle 1)", () => {
     expect(p).toContain("ÖFFNUNGSVERLAUF DER ROLLE");
     expect(p).toContain("Zug 3: Stufe 1");
     expect(p).not.toContain("TATSACHEN AUS DEM GESPRÄCH");
+    expect(p).not.toContain("REPARATUR:");
+  });
+
+  it("05.12.2026: Steht im Öffnungsverlauf eine Reparatur, würdigt der Richter die Rücknahme als eigene Leistung", () => {
+    const p = buildFeedbackPrompt({ ...base, regieVerlauf: "Zug 6: Stufe 0, Eskalation\nZug 8: Stufe 1, die lernende Person nahm eine Abwertung ehrlich zurück (Reparatur)" });
+    expect(p).toContain("REPARATUR: Hat die/der Übende eine eigene Abwertung ehrlich zurückgenommen, würdige das als eigene Leistung");
+    expect(p).toContain("Die Abwertung davor bleibt Evidenz");
+    expect(buildFeedbackPrompt({ ...base, regieVerlauf: "turn 8: level 1, the learner sincerely took a slight back (repair)" })).toContain("REPARATUR:");
   });
 
   it("Bewertung 2.0: Tatsachen mit Konsistenzregel, Kalibrierung immer, zielErreicht normalisiert", () => {

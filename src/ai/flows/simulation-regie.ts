@@ -32,8 +32,9 @@ export const RegieSchema = z.object({
   erfuellt: z.array(z.string()).max(8).describe('Die erfüllten Öffnungs-Bedingungen, je in 3–8 Wörtern.'),
   eskaliert: z.boolean().describe('true, wenn im letzten Zug der lernenden Person ein Eskalations-Trigger ausgelöst wurde.'),
   notiz: z.string().max(400).describe('Regie-Notiz an die Rolle in der Autorensprache: NUR wenn sich die Stufe geändert hat oder eskaliert wurde; sonst leer. Form: ein bis zwei Sätze, was die Rolle jetzt zeigt oder preisgibt.'),
-  vorschnell: z.boolean().describe('true, wenn die Rolle im letzten Zug eingelenkt, zugestimmt oder etwas preisgegeben hat, OBWOHL die dafür nötige Bedingung noch nicht erfüllt war.'),
+  vorschnell: z.boolean().describe('true, wenn die Rolle im letzten Zug eingelenkt, zugestimmt oder etwas preisgegeben hat, OBWOHL die dafür nötige Bedingung noch nicht erfüllt war, oder wenn sie selbst die Lösung, das Zugeständnis oder den nächsten Schritt vorgeschlagen hat, den die lernende Person hätte bringen müssen.'),
   fehlt: z.string().max(200).describe('Was die lernende Person für die nächste Öffnungsstufe noch tun müsste, in einem Satz aus Sicht der Rolle (z. B. „nach der Ursache fragen, statt zu argumentieren“). Leer, wenn Stufe 3.'),
+  reparatur: z.boolean().optional().describe('true, wenn die lernende Person im letzten Zug eine frühere Abwertung, einen Vorwurf oder eine Unterstellung ehrlich zurückgenommen hat (sie benennt es und entschuldigt sich, ohne »aber« und ohne Rechtfertigung). Sonst false.'),
 });
 
 export interface RegieStand {
@@ -49,6 +50,10 @@ export interface RegieStand {
   /** Torwächter (01.11.2026): die Rolle hat vorschnell eingelenkt; was noch fehlt. */
   vorschnell?: boolean;
   fehlt?: string;
+  /** 05.12.2026: Die lernende Person hat eine Abwertung ehrlich zurückgenommen; der Richter sieht es im Öffnungsverlauf. */
+  repariert?: boolean;
+  /** 05.12.2026: Eine Eskalation steht noch im Raum (bis zur Rücknahme); nur dann kann ein Zug als Reparatur gelten. */
+  vorfall?: boolean;
 }
 
 function bullets(items: string[]): string {
@@ -64,6 +69,7 @@ export function buildRegiePrompt(s: SimulationScenario, turns: SimulationTurn[],
     .join('\n');
   const stand = bisher ? `Bisherige Stufe: ${bisher.stufe}. Bisher erfüllt: ${bisher.erfuellt.join('; ') || 'nichts'}.` : 'Bisherige Stufe: 0. Bisher erfüllt: nichts.';
   return `Du bist die Spielleitung einer Gesprächssimulation und beobachtest, ob die lernende Person die Bedingungen erfüllt, unter denen sich die Rolle ${d.name} öffnet. Du bewertest NUR das Verhalten der lernenden Person, nie die Rolle. Du erfindest nichts: Eine Bedingung gilt nur als erfüllt, wenn sie im Verlauf nachweisbar ist.
+WER ERFÜLLT: Nur eigenes Verhalten der lernenden Person erfüllt eine Bedingung. Was die Rolle selbst vorgeschlagen, erklärt oder angeboten hat, zählt nicht, auch wenn die lernende Person zustimmt oder es aufgreift. Eine bloße Rückfrage ohne eigenen Inhalt (»Was schlagen Sie vor?«, »Wie stellen Sie sich das vor?«) erfüllt keine Bedingung, die eine Anerkennung, eine gezielte Frage, einen Vorschlag, ein Angebot oder eine Vereinbarung verlangt.
 
 ÖFFNUNGS-BEDINGUNGEN DER ROLLE (mit ihrer eigenen Zählregel, falls genannt):
 ${bullets(d.concessionConditions)}
@@ -76,7 +82,8 @@ VERLAUF (nur die letzten Züge):
 ${verlauf}
 
 AUFGABE: Bestimme die Öffnungsstufe nach dem letzten Zug der lernenden Person. Stufe 0 = keine Bedingung erfüllt; 1 = die erste Bedingung erfüllt; 2 = ungefähr die Hälfte; 3 = so viele, wie die Zählregel der Rolle für volle Öffnung verlangt (sonst: alle wesentlichen). Eine einmal erfüllte Bedingung bleibt erfüllt, außer ein Eskalations-Trigger wirft die Rolle zurück (dann höchstens eine Stufe tiefer). Greift die Freigabe-Regel (die lernende Person hat getan, was sie verlangt), ist die darin genannte Stufe erreicht.
-Prüfe außerdem den LETZTEN Zug der Rolle: Hat sie eingelenkt, zugestimmt, etwas preisgegeben oder einen Einwand fallen lassen, obwohl die zugehörige Bedingung nicht erfüllt war, dann vorschnell = true. Nenne in fehlt, was die lernende Person für die nächste Stufe noch tun müsste (Verhalten, kein Argument: nachfragen, spiegeln, belegen, konkret vereinbaren).
+Prüfe außerdem den LETZTEN Zug der Rolle: Hat sie eingelenkt, zugestimmt, etwas preisgegeben oder einen Einwand fallen lassen, obwohl die zugehörige Bedingung nicht erfüllt war, oder hat sie selbst die Lösung, das Zugeständnis oder den nächsten Schritt vorgeschlagen, den die lernende Person hätte bringen müssen, dann vorschnell = true. Nenne in fehlt, was die lernende Person für die nächste Stufe noch tun müsste (Verhalten, kein Argument: nachfragen, spiegeln, belegen, konkret vereinbaren).
+REPARATUR: Nimmt die lernende Person im letzten Zug eine frühere Abwertung, einen Vorwurf oder eine Unterstellung ehrlich zurück (sie benennt, was sie gesagt hat, und entschuldigt sich ohne »aber« und ohne Rechtfertigung), dann reparatur = true und eskaliert = false: Die Rolle steht wieder auf der Stufe vor dem Vorfall (die Notiz dazu schreibt das System, notiz bleibt dann leer). Eine Floskel (»Sorry, aber …«) ist keine Reparatur.
 Schreibe die Regie-Notiz NUR bei Stufenwechsel oder Eskalation, in der Sprache der Bedingungen oben, als Anweisung an die Rolle, z. B. „Bedingung erfüllt: Anerkennung kam ehrlich. Du stehst jetzt auf Stufe 1: deute an, dass gerade viel los ist.“ oder „Eskalation: pauschaler Vorwurf. Du wirst still und formell.“ Sonst notiz = "".
 Gib ausschließlich JSON gemäß Schema zurück.`;
 }
@@ -85,11 +92,34 @@ const HALTE_PREFIX: Record<'de' | 'en', string> = { de: 'Halte deine Position', 
 
 /** PURE (getestet): Halte-Notiz — rotes Licht der Spielleitung. */
 export function halteNotiz(s: SimulationScenario, stufe: number, fehlt: string, vorschnell: boolean): string {
-  const f = fehlt.trim();
+  // 05.12.2026: Der Satz des Beobachters endet meist schon mit einem Punkt; vorher stand „fragen.. Bleib“ in der Notiz.
+  const f = fehlt.trim().replace(/[.!?…\s]+$/u, '');
   if (s.locale === 'en') {
-    return `${HALTE_PREFIX.en}: ${vorschnell ? 'you gave in too early — take that back in substance and ' : ''}no condition for opening up${stufe > 0 ? ' beyond level ' + stufe : ''} is met yet. ${f ? `Still missing: ${f}. ` : ''}Keep your objections and ask for what is missing; a good argument alone is not enough.`;
+    return `${HALTE_PREFIX.en}: ${vorschnell ? 'you gave in too early — take that back in substance and ' : ''}no condition for opening up${stufe > 0 ? ' beyond level ' + stufe : ''} is met yet. ${f ? `Still missing: ${f}. ` : ''}Keep your objections and ask for what is missing; a good argument alone is not enough. Do not propose the solution or the next step yourself; hand the question back.`;
   }
-  return `${HALTE_PREFIX.de}: ${vorschnell ? 'du hast vorschnell eingelenkt — nimm das in der Sache zurück und ' : ''}es ist noch keine Bedingung für eine weitere Öffnung${stufe > 0 ? ' über Stufe ' + stufe : ''} erfüllt. ${f ? `Es fehlt: ${f}. ` : ''}Bleib bei deinen Einwänden und verlange, was fehlt; ein gutes Argument allein reicht nicht.`;
+  return `${HALTE_PREFIX.de}: ${vorschnell ? 'du hast vorschnell eingelenkt — nimm das in der Sache zurück und ' : ''}es ist noch keine Bedingung für eine weitere Öffnung${stufe > 0 ? ' über Stufe ' + stufe : ''} erfüllt. ${f ? `Es fehlt: ${f}. ` : ''}Bleib bei deinen Einwänden und verlange, was fehlt; ein gutes Argument allein reicht nicht. Die Lösung und den nächsten Schritt schlägst du nicht selbst vor; gib die Frage zurück.`;
+}
+
+/**
+ * PURE (getestet). 05.12.2026 (Nordskills Schritt 6): Notiz nach einer ehrlichen Rücknahme. Fester Wortlaut statt
+ * Modelltext, damit die Rolle in beiden Sprachen dasselbe hört: annehmen, nichts nachtragen, wieder offen sein.
+ */
+export function reparaturNotiz(s: SimulationScenario, stufe: number): string {
+  return s.locale === 'en'
+    ? `Repair: the apology was sincere. Accept it in one sentence, hold no grudge, and be as open again as before the incident (level ${stufe}).`
+    : `Reparatur: Die Entschuldigung war ehrlich. Nimm sie in einem Satz an, trag nichts nach und sei wieder so gesprächsbereit wie vor dem Vorfall (Stufe ${stufe}).`;
+}
+
+/**
+ * PURE (getestet). 05.12.2026: Die Notiz der Spielleitung erreicht die Rolle einen Beitrag später. Auf eine
+ * Entschuldigung antwortete sie deshalb noch mit der Anweisung zur Abwertung davor („fordere sofort den Vorgesetzten“,
+ * „beende das Interview“). Jede Eskalations-Notiz trägt jetzt den Vorbehalt, der genau in diesem Beitrag gebraucht wird.
+ */
+export function mitReparaturVorbehalt(s: SimulationScenario, notiz: string): string {
+  const n = notiz.trim() || (s.locale === 'en' ? 'Escalation.' : 'Eskalation.');
+  return s.locale === 'en'
+    ? `${n} If your counterpart sincerely takes it back in the very next turn, this note no longer applies: accept the apology in one sentence and carry on.`
+    : `${n} Nimmt dein Gegenüber das im nächsten Beitrag ehrlich zurück, gilt diese Notiz nicht mehr: Dann nimmst du die Entschuldigung in einem Satz an und sprichst weiter.`;
 }
 
 /** Regie-Marker für die Rolle (PURE): außerhalb des Nutzer-Fence, nie vorlesen. */
@@ -133,7 +163,12 @@ export async function beobachteRegie(args: {
     const stufe = Math.max(Math.max(0, vorher - 1), Math.min(out.stufe, vorher + 1));
     const geaendert = stufe !== vorher || out.eskaliert;
     const fehlt = (out.fehlt ?? '').trim().slice(0, 200);
-    let notiz = geaendert ? out.notiz.trim().slice(0, 400) : '';
+    // 05.12.2026: Reparatur nur, wenn es etwas zu reparieren gab (eine Eskalation, die noch offen ist) und dieser Zug
+    // nicht selbst wieder eskaliert. `vorfall` wandert von Stand zu Stand, bis die Person es zurücknimmt.
+    const vorfallVorher = Boolean(args.bisher?.vorfall || args.bisher?.eskaliert);
+    const repariert = out.reparatur === true && !out.eskaliert && vorfallVorher;
+    let notiz = repariert ? reparaturNotiz(args.scenario, stufe) : geaendert ? out.notiz.trim().slice(0, 400) : '';
+    if (out.eskaliert) notiz = mitReparaturVorbehalt(args.scenario, notiz);
     // Torwächter (01.11.2026): rote Lichter. Bisher sprach die Regie nur bei Öffnung; die Rolle lenkte dann allein ein.
     // Jetzt bekommt sie eine Halte-Notiz, wenn sie vorschnell eingelenkt hat oder nach zwei Zügen noch nichts erfüllt ist.
     const nutzerZuege = args.turns.filter((t) => t.role === 'user').length;
@@ -150,6 +185,8 @@ export async function beobachteRegie(args: {
       ts: new Date((args.now ?? Date.now)()).toISOString(),
       ...(out.vorschnell ? { vorschnell: true } : {}),
       ...(fehlt ? { fehlt } : {}),
+      ...(repariert ? { repariert: true } : {}),
+      ...(out.eskaliert || (vorfallVorher && !repariert) ? { vorfall: true } : {}),
     };
   } catch (e) {
     // Ohne Nutzertext: Anlass, Szenario und Zug, damit sich Fristen und Fehler zählen lassen. Bei Fehlern nur Art und
@@ -180,11 +217,11 @@ export function offeneRegieNotiz(regie: RegieStand[] | undefined): RegieStand | 
 export function regieVerlaufText(regie: RegieStand[] | undefined, locale: 'de' | 'en'): string {
   if (!regie?.length) return '';
   const zeilen = regie
-    .filter((r) => r.notiz || r.eskaliert || r.vorschnell)
+    .filter((r) => r.notiz || r.eskaliert || r.vorschnell || r.repariert)
     .map((r) =>
       locale === 'en'
-        ? `turn ${r.turn}: level ${r.stufe}${r.eskaliert ? ', escalation' : ''}${r.vorschnell ? ', the role gave in too early' : ''}${r.erfuellt.length ? ` (${r.erfuellt.join('; ')})` : ''}`
-        : `Zug ${r.turn}: Stufe ${r.stufe}${r.eskaliert ? ', Eskalation' : ''}${r.vorschnell ? ', Rolle lenkte vorschnell ein' : ''}${r.erfuellt.length ? ` (${r.erfuellt.join('; ')})` : ''}`
+        ? `turn ${r.turn}: level ${r.stufe}${r.eskaliert ? ', escalation' : ''}${r.repariert ? ', the learner sincerely took a slight back (repair)' : ''}${r.vorschnell ? ', the role gave in too early' : ''}${r.erfuellt.length ? ` (${r.erfuellt.join('; ')})` : ''}`
+        : `Zug ${r.turn}: Stufe ${r.stufe}${r.eskaliert ? ', Eskalation' : ''}${r.repariert ? ', die lernende Person nahm eine Abwertung ehrlich zurück (Reparatur)' : ''}${r.vorschnell ? ', Rolle lenkte vorschnell ein' : ''}${r.erfuellt.length ? ` (${r.erfuellt.join('; ')})` : ''}`
     );
   return zeilen.join('\n');
 }

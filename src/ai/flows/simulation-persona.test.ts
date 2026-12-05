@@ -31,7 +31,8 @@ describe("buildPersonaSystemPrompt", () => {
   });
 
   it("verlangt Gesprächs-Realismus (kurz, kein Markdown)", () => {
-    expect(prompt).toContain("2–5 Sätze");
+    // 05.12.2026: Die Länge folgt der Öffnungsstufe (vorher „meist 2–5 Sätze“ auf jeder Stufe).
+    expect(prompt).toContain("so lang, wie es deine Stufe vorgibt, nie mehr als fünf Sätze");
     expect(prompt).toContain("kein Markdown");
   });
 

@@ -295,3 +295,105 @@ describe("Gesprächszug: Regie-Beobachter (C14) und Begrenzung je Person (C5)", 
     expect(h.rateKeys).toEqual(["sim-turn:u1"]);
   });
 });
+
+/**
+ * 05.12.2026 (Nordskills Schritt 6, „Regie hörbarer“): Die Rolle erfährt je Beitrag ihre Öffnungsstufe, und ein
+ * „Ziel“ der Rolle gilt erst ab Stufe 2 der Spielleitung. Messung vorher: Ein Gegenüber, das nur zurückfragte, kam
+ * bis „Ziel erreicht“.
+ */
+describe("Gesprächszug: Stufe an die Rolle, Ziel erst ab Stufe 2", () => {
+  const stand = (stufe: number, extra: Record<string, unknown> = {}) => ({ stufe, erfuellt: [], eskaliert: false, notiz: "", turn: 2, ts: "t1", ...extra });
+
+  it("die Rolle bekommt die Stufe des letzten Stands, am Anfang 0; ohne Spielleitung keine", async () => {
+    db.seed();
+    await zug("Hallo.");
+    expect(h.runPersonaTurn.mock.calls[0][0].stufe).toBe(0);
+
+    db.reset();
+    db.seed({ regie: [stand(2)] });
+    await zug("Was würde Dir helfen?");
+    expect(h.runPersonaTurn.mock.calls[1][0].stufe).toBe(2);
+
+    process.env.COACH_REGIE = "off";
+    db.reset();
+    db.seed({ regie: [stand(2)] });
+    await zug("Und jetzt?");
+    expect(h.runPersonaTurn.mock.calls[2][0].stufe).toBeNull();
+    delete process.env.COACH_REGIE;
+  });
+
+  it("Ziel auf Stufe 1: gilt nicht, ohne dass die Spielleitung gefragt wird; die Rolle nimmt die Zusage zurück", async () => {
+    db.seed({ regie: [stand(0)] });
+    h.beobachteRegie.mockResolvedValue(stand(1, { fehlt: "Erfahrung anerkennen." }));
+    h.runPersonaTurn
+      .mockResolvedValueOnce({ reply: "Gut, dann haben wir eine Abmachung.", ende: ENDE })
+      .mockResolvedValueOnce({ reply: "Moment. So weit sind wir noch nicht.", ende: null });
+
+    const json = await (await zug("Ich gebe Dir die Zusage.")).json();
+    expect(json.reply).toBe("Moment. So weit sind wir noch nicht.");
+    expect(json).not.toHaveProperty("ende");
+    expect(h.pruefeEnde).not.toHaveBeenCalled();
+    expect(String(h.runPersonaTurn.mock.calls[1][0].regieNotiz)).toContain("sag noch nicht zu: Deine Öffnungs-Bedingungen sind noch nicht erfüllt. Es fehlt: Erfahrung anerkennen.");
+    expect(lauf().closedByPersona).toBeUndefined();
+    expect(lauf().regie?.at(-1)?.notiz).toContain("Nimm die Zusage in der Sache zurück");
+  });
+
+  it("Ziel ab Stufe 2 und Enden anderer Art: die Spielleitung prüft wie bisher", async () => {
+    db.seed({ regie: [stand(1)] });
+    h.beobachteRegie.mockResolvedValue(stand(2));
+    h.runPersonaTurn.mockResolvedValue({ reply: "Dann machen wir das so.", ende: ENDE });
+    expect((await (await zug("Ich schicke Dir den Plan bis Freitag.")).json()).ende).toEqual(ENDE);
+    expect(h.pruefeEnde).toHaveBeenCalledTimes(1);
+
+    db.reset();
+    db.seed({ regie: [stand(0)] });
+    h.beobachteRegie.mockResolvedValue(stand(0));
+    const abbruch = { grund: "Zweiter Vorwurf.", ergebnis: "abbruch" as const };
+    h.runPersonaTurn.mockResolvedValue({ reply: "Dann lassen wir das.", ende: abbruch });
+    expect((await (await zug("Du bist einfach faul.")).json()).ende).toEqual(abbruch);
+    expect(h.pruefeEnde).toHaveBeenCalledTimes(2);
+  });
+
+  it("erster Vorfall: der Abbruch gilt nicht, die Rolle bekommt die Anweisung, eine Rücknahme möglich zu machen", async () => {
+    db.seed({ regie: [stand(1)] });
+    const abbruch = { grund: "Persönlicher Vorwurf.", ergebnis: "abbruch" as const };
+    h.runPersonaTurn
+      .mockResolvedValueOnce({ reply: "In diesem Ton rede ich nicht weiter. Guten Tag.", ende: abbruch })
+      .mockResolvedValueOnce({ reply: "Das ging zu weit. Möchten Sie das so stehen lassen?", ende: null });
+    h.pruefeEnde.mockResolvedValue({ erfuellt: false, fehlt: "", geprueft: true, ablehnung: "erster_vorfall" });
+
+    const json = await (await zug("Sie sind doch nur gekränkt.")).json();
+    expect(json.reply).toBe("Das ging zu weit. Möchten Sie das so stehen lassen?");
+    expect(json).not.toHaveProperty("ende");
+    expect(String(h.runPersonaTurn.mock.calls[1][0].regieNotiz)).toContain("Das war der erste Vorfall");
+    expect(lauf().regie?.at(-1)?.notiz).toContain("gib deinem Gegenüber die Gelegenheit, es zurückzunehmen");
+  });
+});
+
+describe("Gesprächszug: Abbruch im Beitrag der ersten Eskalation (05.12.2026)", () => {
+  const stand = (extra: Record<string, unknown> = {}) => ({ stufe: 1, erfuellt: [], eskaliert: false, notiz: "", turn: 2, ts: "t1", ...extra });
+  const abbruch = { grund: "Unterstellung.", ergebnis: "abbruch" as const };
+
+  it("erste Eskalation des Gesprächs: der Abbruch gilt nicht, ohne dass die Spielleitung gefragt wird", async () => {
+    db.seed({ regie: [stand()] });
+    h.beobachteRegie.mockResolvedValue(stand({ stufe: 0, eskaliert: true, notiz: "Eskalation." }));
+    h.runPersonaTurn
+      .mockResolvedValueOnce({ reply: "Wir sind hier fertig. Guten Tag.", ende: abbruch })
+      .mockResolvedValueOnce({ reply: "Das ging zu weit. Wollen Sie das so stehen lassen?", ende: null });
+
+    const json = await (await zug("Sie sind doch nur gekränkt.")).json();
+    expect(json.reply).toBe("Das ging zu weit. Wollen Sie das so stehen lassen?");
+    expect(json).not.toHaveProperty("ende");
+    expect(h.pruefeEnde).not.toHaveBeenCalled();
+    expect(String(h.runPersonaTurn.mock.calls[1][0].regieNotiz)).toContain("Das war der erste Vorfall");
+    expect(lauf().closedByPersona).toBeUndefined();
+  });
+
+  it("zweite Eskalation: die Spielleitung prüft wie bisher, und der Abbruch kann gelten", async () => {
+    db.seed({ regie: [stand({ stufe: 0, eskaliert: true }), stand({ stufe: 0 })] });
+    h.beobachteRegie.mockResolvedValue(stand({ stufe: 0, eskaliert: true, notiz: "Eskalation." }));
+    h.runPersonaTurn.mockResolvedValue({ reply: "Dann beenden wir das hier.", ende: abbruch });
+    expect((await (await zug("Sie blockieren doch nur.")).json()).ende).toEqual(abbruch);
+    expect(h.pruefeEnde).toHaveBeenCalledTimes(1);
+  });
+});

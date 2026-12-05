@@ -248,7 +248,12 @@ GESPRÄCHSENDE (Kontext, kein Beleg für Scores): ${i.gespraechsende}
   `
 ÖFFNUNGSVERLAUF DER ROLLE (objektiv protokolliert von der Spielleitung; Kontext, kein Beleg für Scores — Belege kommen nur aus dem Gespräch):
 ${i.regieVerlauf}
-`
+${
+  // 05.12.2026 (Nordskills Schritt 6): Eine ehrliche Rücknahme nach einer Abwertung ist eine eigene Leistung und zählt.
+  /Reparatur|\(repair\)/.test(i.regieVerlauf)
+    ? 'REPARATUR: Hat die/der Übende eine eigene Abwertung ehrlich zurückgenommen, würdige das als eigene Leistung: in wentWell der passenden Fähigkeit und im summary, belegt mit dem Zitat der Rücknahme. Die Abwertung davor bleibt Evidenz und wird ebenfalls benannt.\n'
+    : ''
+}`
 )}${block(
   i.tatsachen,
   `
