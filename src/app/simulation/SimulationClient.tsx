@@ -2869,7 +2869,7 @@ export default function SimulationClient() {
           </ul>
         </div>
         {b.langtext?.map((a, idx) => (
-          <details key={`lang-${idx}`} className="rounded-lg border border-border px-3 py-2">
+          <details key={`lang-${idx}`} className="pn-tile rounded-lg border border-border px-3 py-2">
             <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground">{a.titel}</summary>
             <div className="mt-2 space-y-2">
               {a.absaetze.map((p, pi) => (
