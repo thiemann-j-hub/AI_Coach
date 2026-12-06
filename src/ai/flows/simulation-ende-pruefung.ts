@@ -133,7 +133,15 @@ export async function pruefeEnde(args: { scenario: SimulationScenario; turns: Si
 }
 
 /** Regie-Notiz (Kern, ohne Hülle — die kommt von regieStageNote), wenn das Ende abgelehnt wurde. */
-export function endeAbgelehntNote(s: SimulationScenario, fehlt: string, ablehnung?: EndeAblehnung): string {
+export function endeAbgelehntNote(s: SimulationScenario, fehlt: string, ablehnung?: EndeAblehnung, frei = false): string {
+  // 06.12.2026, freie Rolle: Die bisherige Notiz („nimm die Zusage in der Sache zurück und verlange, was fehlt“) ließ die
+  // Rolle mitten im Gespräch ihre eigene Aussage widerrufen („Ich muss meine Zusage eben zurücknehmen“, gemessen im
+  // Sprachweg). In der freien Rolle heißt ein abgelehntes Ende nur: nicht verabschieden, normal weitersprechen.
+  if (frei && ablehnung !== 'erster_vorfall' && ablehnung !== 'entschuldigt') {
+    return s.locale === 'en'
+      ? 'The conversation is not over yet: do not say goodbye and do not take anything back. Say nothing about this; simply carry on and respond to what your counterpart says next.'
+      : 'Das Gespräch ist noch nicht zu Ende: Verabschiede dich nicht und nimm nichts zurück. Sag dazu nichts; sprich ganz normal weiter und geh auf das ein, was dein Gegenüber als Nächstes sagt.';
+  }
   // 05.12.2026 (Nordskills Schritt 6): zwei eigene Anweisungen. Erster Vorfall: Grenze setzen statt gehen, damit eine
   // Entschuldigung möglich bleibt. Nicht selbst erreicht: Die Lösung kam von der Rolle, also sagt sie noch nicht zu.
   if (ablehnung === 'erster_vorfall') {

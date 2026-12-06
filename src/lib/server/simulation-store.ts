@@ -96,6 +96,8 @@ export interface SimulationDoc {
   mode?: "practice" | "check";
   /** B2: Härtegrad der Persona; fehlt bei Alt-Docs → standard. */
   hardness?: "mild" | "standard" | "hart";
+  /** 06.12.2026: Fassung der Rollenanweisung dieses Laufs; fehlt = bisherige Fassung mit Spielbuch und Regie-Notizen. */
+  rolle?: "frei";
   /** Zeit-Regie: der beiläufige »muss gleich los«-Hinweis wurde bereits gegeben. */
   timeWarned?: boolean;
   /** Zeit-Regie: die Persona hat sich verabschiedet — keine weiteren Turns möglich. */
@@ -222,6 +224,8 @@ export async function createSimulation(args: {
   convoLocale?: "de" | "en" | "es" | "fr";
   mode?: "practice" | "check";
   hardness?: "mild" | "standard" | "hart";
+  /** 06.12.2026: freie Rolle (Schalter COACH_ROLLE). */
+  rolle?: "frei";
   /** Mikrofon-Check (Paket 4): Der Lauf beginnt mit angehaltener Uhr; sie läuft ab dem ersten Ton oder Wort. */
   pauseSince?: string;
 }): Promise<SimulationDoc> {
@@ -241,6 +245,7 @@ export async function createSimulation(args: {
     ...(args.convoLocale ? { convoLocale: args.convoLocale } : {}),
     ...(args.mode && args.mode !== "practice" ? { mode: args.mode } : {}),
     ...(args.hardness && args.hardness !== "standard" ? { hardness: args.hardness } : {}),
+    ...(args.rolle ? { rolle: args.rolle } : {}),
     ...(args.pauseSince ? { pauseSince: args.pauseSince } : {}),
   };
   await upsertItem(runsContainer(), doc);

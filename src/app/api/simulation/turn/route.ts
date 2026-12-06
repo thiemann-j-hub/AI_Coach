@@ -132,12 +132,15 @@ export async function POST(req: NextRequest) {
     if (!budget.allowed && budget.response) return budget.response;
 
     // Spielbuch (Owner-GO 28.10.): aus dem Zwischenspeicher; fehlt es, entsteht es im Hintergrund.
-    const spielbuch = await ensureSpielbuch(scenario);
+    // 06.12.2026: freie Rolle (am Lauf vermerkt): kurze Anweisung ohne Spielbuch, ohne Stufe und ohne Notizen des
+    // Beobachters. Er läuft weiter mit, für die Auswertung und für die Prüfung des Endes.
+    const frei = doc.rolle === "frei";
+    const spielbuch = frei ? null : await ensureSpielbuch(scenario);
     // Welle 2: Regie-Notiz des Beobachters vom VORIGEN Zug (ein Zug Verzögerung, keine Wartezeit).
-    const offeneNotiz = offeneRegieNotiz(doc.regie);
+    const offeneNotiz = frei ? null : offeneRegieNotiz(doc.regie);
     const regieNotiz = offeneNotiz ? regieStageNote(scenario, offeneNotiz) : null;
     // 05.12.2026: Die Rolle erfährt bei jedem Beitrag ihre Öffnungsstufe (mit der Länge, die dazu gehört).
-    const stufe = coachRegieOn() ? (doc.regie?.length ? doc.regie[doc.regie.length - 1].stufe : 0) : null;
+    const stufe = frei ? null : coachRegieOn() ? (doc.regie?.length ? doc.regie[doc.regie.length - 1].stufe : 0) : null;
     const now = new Date().toISOString();
     const turnsMitNutzer = [...doc.turns, { role: "user" as const, text: d.message, ts: now }];
     const [result, regie] = await Promise.all([
@@ -153,6 +156,7 @@ export async function POST(req: NextRequest) {
             spielbuch,
             regieNotiz,
             stufe,
+            frei,
           }),
         { ms: LLM_TIMEOUT_MS, label: "gemini-sim-turn", retries: 1 }
       ),
@@ -186,10 +190,10 @@ export async function POST(req: NextRequest) {
         abgelehnt = pruefung.fehlt;
         ablehnung = pruefung.ablehnung;
         ende = null;
-        const notiz = regieStageNote(scenario, { stufe: 0, erfuellt: [], eskaliert: false, notiz: endeAbgelehntNote(scenario, pruefung.fehlt, pruefung.ablehnung), turn: turnsMitNutzer.length, ts: now });
+        const notiz = regieStageNote(scenario, { stufe: 0, erfuellt: [], eskaliert: false, notiz: endeAbgelehntNote(scenario, pruefung.fehlt, pruefung.ablehnung, frei), turn: turnsMitNutzer.length, ts: now });
         try {
           const wieder = await withRetry(
-            () => runPersonaTurn({ scenario, turns: doc.turns, userMessage: d.message, convoLocale: doc.convoLocale, timeSignal, hardness: doc.hardness, spielbuch, regieNotiz: notiz, stufe }),
+            () => runPersonaTurn({ scenario, turns: doc.turns, userMessage: d.message, convoLocale: doc.convoLocale, timeSignal, hardness: doc.hardness, spielbuch, regieNotiz: notiz, stufe, frei }),
             { ms: LLM_TIMEOUT_MS, label: "gemini-sim-turn-wdh", retries: 0 }
           );
           reply = wieder.reply;
@@ -231,7 +235,7 @@ export async function POST(req: NextRequest) {
         const letzte = lauf.regie?.[lauf.regie.length - 1];
         lauf.regie = [
           ...(lauf.regie ?? []).slice(-40),
-          { stufe: letzte?.stufe ?? 0, erfuellt: letzte?.erfuellt ?? [], eskaliert: false, notiz: endeAbgelehntNote(scenario, fehlt, ablehnung), turn: lauf.turns.length, ts: antwortTs, delivered: true, fehlt },
+          { stufe: letzte?.stufe ?? 0, erfuellt: letzte?.erfuellt ?? [], eskaliert: false, notiz: endeAbgelehntNote(scenario, fehlt, ablehnung, frei), turn: lauf.turns.length, ts: antwortTs, delivered: true, fehlt },
         ];
       }
     });

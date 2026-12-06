@@ -7,7 +7,7 @@ import { requireAuth } from "@/lib/api-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { checkAndConsumeBudget, estimateTokens, isCostCapAdmin, simStartsExceeded, simStartsLimitResponse, simStartsPerDay } from "@/lib/server/cost-cap";
 import { getApiMessages } from "@/lib/server/get-request-locale";
-import { coachLiveEnabledFor, simulationEnabled } from "@/lib/simulation/flags";
+import { coachLiveEnabledFor, coachRolleFrei, simulationEnabled } from "@/lib/simulation/flags";
 import { getScenarioForUser, hasOpenFreeTestEval } from "@/lib/server/scenario-store";
 import { zaehlpunkt } from "@/lib/server/trichter";
 import { preflightEntitlement } from "@/lib/server/credits/entitlement";
@@ -139,6 +139,8 @@ export async function POST(req: NextRequest) {
       convoLocale,
       mode,
       hardness,
+      // 06.12.2026: freie Rolle, vorerst nur für Betreiber-Konten (Schalter COACH_ROLLE).
+      ...(coachRolleFrei(isCostCapAdmin(auth.email)) ? { rolle: "frei" as const } : {}),
       // Paket 4 (12.11.2026): Wer mit „Sprechen“ startet, prüft zuerst das Mikrofon. Solange steht die Uhr; sie läuft
       // ab dem ersten Ton der Rolle oder dem ersten eigenen Wort (Relais, Zug-Route), spätestens nach fünf Minuten.
       ...(parsed.data.weg === "sprechen" ? { pauseSince: new Date().toISOString() } : {}),

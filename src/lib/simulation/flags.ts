@@ -103,6 +103,20 @@ export function coachLiveStilleMs(env: Record<string, string | undefined> = proc
   return Math.min(3000, Math.max(300, Math.round(n)));
 }
 
+/**
+ * Freie Rolle (06.12.2026, Owner-Befund nach dem Vergleich mit Nordskills): Die Rolle zog ihr Drehbuch durch und
+ * ging nicht auf das Gesagte ein. In der freien Fassung bekommt sie eine kurze Beschreibung von Person und Lage
+ * (ohne Spielbuch, ohne fertige Sätze, ohne Zwischenrufe der Spielleitung) und die Regel, zuerst auf das Gesagte
+ * einzugehen. Die Spielleitung beobachtet weiter für die Auswertung. Die Fassung wird beim Start am Lauf vermerkt.
+ *   COACH_ROLLE = admin (Standard: nur Betreiber-Konten) | on (alle) | off (niemand)
+ */
+export function coachRolleFrei(istBetreiber: boolean, env: Record<string, string | undefined> = process.env): boolean {
+  const raw = (env.COACH_ROLLE ?? "admin").trim().toLowerCase();
+  if (raw === "on") return true;
+  if (raw === "off") return false;
+  return istBetreiber;
+}
+
 export function coachSpielbuchOn(env: Record<string, string | undefined> = process.env): boolean {
   return (env.COACH_SPIELBUCH ?? "on").trim().toLowerCase() !== "off";
 }

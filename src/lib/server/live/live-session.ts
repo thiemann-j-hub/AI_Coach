@@ -1,4 +1,4 @@
-import { buildPersonaSystemPrompt, personaStageNote, type PersonaEndeErgebnis, type PersonaTimeSignal } from "@/ai/flows/simulation-persona";
+import { buildFreieRolle, buildPersonaSystemPrompt, personaStageNote, type PersonaEndeErgebnis, type PersonaTimeSignal } from "@/ai/flows/simulation-persona";
 import { regieStageNote, type RegieStand } from "@/ai/flows/simulation-regie";
 import { ENDE_PRUEFUNG_TIMEOUT_MS, endeAbgelehntNote, zielVerfrueht, type EndeAblehnung } from "@/ai/flows/simulation-ende-pruefung";
 import type { SimulationScenario, SimulationTurn } from "@/lib/simulation/types";
@@ -505,13 +505,16 @@ export async function runLiveSession(
     avatarSpricht = on;
     sendJson({ t: "speaking", on });
   };
-  const spielbuch = deps.loadSpielbuch ? await deps.loadSpielbuch(scenario) : null;
+  // 06.12.2026: freie Rolle (am Lauf vermerkt, Schalter COACH_ROLLE): kurze Anweisung ohne Spielbuch; die Spielleitung
+  // beobachtet weiter für die Auswertung, schickt der Rolle aber keine Notizen.
+  const frei = doc.rolle === "frei";
+  const spielbuch = !frei && deps.loadSpielbuch ? await deps.loadSpielbuch(scenario) : null;
   // C36: während des Ladens aufgelegt (oder von einer neueren Verbindung ersetzt) → nichts verbinden.
   if (closing) return;
   const endeWerkzeug =
     (deps.endeOn ?? true) && Boolean(scenario.personaDna.endbedingungen?.some((x) => x.trim()));
   const systemInstruction =
-    buildPersonaSystemPrompt(scenario, doc.convoLocale, doc.hardness, spielbuch) +
+    (frei ? buildFreieRolle(scenario, doc.convoLocale, doc.hardness) : buildPersonaSystemPrompt(scenario, doc.convoLocale, doc.hardness, spielbuch)) +
     liveAddendum(scenario.locale, endeWerkzeug);
 
   // ── Zustand der Verbindung ────────────────────────────────────────────────
@@ -780,12 +783,12 @@ export async function runLiveSession(
       }
       if (!stand) return log("warn", "live-regie-ausfall", { anlass: "frist-oder-fehler", ms: deps.now() - t0 });
       if (closing) return;
-      const eintrag = { ...stand, delivered: Boolean(stand.notiz) };
+      const eintrag = { ...stand, delivered: !frei && Boolean(stand.notiz) };
       const gespeichert = await schreiben((lauf) => {
         lauf.regie = [...(lauf.regie ?? []).slice(-40), eintrag];
       });
       if (!gespeichert || closing) return;
-      if (stand.notiz && upstream) {
+      if (!frei && stand.notiz && upstream) {
         upstream.sendText(regieStageNote(scenario, stand), false);
         log("info", "live-regie", { stufe: stand.stufe, eskaliert: stand.eskaliert, turn: stand.turn });
       }
@@ -807,7 +810,12 @@ export async function runLiveSession(
   const finalizeTurn = async (zug: OffenerZug) => {
     const user = zug.user.trim();
     // S31: Nach einer Unterbrechung zählt nur der gehörte Teil der Antwort (höchstens 400 ms Warten auf den Browser).
-    const persona = (zug.kuerzung ? await zug.kuerzung : zug.persona).trim();
+    // 06.12.2026: Die Mitschrift des Live-Modells trägt gelegentlich Marken für Stille („<no speech>“, „{pause}“,
+    // gemessen im Sprachweg); sie gehören nicht in den Verlauf.
+    const gesprochen = (zug.kuerzung ? await zug.kuerzung : zug.persona).replace(/<no speech>|[{]pause[}]/gi, " ").replace(/[ ]{2,}/g, " ").trim();
+    // Nach einem abgelehnten Ende schweigt die Rolle manchmal mit „…“. Ein Beitrag ohne Buchstaben und Ziffern ist
+    // kein Beitrag: Er wird weder gespeichert noch angezeigt.
+    const persona = /[\p{L}\p{N}]/u.test(gesprochen) ? gesprochen : "";
     if (!user && !persona && !personaEnde) return;
     const jetzt = deps.now();
     const ts = new Date(jetzt).toISOString();
@@ -881,7 +889,8 @@ export async function runLiveSession(
   /** Letzte Regie-Notiz noch einmal an die Rolle (Wiedereinstieg, Neuaufsatz ohne Marke). */
   const regieNotizNachreichen = () => {
     const letzte = doc.regie?.length ? doc.regie[doc.regie.length - 1] : null;
-    if (letzte?.notiz && upstream && !closing) upstream.sendText(regieStageNote(scenario, letzte), false);
+    // Freie Rolle: nur Notizen, die die Rolle schon bekommen hat (abgelehntes Ende), nie die des Beobachters.
+    if (letzte?.notiz && (!frei || letzte.delivered) && upstream && !closing) upstream.sendText(regieStageNote(scenario, letzte), false);
   };
 
   /**
@@ -1124,7 +1133,7 @@ export async function runLiveSession(
           }
           if (closing) return;
           if (!pruefung.erfuellt) {
-            const notiz = endeAbgelehntNote(scenario, pruefung.fehlt, pruefung.ablehnung);
+            const notiz = endeAbgelehntNote(scenario, pruefung.fehlt, pruefung.ablehnung, frei);
             antworten({ ok: false, hinweis: notiz });
             const letzte = doc.regie?.[doc.regie.length - 1];
             const stand: RegieStand = { stufe: letzte?.stufe ?? 0, erfuellt: letzte?.erfuellt ?? [], eskaliert: false, notiz, turn: turnsJetzt.length, ts, delivered: true, fehlt: pruefung.fehlt };
