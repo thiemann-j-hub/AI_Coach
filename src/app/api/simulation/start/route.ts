@@ -7,7 +7,9 @@ import { requireAuth } from "@/lib/api-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { checkAndConsumeBudget, estimateTokens, isCostCapAdmin, simStartsExceeded, simStartsLimitResponse, simStartsPerDay } from "@/lib/server/cost-cap";
 import { getApiMessages } from "@/lib/server/get-request-locale";
-import { coachLiveEnabledFor, coachRolleFrei, simulationEnabled } from "@/lib/simulation/flags";
+import { coachLangrolle, coachLiveEnabledFor, coachRolleFrei, simulationEnabled } from "@/lib/simulation/flags";
+import { hatLangeRolle } from "@/ai/flows/simulation-rolle-lang";
+import { azureTtsConfigured } from "@/lib/server/azure-tts";
 import { getScenarioForUser, hasOpenFreeTestEval } from "@/lib/server/scenario-store";
 import { zaehlpunkt } from "@/lib/server/trichter";
 import { preflightEntitlement } from "@/lib/server/credits/entitlement";
@@ -72,12 +74,14 @@ export async function POST(req: NextRequest) {
       );
     }
     const scenario = await getScenarioForUser(auth.uid, parsed.data.scenarioId, auth.oid);
-    if (!scenario) {
+    // 06.12.2026: Rollenspiele mit langer Rolle sind vorerst nur für Betreiber-Konten startbar (Schalter COACH_LANGROLLE).
+    if (!scenario || (scenario.nurBetreiber && !coachLangrolle(isCostCapAdmin(auth.email)))) {
       return NextResponse.json(
         { ok: false, code: "UNKNOWN_SCENARIO" },
         { status: 404 }
       );
     }
+    const lang = hatLangeRolle(scenario);
 
     // S4-4: Guthaben VOR dem Start prüfen (nur lesen) — leer → 402 mit Hinweis,
     // bevor die Übung beginnt. Rückweg COACH_PREFLIGHT=off.
@@ -140,7 +144,7 @@ export async function POST(req: NextRequest) {
       mode,
       hardness,
       // 06.12.2026: freie Rolle, vorerst nur für Betreiber-Konten (Schalter COACH_ROLLE).
-      ...(coachRolleFrei(isCostCapAdmin(auth.email)) ? { rolle: "frei" as const } : {}),
+      ...(!lang && coachRolleFrei(isCostCapAdmin(auth.email)) ? { rolle: "frei" as const } : {}),
       // Paket 4 (12.11.2026): Wer mit „Sprechen“ startet, prüft zuerst das Mikrofon. Solange steht die Uhr; sie läuft
       // ab dem ersten Ton der Rolle oder dem ersten eigenen Wort (Relais, Zug-Route), spätestens nach fünf Minuten.
       ...(parsed.data.weg === "sprechen" ? { pauseSince: new Date().toISOString() } : {}),
@@ -177,7 +181,9 @@ export async function POST(req: NextRequest) {
         pausedMs: doc.pausedMs ?? 0,
         pauseSince: doc.pauseSince ?? null,
         // Paket 4: Erlaubt dieses Szenario das Live-Gespräch? Dann bietet der Browser „Sprechen“ an.
-        liveAvailable: coachLiveEnabledFor(scenario.id),
+        // 06.12.2026: Rollenspiele mit langer Rolle sprechen über die Kette (Spracherkennung → Sonnet → Stimme); dafür
+        // braucht es nur die Sprachdienste, nicht das Live-Modell.
+        liveAvailable: lang ? azureTtsConfigured() : coachLiveEnabledFor(scenario.id),
         // Avatar-Probe (05.12.2026): bewegtes Gesicht im Sprachgespräch, nur für Betreiber-Konten (Schalter COACH_AVATAR).
         // `avatarSimli`: Der zweite Weg (Simli) steht nur im Menü, wenn sein Schlüssel in der Umgebung liegt.
         ...(avatarProbe.length ? { avatarAvailable: true, ...(avatarProbe.includes("simli") ? { avatarSimli: true } : {}) } : {}),

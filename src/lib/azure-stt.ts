@@ -7,6 +7,7 @@
  */
 import {
   AudioConfig,
+  PropertyId,
   ResultReason,
   SpeechConfig,
   SpeechRecognizer,
@@ -15,6 +16,11 @@ import {
 
 export interface AzureDictation {
   stop: () => void;
+  /**
+   * Sprechweg „Kette“ (06.12.2026): Erkennung anhalten und fortsetzen, ohne sie abzubauen (stumm, Coach-Pause).
+   * Angehalten geht kein Ton an den Dienst.
+   */
+  setAktiv: (on: boolean) => void;
 }
 
 /**
@@ -33,12 +39,21 @@ export function startAzureDictation(args: {
   refreshToken?: () => Promise<string | null>;
   /** Erkennung wurde beendet (Fehler oder Stop). `error` nennt den Grund eines Abbruchs. */
   onEnd: (error?: string) => void;
+  /** Sprechweg „Kette“: der mitlaufende Zwischenstand des gerade gesprochenen Satzteils. */
+  onZwischen?: (text: string) => void;
+  /** Sprechweg „Kette“: das im Mikrofon-Check gewählte Gerät. */
+  deviceId?: string;
+  /** Sprechweg „Kette“: so viele Millisekunden Stille schließen einen Satzteil ab (Dienst-Standard, wenn leer). */
+  stilleMs?: number;
 }): AzureDictation {
   const cfg = SpeechConfig.fromAuthorizationToken(args.token, args.region);
   cfg.speechRecognitionLanguage = args.lang;
-  const audio = AudioConfig.fromDefaultMicrophoneInput();
+  if (args.stilleMs) cfg.setProperty(PropertyId.Speech_SegmentationSilenceTimeoutMs, String(Math.round(args.stilleMs)));
+  const audio = args.deviceId ? AudioConfig.fromMicrophoneInput(args.deviceId) : AudioConfig.fromDefaultMicrophoneInput();
   const rec = new SpeechRecognizer(cfg, audio);
   let stopped = false;
+  // Angehalten (stumm, Coach-Pause): Die Sitzung des Dienstes endet dann gewollt; das ist kein Ende der Erkennung.
+  let aktiv = true;
   const refresh = args.refreshToken;
   const refreshTimer = refresh
     ? setInterval(() => {
@@ -53,6 +68,13 @@ export function startAzureDictation(args: {
     if (refreshTimer) clearInterval(refreshTimer);
     args.onEnd(error);
   };
+  const zwischen = args.onZwischen;
+  if (zwischen) {
+    rec.recognizing = (_s: unknown, e: SpeechRecognitionEventArgs) => {
+      const text = e.result?.text?.trim();
+      if (text) zwischen(text);
+    };
+  }
   rec.recognized = (_s: unknown, e: SpeechRecognitionEventArgs) => {
     if (e.result?.reason === ResultReason.RecognizedSpeech && e.result.text?.trim()) {
       args.onText(e.result.text.trim());
@@ -69,7 +91,7 @@ export function startAzureDictation(args: {
     end(e?.errorDetails || 'canceled');
   };
   rec.sessionStopped = () => {
-    if (stopped) return;
+    if (stopped || !aktiv) return;
     stopped = true;
     try {
       rec.close();
@@ -84,6 +106,12 @@ export function startAzureDictation(args: {
     end(String(err));
   });
   return {
+    setAktiv: (on: boolean) => {
+      if (stopped || on === aktiv) return;
+      aktiv = on;
+      if (on) rec.startContinuousRecognitionAsync(undefined, () => {});
+      else rec.stopContinuousRecognitionAsync(undefined, () => {});
+    },
     stop: () => {
       if (stopped) return;
       stopped = true;

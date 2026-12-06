@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/api-auth";
-import { coachLiveEnabledFor, simulationEnabled } from "@/lib/simulation/flags";
-import { publicScenario, publicScenarios } from "@/lib/simulation/scenarios";
+import { coachLangrolle, coachLiveEnabledFor, simulationEnabled } from "@/lib/simulation/flags";
+import { azureTtsConfigured } from "@/lib/server/azure-tts";
+import { isCostCapAdmin } from "@/lib/server/cost-cap";
+import { publicLangrollen, publicScenario, publicScenarios } from "@/lib/simulation/scenarios";
 import { getScenarioForUser, listScenariosForUser } from "@/lib/server/scenario-store";
 import { requireWorkspaceAdmin } from "@/lib/server/scenario-admin";
 import { weakestObservedSkill, type SkillRatingLike } from "@/lib/simulation/empfehlung";
@@ -114,7 +116,11 @@ export async function GET(req: NextRequest) {
     aufraeumenAnstossen();
     return NextResponse.json({
       ok: true,
-      scenarios: [...publicScenarios(), ...workspaceScenarios].map((s) => ({ ...s, liveAvailable: coachLiveEnabledFor(s.id) })),
+      scenarios: [
+        // 06.12.2026: Rollenspiele mit langer Rolle zuerst, nur für Betreiber-Konten (Schalter COACH_LANGROLLE).
+        ...(coachLangrolle(isCostCapAdmin(auth.email)) ? publicLangrollen().map((s) => ({ ...s, liveAvailable: azureTtsConfigured() })) : []),
+        ...[...publicScenarios(), ...workspaceScenarios].map((s) => ({ ...s, liveAvailable: coachLiveEnabledFor(s.id) })),
+      ],
       recent,
       insight,
       played,

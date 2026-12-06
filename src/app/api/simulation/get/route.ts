@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/api-auth";
 import { coachLiveEnabledFor, simulationEnabled } from "@/lib/simulation/flags";
+import { azureTtsConfigured } from "@/lib/server/azure-tts";
 import { getSimulation } from "@/lib/server/simulation-store";
 import { publicScenario } from "@/lib/simulation/scenarios";
 import { getScenarioForUser, hasOpenFreeTestEval } from "@/lib/server/scenario-store";
@@ -54,7 +55,8 @@ export async function GET(req: NextRequest) {
     // Seite (/simulation/[simId]) braucht Titel/Persona ohne Katalog-Fetch.
     // Live-Prüfung 12.11.2026: `liveAvailable` wie in `start` und im Katalog, am Szenario und am Lauf. Sonst fehlte
     // beim Fortsetzen eines Laufs, dessen Szenario nicht im geladenen Katalog steht, die Wahl „Sprechen“.
-    const liveAvailable = coachLiveEnabledFor(doc.scenarioId);
+    // 06.12.2026: Rollenspiele mit langer Rolle sprechen über die Kette; dafür zählen die Sprachdienste.
+    const liveAvailable = scenarioFull?.rolleLang ? azureTtsConfigured() : coachLiveEnabledFor(doc.scenarioId);
     const avatarProbe = avatarWege(isCostCapAdmin(auth.email));
     // Wie in `start`: Steht der freie Probelauf dieses Szenarios noch offen, nennt der Dialog vor der Auswertung keinen Credit.
     const freeEval = await hasOpenFreeTestEval(auth.uid, auth.oid, doc.scenarioId).catch(() => false);

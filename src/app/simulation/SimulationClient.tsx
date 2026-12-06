@@ -90,7 +90,8 @@ import { WegWahl } from './sprechen/WegWahl';
 import { mikroHinweisBestaetigen, mikroHinweisBestaetigt } from './sprechen/mikro-hinweis';
 import { GespraechsBlasen, PersonaAvatar, cx } from './sprechen/teile';
 import { useDiktat } from './sprechen/useDiktat';
-import { useLiveGespraech } from './sprechen/useLiveGespraech';
+import { useKettenGespraech } from './sprechen/useKettenGespraech';
+import { useLiveGespraech, type LiveGespraechOptions } from './sprechen/useLiveGespraech';
 
 /** Wirkungsrichtungen in fester Anzeige-Reihenfolge (Blueprint §2.1). */
 const CATEGORY_ORDER = [
@@ -124,7 +125,13 @@ interface PublicScenario {
     approachHints?: string[];
     expectation?: string;
     factVisuals?: FactVisual[];
+    /** 06.12.2026: ausführliches Briefing (ganze Fallakte), Abschnitte mit Überschrift und Absätzen. */
+    langtext?: Array<{ titel: string; absaetze: string[] }>;
   };
+  /** 06.12.2026: Sprechweg „Kette“ (Spracherkennung → Sonnet → Stimme) bei Rollenspielen mit langer Rolle. */
+  sprechweg?: 'kette';
+  /** Porträt eines anderen eingebauten Rollenspiels. */
+  portraitVon?: string;
   competencies: { key: string; label: string; weight?: number }[];
   /** Paket 4: Das Szenario erlaubt das Sprachgespräch (Katalog). Nur dann gibt es die Wahl „Sprechen“. */
   liveAvailable?: boolean;
@@ -433,8 +440,8 @@ function isMein(s: { id: string }): boolean {
 }
 
 /** Welle 3: Varianten teilen das Porträt ihres Grundszenarios. */
-function portraitOf(s: { id: string; variante?: { von: string } }): string {
-  return s.variante?.von ?? s.id;
+function portraitOf(s: { id: string; variante?: { von: string }; portraitVon?: string }): string {
+  return s.portraitVon ?? s.variante?.von ?? s.id;
 }
 
 // UX-W3 (01.10., Status-Wörterbuch): Schwierigkeit ist kein Status — eine Farbe, Punkte statt Ampel.
@@ -623,7 +630,7 @@ export default function SimulationClient() {
 
   // Sprachgespräch (Owner-GO 28.10.2026, N4-231): Die Rolle hört und spricht selbst, die Mitschrift beider Seiten
   // läuft mit. Seit Paket 4 der erste Weg: Start im Briefing mit „Sprechen“, davor der Mikrofon-Check.
-  const live = useLiveGespraech({
+  const sprechOptionen: LiveGespraechOptions = {
     simId,
     avatar: avatarWeg,
     onTurn: (turn) => {
@@ -662,7 +669,21 @@ export default function SimulationClient() {
     },
     voiceText,
     texte: { genericError: ts.genericError, voiceLost: ts.voiceLost },
+  };
+  const liveModell = useLiveGespraech(sprechOptionen);
+  // 06.12.2026 (Blueprint 7.4): Rollenspiele mit langer Rolle sprechen über die Kette Spracherkennung → Sonnet →
+  // Stimme. Gleiche Schnittstelle wie das Live-Modell; Mikrofon-Check und Sprechansicht bleiben dieselben.
+  const kette = useKettenGespraech({
+    ...sprechOptionen,
+    lang: speechLang,
+    locale: convoLocale,
+    voice: scenario?.persona.voice,
+    // Die Uhr stand während des Mikrofon-Checks; mit dem Start des Gesprächs läuft sie.
+    onReady: () => {
+      if (!timeoutOpen) void setzePause(false);
+    },
   });
+  const live = scenario?.sprechweg === 'kette' ? kette : liveModell;
 
   // Diktat: Gesprochenes wird ans Eingabefeld ANGEHÄNGT (nichts überschreiben). Es startet nie das Sprachgespräch.
   const diktat = useDiktat({
@@ -800,6 +821,11 @@ export default function SimulationClient() {
     void setzePause(false);
   }
 
+  /** Sprechweg „Kette“ (06.12.2026): der erste Satz der Rolle, den die Kette hörbar macht (das Live-Modell braucht ihn nicht). */
+  function eroeffnungsText(): string | undefined {
+    return turns.length && turns[0].role === 'persona' ? turns[0].text : undefined;
+  }
+
   /** Paket 4: „Schreiben“ ist jederzeit erreichbar (Menü, Mikrofon-Check); das Sprachgespräch wird sauber getrennt. */
   function wechsleZuSchreiben() {
     stopLive();
@@ -823,7 +849,7 @@ export default function SimulationClient() {
     stopLive();
     setError(null);
     live.vorbereiten();
-    void live.start({ eroeffnung: !turns.some((x) => x.role === 'user'), avatar: wahl === 'aus' ? null : wahl });
+    void live.start({ eroeffnung: !turns.some((x) => x.role === 'user'), avatar: wahl === 'aus' ? null : wahl, eroeffnungsText: eroeffnungsText() });
   }
   /**
    * Paket 4: „Sprechen“ aus dem Chat. Lief der Mikrofon-Check auf dieser Seite schon, verbindet es gleich; sonst
@@ -837,13 +863,13 @@ export default function SimulationClient() {
     setMikroAusKlick(true);
     setWeg('sprechen');
     merkeWeg('sprechen');
-    if (mikroGeprueft) void live.start({ eroeffnung: !turns.some((x) => x.role === 'user') });
+    if (mikroGeprueft) void live.start({ eroeffnung: !turns.some((x) => x.role === 'user'), eroeffnungsText: eroeffnungsText() });
   }
   /** „Los geht's“ im Mikrofon-Check. S1: Die Rolle eröffnet hörbar, solange die Person noch nichts gesagt hat. */
   function sprechenLos() {
     live.vorbereiten();
     setMikroGeprueft(true);
-    void live.start({ eroeffnung: !turns.some((x) => x.role === 'user') });
+    void live.start({ eroeffnung: !turns.some((x) => x.role === 'user'), eroeffnungsText: eroeffnungsText() });
   }
   /**
    * Der große Mikrofon-Knopf der Sprechansicht. S6: Steht die Verbindung, schaltet er stumm, ohne aufzulegen.
@@ -856,7 +882,7 @@ export default function SimulationClient() {
     }
     setError(null);
     live.vorbereiten();
-    void live.start({ eroeffnung: !turns.some((x) => x.role === 'user') });
+    void live.start({ eroeffnung: !turns.some((x) => x.role === 'user'), eroeffnungsText: eroeffnungsText() });
   }
 
   /** Laufende Sprachausgabe stoppen. */
@@ -1143,7 +1169,8 @@ export default function SimulationClient() {
 
   async function startSimulation(s: PublicScenario, withFocus?: string | null, wegStart: Weg = weg) {
     // Paket 4, C30: Der Tonweg entsteht im Klick selbst, noch vor dem ersten Warten (iOS gibt den Ton sonst nicht frei).
-    if (wegStart === 'sprechen') live.vorbereiten();
+    const sprechweg = s.sprechweg === 'kette' ? kette : liveModell;
+    if (wegStart === 'sprechen') sprechweg.vorbereiten();
     setStarting(true);
     setError(null);
     // Fokus aus dem Briefing (U19: dort sichtbar und entfernbar) oder vom Neustart desselben Szenarios.
@@ -1189,7 +1216,10 @@ export default function SimulationClient() {
       setMikroAusKlick(true);
       setView('chat');
       // Sprechen: zuerst der Mikrofon-Check. Lief er auf dieser Seite schon, eröffnet die Rolle gleich hörbar.
-      if (wegStart === 'sprechen' && mikroGeprueft) void live.start({ eroeffnung: true, simId: json.simulation.id });
+      if (wegStart === 'sprechen' && mikroGeprueft) {
+        const erste = json.simulation.turns?.[0];
+        void sprechweg.start({ eroeffnung: true, simId: json.simulation.id, eroeffnungsText: erste?.role === 'persona' ? erste.text : undefined });
+      }
     } catch {
       stopLive();
       setError(ts.genericError);
@@ -2543,6 +2573,19 @@ export default function SimulationClient() {
                     ))}
                   </ul>
                 </section>
+                {/* 06.12.2026: ausführliches Briefing (ganze Fallakte) bei Rollenspielen mit langer Rolle. */}
+                {b.langtext?.map((a, idx) => (
+                  <section key={`lang-${idx}`} className="border-t border-border pt-4">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-1">{a.titel}</h3>
+                    <div className="space-y-2">
+                      {a.absaetze.map((p, pi) => (
+                        <p key={pi} className="text-sm leading-relaxed">
+                          {p}
+                        </p>
+                      ))}
+                    </div>
+                  </section>
+                ))}
                 {b.factVisuals && b.factVisuals.length > 0 ? (
                   <section>
                     <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground mb-2">
@@ -2825,6 +2868,18 @@ export default function SimulationClient() {
             ))}
           </ul>
         </div>
+        {b.langtext?.map((a, idx) => (
+          <details key={`lang-${idx}`} className="rounded-lg border border-border px-3 py-2">
+            <summary className="cursor-pointer text-xs font-semibold uppercase tracking-wide text-muted-foreground">{a.titel}</summary>
+            <div className="mt-2 space-y-2">
+              {a.absaetze.map((p, pi) => (
+                <p key={pi} className="leading-relaxed">
+                  {p}
+                </p>
+              ))}
+            </div>
+          </details>
+        ))}
         {b.factVisuals && b.factVisuals.length > 0 ? (
           <div>
             <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">{ts.factSheet}</div>

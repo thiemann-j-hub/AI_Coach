@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { runPersonaTurn, type PersonaTimeSignal } from "@/ai/flows/simulation-persona";
+import { hatLangeRolle, rolleLangAntwort } from "@/ai/flows/simulation-rolle-lang";
 import { beobachteRegie, offeneRegieNotiz, regieStageNote } from "@/ai/flows/simulation-regie";
 import { endeAbgelehntNote, ersterVorfall, pruefeEnde, zielVerfrueht, type EndeAblehnung } from "@/ai/flows/simulation-ende-pruefung";
 import { requireAuth } from "@/lib/api-auth";
@@ -45,7 +46,7 @@ const requestSchema = z.object({
  * Warum der Lauf keinen Zug (mehr) annimmt. Gilt beim Einstieg und noch einmal am frischen Lauf direkt vor dem
  * Speichern (Paket 2, C3, 12.11.2026): Wurde der Lauf beendet, während die Rolle antwortete, bleibt er beendet.
  */
-function zugSperre(doc: SimulationDoc): NextResponse | null {
+function zugSperre(doc: SimulationDoc, maxBeitraege: number = SIM_MAX_USER_TURNS): NextResponse | null {
   if (doc.status !== "active") {
     return NextResponse.json({ ok: false, code: "ALREADY_FINISHED" }, { status: 409 });
   }
@@ -58,7 +59,7 @@ function zugSperre(doc: SimulationDoc): NextResponse | null {
   if (doc.closedByPersona) {
     return NextResponse.json({ ok: false, code: "ENDED", ende: doc.closedByPersona }, { status: 409 });
   }
-  if (countUserTurns(doc.turns) >= SIM_MAX_USER_TURNS) {
+  if (countUserTurns(doc.turns) >= maxBeitraege) {
     return NextResponse.json({ ok: false, code: "TURN_LIMIT" }, { status: 409 });
   }
   return null;
@@ -96,12 +97,14 @@ export async function POST(req: NextRequest) {
     if (!doc) {
       return NextResponse.json({ ok: false, code: "NOT_FOUND" }, { status: 404 });
     }
-    const gesperrt = zugSperre(doc);
-    if (gesperrt) return gesperrt;
     const scenario = await getScenarioForUser(auth.uid, doc.scenarioId, auth.oid);
     if (!scenario) {
       return NextResponse.json({ ok: false, code: "UNKNOWN_SCENARIO" }, { status: 410 });
     }
+    // 06.12.2026: Lange Übungen haben ihre eigene Obergrenze der Beiträge.
+    const maxBeitraege = scenario.maxUserTurns ?? SIM_MAX_USER_TURNS;
+    const gesperrt = zugSperre(doc, maxBeitraege);
+    if (gesperrt) return gesperrt;
 
     // Zeitbox (Synthesia-Muster): ab ~80 % streut die Persona EINMAL beiläufig
     // ein, dass sie gleich los muss; ist die Zeit um, beantwortet sie den
@@ -134,8 +137,12 @@ export async function POST(req: NextRequest) {
     // Spielbuch (Owner-GO 28.10.): aus dem Zwischenspeicher; fehlt es, entsteht es im Hintergrund.
     // 06.12.2026: freie Rolle (am Lauf vermerkt): kurze Anweisung ohne Spielbuch, ohne Stufe und ohne Notizen des
     // Beobachters. Er läuft weiter mit, für die Auswertung und für die Prüfung des Endes.
+    // 06.12.2026 (Blueprint Nachtrag 2 und 3): Rollenspiele mit langer Rolle spielt Claude Sonnet mit Rahmen, Rolle und
+    // Verhaltenssätzen. Für sie gibt es kein Spielbuch, keinen Beobachter und keine Ende-Prüfung; die Person oder die
+    // Zeit beendet das Gespräch.
+    const lang = hatLangeRolle(scenario);
     const frei = doc.rolle === "frei";
-    const spielbuch = frei ? null : await ensureSpielbuch(scenario);
+    const spielbuch = frei || lang ? null : await ensureSpielbuch(scenario);
     // Welle 2: Regie-Notiz des Beobachters vom VORIGEN Zug (ein Zug Verzögerung, keine Wartezeit).
     const offeneNotiz = frei ? null : offeneRegieNotiz(doc.regie);
     const regieNotiz = offeneNotiz ? regieStageNote(scenario, offeneNotiz) : null;
@@ -143,7 +150,28 @@ export async function POST(req: NextRequest) {
     const stufe = frei ? null : coachRegieOn() ? (doc.regie?.length ? doc.regie[doc.regie.length - 1].stufe : 0) : null;
     const now = new Date().toISOString();
     const turnsMitNutzer = [...doc.turns, { role: "user" as const, text: d.message, ts: now }];
-    const [result, regie] = await Promise.all([
+    const [result, regie] = lang
+      ? ([
+          {
+            reply: (
+              await withRetry(
+                () =>
+                  rolleLangAntwort({
+                    scenario,
+                    turns: doc.turns,
+                    userMessage: d.message,
+                    convoLocale: doc.convoLocale,
+                    hardness: doc.hardness,
+                    timeSignal,
+                  }),
+                { ms: LLM_TIMEOUT_MS, label: "claude-rolle-lang", retries: 0 }
+              )
+            ).reply,
+            ende: null,
+          },
+          null,
+        ] as const)
+      : await Promise.all([
       withRetry(
         () =>
           runPersonaTurn({
@@ -216,7 +244,7 @@ export async function POST(req: NextRequest) {
     let sperre = null as NextResponse | null;
     let erstesWort = false;
     const saved = await updateSimulation(auth.uid, d.simId, (lauf) => {
-      sperre = zugSperre(lauf);
+      sperre = zugSperre(lauf, maxBeitraege);
       if (sperre) return false;
       erstesWort = countUserTurns(lauf.turns) === 0;
       lauf.turns.push({ role: "user", text: d.message, ts: now }, { role: "persona", text: antwort, ts: antwortTs });
@@ -266,7 +294,7 @@ export async function POST(req: NextRequest) {
       ok: true,
       reply: antwort,
       turnCount: saved.turns.length,
-      userTurnsLeft: SIM_MAX_USER_TURNS - countUserTurns(saved.turns),
+      userTurnsLeft: maxBeitraege - countUserTurns(saved.turns),
       timeUp: saved.closedByTime === true,
       // Welle 2: die Rolle hat das Gespräch beendet — der Client zeigt den Hinweis und geht zur Auswertung.
       ...(geprueftesEnde ? { ende: geprueftesEnde } : {}),

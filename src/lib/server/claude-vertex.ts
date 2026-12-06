@@ -121,6 +121,113 @@ export async function claudeMessage(p: {
   throw new Error(`Claude ${model}@${region}: ${lastError}`);
 }
 
+export interface ClaudeStromErgebnis {
+  text: string;
+  /** Erstes Textstück nach so vielen Millisekunden (null: es kam kein Text). */
+  ersterTextMs: number | null;
+  ms: number;
+  stop: string;
+  tokens: { prompt?: number; cacheLesen?: number; output?: number };
+  model: string;
+  region: string;
+}
+
+/**
+ * Gestreamte Antwort im laufenden Gespräch (06.12.2026, lange Rolle): Claude antwortet als Wechselrede, der Text
+ * kommt stückweise über `onText`. Die Anweisung trägt eine Cache-Marke, damit die lange Rolle ab dem zweiten Zug
+ * nicht neu verrechnet und schneller gelesen wird. Kein Denken vor der Antwort (bei Sonnet 5.5: `between_tools`
+ * mit geringem Aufwand; ganz abschalten lässt es sich dort nicht). Bei 429/5xx VOR dem ersten Text ein zweiter
+ * Versuch; danach wirft die Funktion.
+ */
+export async function claudeStrom(p: {
+  system: string;
+  messages: Array<{ role: "user" | "assistant"; content: string }>;
+  model: string;
+  maxTokens?: number;
+  region?: string;
+  signal?: AbortSignal;
+  onText?(stueck: string): void;
+}): Promise<ClaudeStromErgebnis> {
+  const region = p.region ?? claudeRegion();
+  const project = (process.env.VERTEX_PROJECT ?? "").trim();
+  if (!project) throw new Error("VERTEX_PROJECT fehlt (Claude über Vertex)");
+  const url = `https://${claudeHost(region)}/v1/projects/${project}/locations/${region}/publishers/anthropic/models/${p.model}:streamRawPredict`;
+  const body = JSON.stringify({
+    anthropic_version: "vertex-2023-10-16",
+    max_tokens: p.maxTokens ?? 600,
+    stream: true,
+    system: [{ type: "text", text: p.system, cache_control: { type: "ephemeral" } }],
+    messages: p.messages,
+    thinking: { type: "between_tools" },
+    output_config: { effort: "low" },
+  });
+  let lastError = "";
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const t0 = Date.now();
+    const token = await accessToken();
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body,
+      signal: p.signal,
+    });
+    if (!res.ok || !res.body) {
+      const raw = await res.text().catch(() => "");
+      lastError = `HTTP ${res.status}: ${raw.replace(/\s+/g, " ").slice(0, 200)}`;
+      const retryable = res.status === 429 || res.status >= 500;
+      if (!retryable || attempt === 3) break;
+      await new Promise((r) => setTimeout(r, 1500 * attempt));
+      continue;
+    }
+    let text = "";
+    let ersterTextMs: number | null = null;
+    let stop = "";
+    let usage: { input_tokens?: number; cache_read_input_tokens?: number; output_tokens?: number } = {};
+    let puffer = "";
+    const dec = new TextDecoder();
+    for await (const stueck of res.body as unknown as AsyncIterable<Uint8Array>) {
+      puffer += dec.decode(stueck, { stream: true });
+      let i: number;
+      while ((i = puffer.indexOf("\n")) >= 0) {
+        const zeile = puffer.slice(0, i).trim();
+        puffer = puffer.slice(i + 1);
+        if (!zeile.startsWith("data:")) continue;
+        let ev: {
+          type?: string;
+          message?: { usage?: typeof usage };
+          usage?: typeof usage;
+          delta?: { type?: string; text?: string; stop_reason?: string };
+        };
+        try {
+          ev = JSON.parse(zeile.slice(5));
+        } catch {
+          continue;
+        }
+        if (ev.type === "message_start" && ev.message?.usage) usage = { ...usage, ...ev.message.usage };
+        if (ev.type === "message_delta") {
+          if (ev.delta?.stop_reason) stop = ev.delta.stop_reason;
+          if (ev.usage) usage = { ...usage, ...ev.usage };
+        }
+        if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta" && ev.delta.text) {
+          if (ersterTextMs == null) ersterTextMs = Date.now() - t0;
+          text += ev.delta.text;
+          p.onText?.(ev.delta.text);
+        }
+      }
+    }
+    return {
+      text: text.trim(),
+      ersterTextMs,
+      ms: Date.now() - t0,
+      stop,
+      tokens: { prompt: usage.input_tokens, cacheLesen: usage.cache_read_input_tokens, output: usage.output_tokens },
+      model: p.model,
+      region,
+    };
+  }
+  throw new Error(`Claude ${p.model}@${region}: ${lastError}`);
+}
+
 /**
  * Strukturierte Antwort (Welle 1, Richter): Claude bekommt ein Werkzeug mit dem gegebenen JSON-Schema.
  * Erzwungener Aufruf (tool_choice tool/any) ist bei Opus 5.5 mit Denken nicht erlaubt (HTTP 400, 30.10.),

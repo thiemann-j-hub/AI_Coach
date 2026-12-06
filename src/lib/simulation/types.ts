@@ -110,6 +110,12 @@ export interface CandidateBriefing {
   approachHints?: string[];
   /** Ein Satz »Was dich erwartet« — stimmt aufs Gegenüber ein, ohne zu spoilern. */
   expectation?: string;
+  /**
+   * Ausführliches Briefing (06.12.2026, Blueprint Nachtrag 3): die ganze Fallakte aus Sicht der lernenden Person,
+   * wie die Teilnehmer-Instruktion eines Assessment-Centers. Abschnitte mit Überschrift und Absätzen. Die Tabellen
+   * stehen weiter in `factVisuals`. Optional: Die bisherigen Rollenspiele kommen mit dem kurzen Briefing aus.
+   */
+  langtext?: Array<{ titel: string; absaetze: string[] }>;
 }
 
 /**
@@ -235,6 +241,19 @@ export interface SimulationScenario {
   candidateBriefing: CandidateBriefing;
   personaDna: PersonaDna;
   assessment: SimulationAssessment;
+  /**
+   * Lange Rolle (06.12.2026, Blueprint Nachtrag 2 und 3): die Rolle als Fließtext nach Art des Assessment-Centers.
+   * Der Server setzt die Anweisung zusammen aus dem festen Rahmen, `ansprache`, `rolle`, `verhalten` (höchstens
+   * acht Sätze) und dem Schlusssatz zur Länge (src/ai/flows/simulation-rolle-lang.ts). Solche Rollenspiele spielt
+   * Claude Sonnet; Spielbuch, Öffnungsstufen, Zwischenrufe und die Ende-Prüfung entfallen. Verlässt NIE den Server.
+   */
+  rolleLang?: { ansprache: string; rolle: string; verhalten: string[] };
+  /** Nur für Betreiber-Konten sichtbar und startbar (Schalter COACH_LANGROLLE), solange der Owner nicht abgenommen hat. */
+  nurBetreiber?: boolean;
+  /** Porträt eines anderen eingebauten Rollenspiels verwenden (Id), solange es kein eigenes gibt. */
+  portraitVon?: string;
+  /** Eigene Obergrenze der Beiträge je Gespräch (Standard SIM_MAX_USER_TURNS); für lange Übungen. */
+  maxUserTurns?: number;
 }
 
 /** Projektion ohne personaDna — das Einzige, was API-Routen ausliefern dürfen. */
@@ -254,6 +273,13 @@ export interface PublicSimulationScenario {
   variante?: { von: string; name: { de: string; en: string } };
   candidateBriefing: CandidateBriefing;
   competencies: SimRubricCompetency[];
+  /**
+   * Sprechweg „Kette“ (06.12.2026): Spracherkennung → Sonnet → Stimme, Satz für Satz, statt des Live-Modells.
+   * Gesetzt bei Rollenspielen mit langer Rolle.
+   */
+  sprechweg?: "kette";
+  portraitVon?: string;
+  maxUserTurns?: number;
 }
 
 export interface SimulationTurn {

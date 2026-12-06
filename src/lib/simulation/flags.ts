@@ -117,6 +117,23 @@ export function coachRolleFrei(istBetreiber: boolean, env: Record<string, string
   return istBetreiber;
 }
 
+/**
+ * Lange Rolle (06.12.2026, Blueprint Nachtrag 2 und 3): Rollenspiele mit der Rolle als Fließtext nach Art des
+ * Assessment-Centers, gespielt von Claude Sonnet, gesprochen über die Kette Spracherkennung → Sonnet → Stimme.
+ *   COACH_LANGROLLE = admin (Standard: nur Betreiber-Konten sehen und starten sie) | on (alle) | off (niemand)
+ */
+export function coachLangrolle(istBetreiber: boolean, env: Record<string, string | undefined> = process.env): boolean {
+  const raw = (env.COACH_LANGROLLE ?? "admin").trim().toLowerCase();
+  if (raw === "on") return true;
+  if (raw === "off") return false;
+  return istBetreiber;
+}
+
+/** Modell der langen Rolle. COACH_ROLLE_MODEL, Standard claude-sonnet-5-5 (EU-Mehrfachregion wie der Richter). */
+export function coachRolleModel(env: Record<string, string | undefined> = process.env): string {
+  return (env.COACH_ROLLE_MODEL ?? "").trim() || "claude-sonnet-5-5";
+}
+
 export function coachSpielbuchOn(env: Record<string, string | undefined> = process.env): boolean {
   return (env.COACH_SPIELBUCH ?? "on").trim().toLowerCase() !== "off";
 }

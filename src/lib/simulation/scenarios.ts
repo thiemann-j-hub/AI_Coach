@@ -15,6 +15,7 @@ import { anker } from "./faehigkeiten";
 import { WELLE3_SCENARIOS } from "./scenarios-welle3";
 import { WELLE3_VARIANTEN, altVarianten } from "./scenarios-varianten";
 import { WELLE4_SCENARIOS } from "./scenarios-welle4";
+import { LANGROLLEN_SCENARIOS } from "./scenarios-ac";
 import { coachFaehigkeitenOn } from "./flags";
 import type {
   PublicSimulationScenario,
@@ -1362,7 +1363,15 @@ export function mitAnkerRueckweg(s: SimulationScenario): SimulationScenario {
 
 export function getScenario(id: string): SimulationScenario | null {
   const s = SIMULATION_SCENARIOS.find((x) => x.id === id);
-  return s ? mitAnkerRueckweg(s) : null;
+  if (s) return mitAnkerRueckweg(s);
+  // 06.12.2026: Rollenspiele mit langer Rolle stehen nicht im allgemeinen Katalog (nur Betreiber-Konten sehen sie),
+  // sind über ihre Id aber auffindbar: Lauf, Auswertung und Verlauf brauchen sie.
+  return LANGROLLEN_SCENARIOS.find((x) => x.id === id) ?? null;
+}
+
+/** 06.12.2026: Rollenspiele mit langer Rolle für den Katalog der Betreiber-Konten (öffentliche Projektion). */
+export function publicLangrollen(): PublicSimulationScenario[] {
+  return LANGROLLEN_SCENARIOS.map(publicScenario);
 }
 
 /** Einzige erlaubte Client-Projektion: personaDna wird hart entfernt. */
@@ -1382,6 +1391,10 @@ export function publicScenario(s: SimulationScenario): PublicSimulationScenario 
     ...(s.variante ? { variante: s.variante } : {}),
     candidateBriefing: s.candidateBriefing,
     competencies: s.assessment.competencies,
+    // 06.12.2026: lange Rolle → Sprechweg „Kette“. Die Rolle selbst (`rolleLang`) bleibt wie die DNA auf dem Server.
+    ...(s.rolleLang ? { sprechweg: "kette" as const } : {}),
+    ...(s.portraitVon ? { portraitVon: s.portraitVon } : {}),
+    ...(s.maxUserTurns ? { maxUserTurns: s.maxUserTurns } : {}),
   };
 }
 

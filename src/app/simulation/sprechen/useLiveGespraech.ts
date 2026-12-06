@@ -94,8 +94,10 @@ export interface LiveGespraech {
   /**
    * `simId`: nur direkt nach dem Start nötig, solange die Seite den neuen Lauf noch nicht gezeichnet hat.
    * `avatar` (Avatar-Probe): Wunsch für diese und die folgenden Verbindungen, wenn er im selben Klick gewechselt hat.
+   * `eroeffnungsText` (Sprechweg „Kette“, 06.12.2026): der erste Satz der Rolle, den die Kette hörbar macht; das
+   * Live-Modell braucht ihn nicht.
    */
-  start(o?: { eroeffnung?: boolean; simId?: string; avatar?: AvatarWahl }): Promise<void>;
+  start(o?: { eroeffnung?: boolean; simId?: string; avatar?: AvatarWahl; eroeffnungsText?: string }): Promise<void>;
   stop(): void;
   setStumm(on: boolean): void;
   setTonAus(on: boolean): void;
