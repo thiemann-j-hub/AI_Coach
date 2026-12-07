@@ -6,14 +6,9 @@
  * über das Live-Modell (useLiveGespraech). Der Hook hat dieselbe Schnittstelle, damit Mikrofon-Check und
  * Sprechansicht unverändert bleiben.
  *
- * Ablauf je Antwort:
- *   1. Die Person spricht. Azure (Westeuropa) schreibt im Browser mit; der Zwischenstand läuft in der Mitschrift.
- *   2. Redeende: Wirkt der Satz fertig, geht er nach rund einer Sekunde an den Server; wirkt er angefangen, wartet
- *      die Rolle länger (src/lib/simulation/kette-regeln.ts).
- *   3. `/api/simulation/sprechzug` streamt die Antwort: jeden Satz als Text und als Tonstück.
- *   4. Redet die Person hinein, ist die Stimme sofort still. Der nächste Zug nennt dem Server, wie viele Sätze zu
- *      hören waren; im Verlauf steht nur das.
- * Was das Mikrofon von der Stimme der Rolle aufnimmt (Lautsprecher), zählt nicht als Beitrag (`istEcho`).
+ * Die Gesprächsführung (wann ein Beitrag an den Server geht, wann die Rolle hörbar wird, Hineinreden, Reihenfolge
+ * der Züge) steht ohne React in src/lib/simulation/kette-steuerung.ts und ist dort getestet. Dieser Hook verbindet
+ * sie mit der Azure-Erkennung (Westeuropa), der Tonwiedergabe (src/lib/kette-ton.ts) und der Oberfläche.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authFetch } from '@/lib/api-client';
@@ -21,7 +16,8 @@ import type { AzureDictation } from '@/lib/azure-stt';
 import { createKettenTon, type KettenTon } from '@/lib/kette-ton';
 import { createLiveAudio, liveAudioSupported, type LiveAudio } from '@/lib/live-audio';
 import type { ApiFailureBody } from '@/lib/simulation/api-failure';
-import { istEcho, leseEreignisse, tonBytes, unterbrichtDieRolle, wartezeitMs } from '@/lib/simulation/kette-regeln';
+import { SEGMENT_STILLE_MS } from '@/lib/simulation/kette-regeln';
+import { KettenSteuerung } from '@/lib/simulation/kette-steuerung';
 import { dictationEndMessage } from '@/lib/simulation/live-failure';
 import type { LiveGespraech, LiveGespraechOptions } from './useLiveGespraech';
 
@@ -34,44 +30,20 @@ export interface KettenGespraechOptions extends LiveGespraechOptions {
   voice?: string;
 }
 
-/** So lange nach dem Ende der Stimme kann ihr Nachhall noch als erkannter Text ankommen. */
-const NACHHALL_MS = 2500;
-
-interface LaufendeAntwort {
-  saetze: string[];
-  tonErhalten: number;
-  fertig: boolean;
-  timeUp: boolean;
-  userTurnsLeft: number;
-  gemeldet: boolean;
-}
-
 export function useKettenGespraech(options: KettenGespraechOptions): LiveGespraech {
   const opts = useRef(options);
   opts.current = options;
 
-  const wantRef = useRef(false);
-  const laufRef = useRef<string | null>(null);
   const startingRef = useRef(false);
   const erkennungRef = useRef<AzureDictation | null>(null);
   const tonRef = useRef<KettenTon | null>(null);
   /** Tonweg des Mikrofon-Checks; mit dem Start des Gesprächs gibt er das Mikrofon an die Erkennung ab. */
   const checkRef = useRef<LiveAudio | null>(null);
-  const abbruchRef = useRef<AbortController | null>(null);
-  const antwortRef = useRef<LaufendeAntwort | null>(null);
-  /** Text, den die Rolle gerade spricht oder zuletzt gesprochen hat (für die Echo-Prüfung). */
-  const rollenTextRef = useRef('');
-  /** Gesammelter eigener Beitrag bis zum Absenden. */
-  const beitragRef = useRef('');
-  const warteRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Nach einer Unterbrechung: so viele Sätze der vorigen Antwort waren zu hören. */
-  const gehoertRef = useRef<number | null>(null);
-  const stummRef = useRef(false);
-  const tonAusRef = useRef(false);
-  const pausiertRef = useRef(false);
   const eroeffnetRef = useRef<string | null>(null);
-  /** Zeitpunkt, zu dem die Stimme der Rolle zuletzt verstummte: Ihr Nachhall im Mikrofon kommt kurz danach noch an. */
-  const tonEndeRef = useRef(0);
+  /** Das Gespräch ist gewollt (für das Ende der Erkennung: gewollt oder abgebrochen). */
+  const wantRef = useRef(false);
+  const stummRef = useRef(false);
+  const pausiertRef = useRef(false);
 
   const [state, setState] = useState<'off' | 'connecting' | 'on'>('off');
   const [busy, setBusy] = useState(false);
@@ -82,221 +54,65 @@ export function useKettenGespraech(options: KettenGespraechOptions): LiveGesprae
   const [spricht, setSpricht] = useState(false);
   const [denkt, setDenkt] = useState(false);
 
-  const warteAus = () => {
-    if (warteRef.current) clearTimeout(warteRef.current);
-    warteRef.current = null;
-  };
-
-  /** Die Antwort der Rolle in den Verlauf geben (einmal), sobald sie gehört oder unterbrochen ist. */
-  const meldeAntwort = useCallback((text: string) => {
-    const a = antwortRef.current;
-    if (!a || a.gemeldet) return;
-    a.gemeldet = true;
-    antwortRef.current = null;
-    setPersona('');
-    setDenkt(false);
-    if (text.trim()) {
-      opts.current.onTurn({ user: null, persona: text.trim(), userTurnsLeft: a.userTurnsLeft, timeUp: a.timeUp, ended: false });
-    }
-    if (a.timeUp) {
-      // Die Rolle hat sich verabschiedet: Es bleibt nur die Auswertung, das Mikrofon geht aus.
-      wantRef.current = false;
-      try {
-        erkennungRef.current?.stop();
-      } catch {
-        /* schon gestoppt */
-      }
-      erkennungRef.current = null;
-      setState('off');
-      setYou('');
-      opts.current.onBanner('timeUp');
-    }
-  }, []);
-
-  /** Ist die Antwort vollständig angekommen und zu Ende gespielt, geht sie in den Verlauf. */
-  const pruefeAbschluss = useCallback(() => {
-    const a = antwortRef.current;
-    if (!a || !a.fertig) return;
-    const tonOffen = !tonAusRef.current && a.tonErhalten < a.saetze.length;
-    if (tonOffen || tonRef.current?.laeuft()) return;
-    meldeAntwort(a.saetze.join(' '));
-  }, [meldeAntwort]);
-
-  /** Der Rolle ins Wort fallen: Stimme still, Antwort abbrechen, Gehörtes merken. */
-  const unterbrich = useCallback(() => {
-    const a = antwortRef.current;
-    const gehoert = tonRef.current?.stopp() ?? 0;
-    abbruchRef.current?.abort();
-    abbruchRef.current = null;
-    if (!a) return;
-    const ganz = a.fertig && gehoert >= a.saetze.length;
-    if (!ganz) gehoertRef.current = Math.min(gehoert, a.saetze.length);
-    const text = a.saetze.slice(0, gehoert).join(' ');
-    meldeAntwort(ganz || !text ? text : text + ' …');
-    setDenkt(false);
-    setPersona('');
-  }, [meldeAntwort]);
-
-  const sende = useCallback(async () => {
-    warteAus();
-    const message = beitragRef.current.trim();
-    const simId = laufRef.current;
-    if (!message || !simId || !wantRef.current) return;
-    beitragRef.current = '';
-    // Läuft noch eine Antwort, hat die Person hineingeredet: erst Ruhe, dann der neue Beitrag.
-    if (antwortRef.current) unterbrich();
-    setYou('');
-    opts.current.onError(null);
-    opts.current.onTurn({ user: message, persona: null, userTurnsLeft: 0, timeUp: false, ended: false });
-    const antwort: LaufendeAntwort = { saetze: [], tonErhalten: 0, fertig: false, timeUp: false, userTurnsLeft: 0, gemeldet: false };
-    antwortRef.current = antwort;
-    rollenTextRef.current = '';
-    setDenkt(true);
-    const abbruch = new AbortController();
-    abbruchRef.current = abbruch;
-    const gehoert = gehoertRef.current;
-    gehoertRef.current = null;
-    try {
-      const res = await authFetch('/api/simulation/sprechzug', {
-        method: 'POST',
-        body: JSON.stringify({ simId, message, ton: !tonAusRef.current, ...(gehoert != null ? { gehoertSaetze: gehoert } : {}) }),
-        signal: abbruch.signal,
-      });
-      if (!res.ok || !res.body || !(res.headers.get('content-type') ?? '').includes('text/event-stream')) {
-        const body = (await res.json().catch(() => null)) as ApiFailureBody | null;
-        if (antwortRef.current === antwort) antwortRef.current = null;
-        setDenkt(false);
-        opts.current.onApiFailure(res, body);
-        return;
-      }
-      const leser = res.body.getReader();
-      const dec = new TextDecoder();
-      let puffer = '';
-      for (;;) {
-        const { done, value } = await leser.read();
-        if (done) break;
-        puffer += dec.decode(value, { stream: true });
-        const { ereignisse, rest } = leseEreignisse(puffer);
-        puffer = rest;
-        for (const ev of ereignisse) {
-          if (antwortRef.current !== antwort) continue;
-          if (ev.t === 'satz') {
-            antwort.saetze[ev.i] = ev.text;
-            rollenTextRef.current = antwort.saetze.join(' ');
-            setPersona(rollenTextRef.current);
-            if (tonAusRef.current) setDenkt(false);
-          } else if (ev.t === 'ton') {
-            antwort.tonErhalten++;
-            if (ev.b64 && !tonAusRef.current) {
-              setDenkt(false);
-              tonRef.current?.spiele(tonBytes(ev.b64));
-            }
-          } else if (ev.t === 'fertig') {
-            // Der Server schickt alle Tonstücke vor „fertig“; was jetzt fehlt, kommt nicht mehr.
-            antwort.tonErhalten = antwort.saetze.length;
-            antwort.fertig = true;
-            antwort.timeUp = ev.timeUp === true;
-            antwort.userTurnsLeft = ev.userTurnsLeft;
-          } else if (ev.t === 'fehler') {
-            opts.current.onError(opts.current.texte.genericError);
-            antwort.tonErhalten = antwort.saetze.length;
-            antwort.fertig = true;
-          }
-        }
-        pruefeAbschluss();
-      }
-      if (antwortRef.current === antwort) {
-        // Der Strom endete ohne „fertig“ (Netz): Was da ist, zählt.
-        antwort.tonErhalten = antwort.saetze.length;
-        if (!antwort.fertig) antwort.fertig = true;
-        pruefeAbschluss();
-      }
-    } catch {
-      // Abbruch durch Hineinreden ist kein Fehler; alles andere bekommt einen Satz.
-      if (!abbruch.signal.aborted) {
-        if (antwortRef.current === antwort) {
-          antwort.tonErhalten = antwort.saetze.length;
-          antwort.fertig = true;
-          pruefeAbschluss();
-        }
-        setDenkt(false);
-        opts.current.onError(opts.current.texte.genericError);
-      }
-    } finally {
-      if (abbruchRef.current === abbruch) abbruchRef.current = null;
-    }
-  }, [pruefeAbschluss, unterbrich]);
-
-  /** Mitlaufender Zwischenstand der Erkennung. */
-  const aufZwischen = useCallback(
-    (text: string) => {
-      if (stummRef.current || pausiertRef.current) return;
-      const rolleSpricht = Boolean(antwortRef.current) || Boolean(tonRef.current?.laeuft());
-      if (rolleSpricht) {
-        if (!unterbrichtDieRolle(text, rollenTextRef.current)) return;
-        unterbrich();
-      } else if (performance.now() - tonEndeRef.current < NACHHALL_MS && istEcho(text, rollenTextRef.current)) {
-        return;
-      }
-      // Die Person spricht weiter: noch nicht absenden.
-      warteAus();
-      setYou((beitragRef.current ? beitragRef.current + ' ' : '') + text);
-    },
-    [unterbrich]
-  );
-
-  /** Ein Satzteil ist fertig erkannt. */
-  const aufText = useCallback(
-    (text: string) => {
-      if (stummRef.current || pausiertRef.current) return;
-      const rolleSpricht = Boolean(antwortRef.current) || Boolean(tonRef.current?.laeuft());
-      if (rolleSpricht) {
-        if (istEcho(text, rollenTextRef.current)) return;
-        unterbrich();
-      } else if (performance.now() - tonEndeRef.current < NACHHALL_MS && istEcho(text, rollenTextRef.current)) {
-        return;
-      }
-      beitragRef.current = (beitragRef.current ? beitragRef.current + ' ' : '') + text;
-      setYou(beitragRef.current);
-      warteAus();
-      warteRef.current = setTimeout(() => void sende(), wartezeitMs(beitragRef.current));
-    },
-    [sende, unterbrich]
-  );
-
-  const stop = useCallback(() => {
+  const beendeErkennung = () => {
     wantRef.current = false;
-    warteAus();
-    abbruchRef.current?.abort();
-    abbruchRef.current = null;
-    antwortRef.current = null;
-    beitragRef.current = '';
     try {
       erkennungRef.current?.stop();
     } catch {
       /* schon gestoppt */
     }
     erkennungRef.current = null;
-    tonRef.current?.stopp();
+  };
+
+  const steuerungRef = useRef<KettenSteuerung | null>(null);
+  if (!steuerungRef.current) {
+    steuerungRef.current = new KettenSteuerung({
+      sprechzug: (body, signal) => authFetch('/api/simulation/sprechzug', { method: 'POST', body: JSON.stringify(body), signal }),
+      ton: {
+        spiele: (mp3) => tonRef.current?.spiele(mp3),
+        stopp: () => tonRef.current?.stopp() ?? 0,
+        laeuft: () => Boolean(tonRef.current?.laeuft()),
+      },
+      jetzt: () => performance.now(),
+      melde: {
+        du: setYou,
+        rolle: setPersona,
+        denkt: setDenkt,
+        zug: (z) => opts.current.onTurn({ ...z, ended: false }),
+        zeitUm: () => {
+          beendeErkennung();
+          setState('off');
+          setYou('');
+          opts.current.onBanner('timeUp');
+        },
+        fehler: (text) => opts.current.onError(text),
+        apiFehler: (res, body) => opts.current.onApiFailure(res, body as ApiFailureBody | null),
+      },
+      texte: () => ({ genericError: opts.current.texte.genericError }),
+    });
+  }
+  const steuerung = steuerungRef.current;
+
+  const stop = useCallback(() => {
+    steuerung.stoppe();
+    beendeErkennung();
     checkRef.current?.close();
     checkRef.current = null;
     setState('off');
     setBusy(false);
-    setYou('');
-    setPersona('');
-    setDenkt(false);
     setSpricht(false);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [steuerung]);
 
   const vorbereiten = useCallback((): LiveAudio | null => {
     if (!liveAudioSupported()) return null;
     if (!tonRef.current) {
       const ton = createKettenTon();
       ton.onSpricht((laeuft) => {
-        if (!laeuft) tonEndeRef.current = performance.now();
+        if (!laeuft) steuerung.tonVerstummt();
         setSpricht(laeuft);
       });
-      ton.onLeer(() => pruefeAbschluss());
+      ton.onLeer(() => steuerung.tonLeer());
       tonRef.current = ton;
     }
     tonRef.current.entsperren();
@@ -304,24 +120,28 @@ export function useKettenGespraech(options: KettenGespraechOptions): LiveGesprae
     if (!checkRef.current) checkRef.current = createLiveAudio();
     checkRef.current.unlock();
     return checkRef.current;
-  }, [pruefeAbschluss]);
+  }, [steuerung]);
 
-  /** Die Eröffnung der Rolle hörbar machen (einmal je Lauf). */
-  const sprichEroeffnung = useCallback(async (text: string) => {
-    if (tonAusRef.current || !text.trim()) return;
-    rollenTextRef.current = text;
-    try {
-      const res = await authFetch('/api/tts', {
-        method: 'POST',
-        body: JSON.stringify({ text, voice: opts.current.voice, locale: opts.current.locale }),
-      });
-      if (!res.ok) return;
-      const mp3 = await res.arrayBuffer();
-      if (wantRef.current && !tonAusRef.current) tonRef.current?.spiele(mp3);
-    } catch {
-      /* ohne Ton steht die Eröffnung als Text da */
-    }
-  }, []);
+  /** Die Eröffnung der Rolle hörbar machen (einmal je Lauf), außer die Person spricht schon. */
+  const sprichEroeffnung = useCallback(
+    async (text: string) => {
+      if (!text.trim() || !steuerung.darfEroeffnen()) return;
+      try {
+        const res = await authFetch('/api/tts', {
+          method: 'POST',
+          body: JSON.stringify({ text, voice: opts.current.voice, locale: opts.current.locale }),
+        });
+        if (!res.ok) return;
+        const mp3 = await res.arrayBuffer();
+        if (!steuerung.darfEroeffnen()) return;
+        steuerung.eroeffnungHoerbar(text);
+        tonRef.current?.spiele(mp3);
+      } catch {
+        /* ohne Ton steht die Eröffnung als Text da */
+      }
+    },
+    [steuerung]
+  );
 
   const start = useCallback(
     async (o?: { eroeffnung?: boolean; simId?: string; avatar?: unknown; eroeffnungsText?: string }): Promise<void> => {
@@ -330,7 +150,6 @@ export function useKettenGespraech(options: KettenGespraechOptions): LiveGesprae
       if (!lauf) return;
       startingRef.current = true;
       wantRef.current = true;
-      laufRef.current = lauf;
       setBusy(true);
       setState('connecting');
       const aus = () => {
@@ -362,14 +181,15 @@ export function useKettenGespraech(options: KettenGespraechOptions): LiveGesprae
         const deviceId = checkRef.current?.micDeviceId() ?? undefined;
         checkRef.current?.close();
         checkRef.current = null;
+        steuerung.starte(lauf);
         const erkennung = startAzureDictation({
           token: j.token,
           region: j.region,
           lang: opts.current.lang,
           deviceId,
-          stilleMs: 600,
-          onZwischen: aufZwischen,
-          onText: aufText,
+          stilleMs: SEGMENT_STILLE_MS,
+          onZwischen: (text) => steuerung.aufZwischen(text),
+          onText: (text) => steuerung.aufText(text),
           refreshToken: async () => {
             const r = await authFetch('/api/speech-token');
             const x = (await r.json().catch(() => null)) as { ok?: boolean; token?: string } | null;
@@ -402,40 +222,36 @@ export function useKettenGespraech(options: KettenGespraechOptions): LiveGesprae
         setBusy(false);
       }
     },
-    [aufText, aufZwischen, sprichEroeffnung]
+    [steuerung, sprichEroeffnung]
   );
 
-  const setStumm = useCallback((on: boolean) => {
-    stummRef.current = on;
-    setStummState(on);
-    erkennungRef.current?.setAktiv(!on && !pausiertRef.current);
-    if (on) {
-      warteAus();
-      setYou(beitragRef.current);
-    } else if (beitragRef.current.trim()) {
-      warteRef.current = setTimeout(() => void sende(), wartezeitMs(beitragRef.current));
-    }
-  }, [sende]);
+  const setStumm = useCallback(
+    (on: boolean) => {
+      stummRef.current = on;
+      setStummState(on);
+      erkennungRef.current?.setAktiv(!on && !pausiertRef.current);
+      steuerung.setzeStumm(on);
+    },
+    [steuerung]
+  );
 
   const setTonAus = useCallback(
     (on: boolean) => {
-      tonAusRef.current = on;
       setTonAusState(on);
-      if (on) {
-        tonRef.current?.stopp();
-        pruefeAbschluss();
-      }
+      steuerung.setzeTonAus(on);
     },
-    [pruefeAbschluss]
+    [steuerung]
   );
 
-  const pause = useCallback((on: boolean) => {
-    pausiertRef.current = on;
-    erkennungRef.current?.setAktiv(!on && !stummRef.current);
-    tonRef.current?.pausiere(on);
-    if (on) warteAus();
-    else if (beitragRef.current.trim()) warteRef.current = setTimeout(() => void sende(), wartezeitMs(beitragRef.current));
-  }, [sende]);
+  const pause = useCallback(
+    (on: boolean) => {
+      pausiertRef.current = on;
+      erkennungRef.current?.setAktiv(!on && !stummRef.current);
+      tonRef.current?.pausiere(on);
+      steuerung.setzePause(on);
+    },
+    [steuerung]
+  );
 
   // Beim Abbau der Seite alles freigeben: Erkennung, Ton, offene Antwort.
   useEffect(

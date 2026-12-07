@@ -1,17 +1,65 @@
 import { describe, expect, it } from 'vitest';
 import { gehoerteStuecke } from '@/lib/kette-ton';
-import { WARTE_FERTIG_MS, WARTE_OFFEN_MS, istEcho, leseEreignisse, satzFertig, unterbrichtDieRolle, wartezeitMs } from './kette-regeln';
+import { GEDULD_MS, VORAB_MS, endeArt, freigabeStand, geduldMs, istEcho, leseEreignisse, sendeWartezeitMs, unterbrichtDieRolle } from './kette-regeln';
 
-describe('Sprechweg Kette: Geduld', () => {
-  it('ein fertiger Satz geht nach kurzer Wartezeit weiter', () => {
-    expect(satzFertig('Wie geht es Ihnen im Moment mit Ihrer Arbeit?')).toBe(true);
-    expect(wartezeitMs('Wie geht es Ihnen im Moment mit Ihrer Arbeit?')).toBe(WARTE_FERTIG_MS);
+describe('Sprechweg Kette: Redeende (Owner-Probe 07.12.2026)', () => {
+  it('Fragen geben das Wort ab', () => {
+    expect(endeArt('Wie ist denn da Ihre Sicht?')).toBe('frage');
+    expect(geduldMs('Wie ist denn da Ihre Sicht?')).toBe(GEDULD_MS.frage);
+    expect(sendeWartezeitMs('Wie ist denn da Ihre Sicht?')).toBe(VORAB_MS.frage);
   });
-  it('ein angefangener Satz wartet länger', () => {
-    for (const offen of ['Ich wollte mit Ihnen über die Zahlen sprechen und', 'Also, ähm.', 'Ja.', 'Ich habe mir die Zahlen angesehen, weil.', 'Die Fluktuation liegt bei']) {
-      expect(satzFertig(offen)).toBe(false);
-      expect(wartezeitMs(offen)).toBe(WARTE_OFFEN_MS);
+
+  it('erkennt die abgebrochenen Beiträge aus dem Gespräch mit Dr. Nolan, obwohl Azure einen Punkt setzt', () => {
+    for (const offen of [
+      'Und ich möchte das so, dass ja.',
+      'Ja, nicht wie ich das möchte, sondern ich wollte gerne mit ihnen mal das Gespräch suchen, weil mir auch in unserer direkten Zusammenarbeit aufgefallen ist, dass sie.',
+      'OK, ich hätte noch.',
+      'Ja, das wenn es nicht das ist, was Sie meinen, dann.',
+      'Ja, also.',
+      'Die Fluktuation liegt bei',
+      'Ich habe mir die Zahlen angesehen, weil.',
+      'Also, ähm.',
+    ]) {
+      expect(endeArt(offen), offen).toBe('offen');
+      expect(geduldMs(offen)).toBe(GEDULD_MS.offen);
     }
+  });
+
+  it('fertige Sätze bleiben fertig, auch mit Verbzusatz oder Pronomen am Ende', () => {
+    for (const fertig of [
+      'Danke, das weiß ich sehr zu schätzen.',
+      'Ja.',
+      'Ah. Korrekt. Danke Ihnen.',
+      'Ich rufe Sie an.',
+      'Das sehe ich auch so.',
+      'Bis dann.',
+      'Das ist genau das, was Sie meinen.',
+      'Damit sie da auch Einfluss drauf nehmen können, wie wir das bestmöglich umsetzen.',
+    ]) {
+      expect(endeArt(fertig), fertig).toBe('fertig');
+    }
+  });
+
+  it('wer angefangen hat, bekommt mehr Geduld als wer fertig ist', () => {
+    expect(GEDULD_MS.offen).toBeGreaterThan(GEDULD_MS.fertig);
+    expect(GEDULD_MS.fertig).toBeGreaterThan(GEDULD_MS.frage);
+    expect(VORAB_MS.offen).toBeGreaterThan(VORAB_MS.fertig);
+  });
+});
+
+describe('Sprechweg Kette: Freigabe einer vorab erzeugten Antwort', () => {
+  const basis = { ab: 1000, tonDa: false, textDa: false, fertig: false, tonAus: false };
+  it('während der Geduld hört die Rolle zu, auch wenn die Antwort schon da ist', () => {
+    expect(freigabeStand({ ...basis, jetzt: 999, tonDa: true, textDa: true, fertig: true })).toBe('zuhoeren');
+  });
+  it('nach der Geduld spricht sie, sobald Ton da ist; ohne Ton überlegt sie noch', () => {
+    expect(freigabeStand({ ...basis, jetzt: 1000 })).toBe('denkt');
+    expect(freigabeStand({ ...basis, jetzt: 1000, textDa: true })).toBe('denkt');
+    expect(freigabeStand({ ...basis, jetzt: 1000, tonDa: true })).toBe('frei');
+    expect(freigabeStand({ ...basis, jetzt: 1000, fertig: true })).toBe('frei');
+  });
+  it('mit ausgeschaltetem Ton genügt der Text', () => {
+    expect(freigabeStand({ ...basis, jetzt: 1000, tonAus: true, textDa: true })).toBe('frei');
   });
 });
 

@@ -577,7 +577,9 @@ export default function SimulationClient() {
   const [avatarWahl, setAvatarWahl] = useState<'aus' | 'google' | 'simli'>('aus');
   useEffect(() => setAvatarWahl(liesAvatarWunsch()), []);
   /** Der Weg, der für dieses Konto und diesen Browser wirklich geht (null = ohne Gesicht). */
-  const avatarWeg: 'google' | 'simli' | null = !avatarVerfuegbar
+  // 07.12.2026: Auf dem Sprechweg „Kette“ (lange Rolle) gibt es das Gesicht noch nicht; das Menü bietet es dort nicht an.
+  const avatarMoeglich = avatarVerfuegbar && scenario?.sprechweg !== 'kette';
+  const avatarWeg: 'google' | 'simli' | null = !avatarMoeglich
     ? null
     : avatarWahl === 'simli'
       ? avatarSimliDa
@@ -2964,18 +2966,18 @@ export default function SimulationClient() {
                   {live.tonAus ? <Volume2 /> : <VolumeX />} {live.tonAus ? ts.menuSoundOn : ts.menuSoundOff}
                 </DropdownMenuItem>
                 {/* Avatar-Probe: nur für Betreiber-Konten (der Server meldet es mit dem Lauf) und nur, wenn der Browser das Video spielen kann. */}
-                {avatarVerfuegbar && avatarWeg && (
+                {avatarMoeglich && avatarWeg && (
                   <DropdownMenuItem onSelect={() => schalteAvatar('aus')} className={menuePunkt} data-testid="menue-avatar-aus">
                     <VideoOff /> {ts.menuAvatarOff}
                   </DropdownMenuItem>
                 )}
-                {avatarVerfuegbar && avatarWeg !== 'google' && liveVideoSupported() && (
+                {avatarMoeglich && avatarWeg !== 'google' && liveVideoSupported() && (
                   <DropdownMenuItem onSelect={() => schalteAvatar('google')} className={menuePunkt} data-testid="menue-avatar">
                     <Video /> {avatarSimliDa ? ts.menuAvatarOn1 : ts.menuAvatarOn}
                   </DropdownMenuItem>
                 )}
                 {/* Zweiter Weg (Simli, Owner am 05.12.2026): nur, wenn sein Schlüssel auf dem Server liegt. */}
-                {avatarVerfuegbar && avatarSimliDa && avatarWeg !== 'simli' && liveSimliSupported() && (
+                {avatarMoeglich && avatarSimliDa && avatarWeg !== 'simli' && liveSimliSupported() && (
                   <DropdownMenuItem onSelect={() => schalteAvatar('simli')} className={menuePunkt} data-testid="menue-avatar-2">
                     <Video /> {ts.menuAvatarOn2}
                   </DropdownMenuItem>

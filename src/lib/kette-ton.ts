@@ -31,8 +31,8 @@ interface Stueck {
   quelle: AudioBufferSourceNode;
 }
 
-/** Anteil eines Stücks, ab dem es als gehört zählt. */
-export const GEHOERT_ANTEIL = 0.6;
+/** Anteil eines Stücks, ab dem es als gehört zählt (07.12.2026: 0,4; ein angefangener Satz soll im Verlauf stehen, mit „…“). */
+export const GEHOERT_ANTEIL = 0.4;
 
 /** Wie viele Stücke in Folge waren bis `jetzt` (so gut wie) ganz zu hören? Reine Rechnung, getestet. */
 export function gehoerteStuecke(stuecke: ReadonlyArray<{ start: number; dauer: number }>, jetzt: number): number {
