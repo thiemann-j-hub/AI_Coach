@@ -44,6 +44,12 @@ const HAERTE: Record<'mild' | 'standard' | 'hart', string | null> = {
   hart: 'Heute bist du besonders verschlossen: Du brauchst mehr als ein freundliches Wort, bevor du dich öffnest.',
 };
 
+/**
+ * Vorsatz vor dem eigenen Härtegrad-Absatz eines Rollenspiels (`rolleLang.haerte`). Der Absatz steht als letzte Zeile
+ * im Verhaltensteil und darf den Sätzen darüber widersprechen (so in den Prüfgesprächen vom 08.12.2026 gespielt).
+ */
+export const HAERTE_VORSATZ = 'Für dieses Gespräch gilt, auch abweichend von den Sätzen darüber: ';
+
 /** Hat dieses Rollenspiel die lange Rolle? */
 export function hatLangeRolle(s: Pick<SimulationScenario, 'rolleLang'>): boolean {
   return Boolean(s.rolleLang?.rolle?.trim());
@@ -59,9 +65,13 @@ export function baueRollenAnweisung(
 ): string {
   const r = s.rolleLang;
   if (!r || !r.rolle.trim()) throw new Error(`Rollenspiel ${s.id} hat keine lange Rolle`);
+  const stufe = o.hardness ?? 'standard';
+  // Eigener Absatz des Rollenspiels vor dem allgemeinen Satz: Er nennt die Bedingungen dieses Falls.
+  const eigene = stufe === 'standard' ? '' : (r.haerte?.[stufe] ?? '').trim();
+  const haerte = eigene ? HAERTE_VORSATZ + eigene : HAERTE[stufe];
   const verhalten = [
     ...r.verhalten,
-    ...(HAERTE[o.hardness ?? 'standard'] ? [HAERTE[o.hardness ?? 'standard'] as string] : []),
+    ...(haerte ? [haerte] : []),
     ...(SPRACHE[o.convoLocale ?? 'de'] ? [SPRACHE[o.convoLocale ?? 'de'] as string] : []),
   ];
   return [

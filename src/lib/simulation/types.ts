@@ -246,8 +246,9 @@ export interface SimulationScenario {
    * Der Server setzt die Anweisung zusammen aus dem festen Rahmen, `ansprache`, `rolle`, `verhalten` (höchstens
    * acht Sätze) und dem Schlusssatz zur Länge (src/ai/flows/simulation-rolle-lang.ts). Solche Rollenspiele spielt
    * Claude Sonnet; Spielbuch, Öffnungsstufen, Zwischenrufe und die Ende-Prüfung entfallen. Verlässt NIE den Server.
+   * `haerte` (08.12.2026): eigener Absatz dieses Rollenspiels für „Sanft“ und „Hart“; fehlt er, gilt der allgemeine Satz.
    */
-  rolleLang?: { ansprache: string; rolle: string; verhalten: string[] };
+  rolleLang?: { ansprache: string; rolle: string; verhalten: string[]; haerte?: { mild?: string; hart?: string } };
   /** Nur für Betreiber-Konten sichtbar und startbar (Schalter COACH_LANGROLLE), solange der Owner nicht abgenommen hat. */
   nurBetreiber?: boolean;
   /** Porträt eines anderen eingebauten Rollenspiels verwenden (Id), solange es kein eigenes gibt. */

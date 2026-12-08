@@ -558,7 +558,9 @@ export async function judgeSimulation(
     regieVerlauf: (args.regieVerlauf ?? '').slice(0, 1200),
     tatsachen: (args.tatsachen ?? '').slice(0, 1200),
     // S13: Fakten kommen aus dem Szenario (Autorentext, kein Nutzertext).
-    fakten: szenarioFaktenText(scenario),
+    // 08.12.2026: Rollenspiele mit langer Rolle haben mehr Belege und nennen den Spielraum der lernenden Person;
+    // mit der üblichen Grenze fielen die letzten Belege weg.
+    fakten: szenarioFaktenText(scenario, scenario.rolleLang ? 5000 : 2400),
   };
   const promptText = buildFeedbackPrompt(input);
 

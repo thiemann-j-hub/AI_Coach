@@ -6,7 +6,9 @@ import { claudeStrom } from '@/lib/server/claude-vertex';
 import { getScenario, publicScenario, publicScenarios, SIMULATION_SCENARIOS } from '@/lib/simulation/scenarios';
 import { LANGROLLEN_SCENARIOS } from '@/lib/simulation/scenarios-ac';
 import { coachLangrolle } from '@/lib/simulation/flags';
+import { szenarioFaktenText } from '@/lib/simulation/tatsachen';
 import {
+  HAERTE_VORSATZ,
   ROLLE_RAHMEN,
   ROLLE_SCHLUSS,
   SatzTeiler,
@@ -97,6 +99,96 @@ describe('lange Rolle: das Rollenspiel Nolan', () => {
     const lang = nolan.candidateBriefing.langtext ?? [];
     expect(lang.length).toBeGreaterThanOrEqual(8);
     expect(lang.map((a) => a.absaetze.join(' ')).join(' ')).toContain('Aus heutiger Sicht schon');
+  });
+});
+
+describe('lange Rolle: Übungen aus dem Zwölfer-Set (Stone, Weber)', () => {
+  const set = LANGROLLEN_SCENARIOS.filter((s) => s.id.startsWith('sim-lang-'));
+
+  it('es sind zwei, nur für Betreiber-Konten, 15 Minuten, mit eigener Kennung neben dem Katalog', () => {
+    expect(set.map((s) => s.id)).toEqual(['sim-lang-stone', 'sim-lang-weber']);
+    for (const s of set) {
+      expect(s.nurBetreiber).toBe(true);
+      expect(s.durationMin).toBe(15);
+      expect(s.candidateBriefing.timeboxMin).toBe(15);
+      expect(publicScenarios().some((p) => p.id === s.id)).toBe(false);
+      expect(SIMULATION_SCENARIOS.some((p) => p.id === s.id)).toBe(false);
+      expect(getScenario(s.id)?.id).toBe(s.id);
+      // Das Bild kommt vom bisherigen Rollenspiel mit derselben Figur.
+      expect(SIMULATION_SCENARIOS.some((p) => p.id === s.portraitVon)).toBe(true);
+    }
+  });
+
+  it('halten die Obergrenzen des Skills: höchstens acht Sätze, Sätze 1.600, Härtegrad je 600, Rolle 12.000 Zeichen', () => {
+    for (const s of set) {
+      const r = s.rolleLang!;
+      expect(r.verhalten.length).toBeLessThanOrEqual(8);
+      expect(r.verhalten.join('\n').length).toBeLessThanOrEqual(1600);
+      expect(r.rolle.length).toBeLessThanOrEqual(12000);
+      expect(r.haerte!.mild!.length).toBeLessThanOrEqual(600);
+      expect(r.haerte!.hart!.length).toBeLessThanOrEqual(600);
+      expect(s.assessment.competencies.reduce((a, c) => a + (c.weight ?? 0), 0)).toBe(100);
+      expect(s.candidateBriefing.goals.length).toBe(3);
+      expect(s.candidateBriefing.incidents.length).toBe(3);
+    }
+  });
+
+  it('„Sanft“ und „Hart“ sind der eigene Absatz der Übung, nicht der allgemeine Satz', () => {
+    for (const s of set) {
+      const standard = baueRollenAnweisung(s);
+      const hart = baueRollenAnweisung(s, { hardness: 'hart' });
+      const mild = baueRollenAnweisung(s, { hardness: 'mild' });
+      expect(standard).not.toContain(HAERTE_VORSATZ);
+      expect(hart).toContain('- ' + HAERTE_VORSATZ + s.rolleLang!.haerte!.hart);
+      expect(mild).toContain('- ' + HAERTE_VORSATZ + s.rolleLang!.haerte!.mild);
+      expect(hart).not.toContain('besonders verschlossen');
+      expect(hart.endsWith(ROLLE_SCHLUSS)).toBe(true);
+      expect(hart.indexOf(HAERTE_VORSATZ)).toBeGreaterThan(hart.indexOf(s.rolleLang!.verhalten[s.rolleLang!.verhalten.length - 1]));
+    }
+  });
+
+  it('die Rolle eröffnet mit dem Satz der Arbeitsfassung und kennt die Zahlen der Kurzkarte', () => {
+    const [stone, weber] = set;
+    expect(stone.personaDna.openingLine).toBe('Guten Morgen. Sie wollten mich sprechen.');
+    expect(weber.personaDna.openingLine).toBe('Guten Tag, schön, dass es klappt. Ich habe zwanzig Minuten. Womit wollen Sie anfangen?');
+    for (const tatsache of ['Herr Fehr', 'Kronadicht', 'Herr Imhoff', 'zwölf Mitarbeiter', 'rund 20 Prozent']) {
+      expect(stone.rolleLang!.rolle).toContain(tatsache);
+    }
+    for (const tatsache of ['12.000', '10.100', '1.900', '19.000 Euro', '6.800', 'Frau Sörensen', 'Herr Brückner', '11 Prozent']) {
+      expect(weber.rolleLang!.rolle).toContain(tatsache);
+    }
+  });
+
+  it('verlässt den Server nicht: Rolle, Härtegrade, Prüfpunkte und Verdecktes fehlen in der öffentlichen Fassung', () => {
+    for (const s of set) {
+      const pub = JSON.stringify(publicScenario(s));
+      expect(pub).not.toContain('SO VERHÄLTST DU DICH');
+      expect(pub).not.toContain(s.rolleLang!.haerte!.hart!.slice(0, 60));
+      expect(pub).not.toContain(s.assessment.checkpoints[0].description.slice(0, 60));
+      expect(pub).toContain('"sprechweg":"kette"');
+    }
+    // Was nur die Rolle weiß, steht nicht im Briefing.
+    expect(JSON.stringify(publicScenario(set[0]))).not.toContain('20 Prozent');
+    expect(JSON.stringify(publicScenario(set[1]))).not.toContain('140.000');
+    expect(JSON.stringify(publicScenario(set[1]))).not.toContain('fünf auf drei');
+  });
+
+  it('nennt den Arbeitgeber nicht', () => {
+    const alles = JSON.stringify(set);
+    for (const verboten of ['Storch', 'Ciret', 'Profil M']) expect(alles).not.toContain(verboten);
+  });
+
+  it('der Richter bekommt den Spielraum und alle Belege, auch die letzten', () => {
+    const [stone, weber] = set;
+    const fStone = szenarioFaktenText(stone, 5000);
+    const fWeber = szenarioFaktenText(weber, 5000);
+    expect(fStone).toContain('Zulage von bis zu 10 Prozent');
+    expect(fStone).toContain('rund 15 Prozent unter Plan');
+    expect(fWeber).toContain('innerhalb von zwei Wochen schriftlich');
+    expect(fWeber).toContain('vorher 9 Prozent');
+    expect(fWeber).toContain('Zwanzig Minuten kann ich einrichten');
+    // Mit der üblichen Grenze fehlten bei Weber die letzten Belege.
+    expect(szenarioFaktenText(weber)).not.toContain('Zwanzig Minuten kann ich einrichten');
   });
 });
 

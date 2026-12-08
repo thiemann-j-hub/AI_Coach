@@ -12,9 +12,15 @@
  *
  * Diese Datei entsteht aus den Arbeitsfassungen in Cowork (rollenspiele/mitarbeitergespraech-nolan). Wer den Text
  * ändert, ändert ihn dort und hier gleich.
+ *
+ * 08.12.2026: Zwei Übungen aus dem Zwölfer-Set (Version 3) für den gesprochenen Test des Owners, Erik Stone und Tomas
+ * Weber. Ihre Texte stehen Wort für Wort in `scenarios-lang-texte.ts` (erzeugt aus den Arbeitsfassungen); hier steht
+ * nur, was die Arbeitsfassung nicht enthält (Kachel, Grafiken, Stimme, Bild). Sie haben eigene Kennungen, damit die
+ * bisherigen Rollenspiele mit denselben Figuren im Katalog unberührt bleiben.
  */
 import { anker } from "./faehigkeiten";
-import type { SimulationScenario } from "./types";
+import { LANG_TEXTE, type LangText } from "./scenarios-lang-texte";
+import type { CompetencyKey, FactVisual, PersonaDna, ScenarioCategory, SimulationDifficulty, SimulationScenario } from "./types";
 
 const nolan: SimulationScenario = {
   id: "sim-ac-nolan",
@@ -293,5 +299,232 @@ const nolan: SimulationScenario = {
   },
 };
 
+/** Was eine Übung aus dem Zwölfer-Set über die Arbeitsfassung hinaus braucht. */
+interface SetZusatz {
+  id: string;
+  title: string;
+  teaser: string;
+  conversationType: string;
+  difficulty: SimulationDifficulty;
+  category: ScenarioCategory;
+  competencyFocus: CompetencyKey[];
+  persona: SimulationScenario["persona"];
+  portraitVon: string;
+  factVisuals: FactVisual[];
+  dna: Omit<PersonaDna, "name" | "role" | "objectionPlaybook" | "facts" | "openingLine">;
+}
+
+/**
+ * Eine Übung aus dem Zwölfer-Set: höchstens 15 Minuten. Fallakte, Kurzkarte, Rolle, Härtegrade und Bewertung kommen
+ * unverändert aus der Arbeitsfassung. Die Belege gehen als Zeilen an den Richter, zusammen mit dem Spielraum der
+ * lernenden Person; im Briefing stehen dafür die Grafiken (alle Angaben der Belege stehen auch in der Fallakte).
+ */
+function ausSet(t: LangText, z: SetZusatz): SimulationScenario {
+  return {
+    id: z.id,
+    title: z.title,
+    teaser: z.teaser,
+    conversationType: z.conversationType,
+    difficulty: z.difficulty,
+    category: z.category,
+    competencyFocus: z.competencyFocus,
+    durationMin: 15,
+    locale: "de",
+    nurBetreiber: true,
+    portraitVon: z.portraitVon,
+    maxUserTurns: 50,
+    persona: z.persona,
+    candidateBriefing: {
+      yourRole: t.karte.yourRole,
+      relationship: t.karte.relationship,
+      incidents: t.karte.incidents,
+      factSheet: [t.spielraum, ...t.belege],
+      factVisuals: z.factVisuals,
+      goals: t.karte.goals,
+      methode: t.karte.methode,
+      expectation: t.karte.expectation,
+      timeboxMin: 15,
+      langtext: t.langtext,
+    },
+    personaDna: { ...z.dna, name: z.persona.name, role: z.persona.role, objectionPlaybook: [], facts: [], openingLine: t.eroeffnung },
+    rolleLang: { ansprache: t.ansprache, rolle: t.rolle, verhalten: t.verhalten, haerte: { mild: t.sanft, hart: t.hart } },
+    assessment: {
+      competencies: anker("de", t.faehigkeiten),
+      passThreshold: 0.6,
+      checkPassThreshold: 0.75,
+      checkpoints: t.pruefpunkte,
+    },
+  };
+}
+
+const stone = ausSet(LANG_TEXTE.stone, {
+  id: "sim-lang-stone",
+  title: "Starke Zahlen, verärgerte Leute — Mitarbeitergespräch mit Erik Stone",
+  teaser:
+    "Dein stärkster Regionalleiter liefert Zahlen und verliert Leute. Du sollst sein Verhalten ansprechen, ohne ihm den Antrieb zu nehmen, und ihn zugleich für eine zweite Region gewinnen. Ausführliche Übung mit ganzer Fallakte.",
+  conversationType: "mitarbeitergespräch",
+  difficulty: 3,
+  category: "mitarbeiterfuehrung",
+  competencyFocus: ["C3", "C5"],
+  persona: { name: "Erik Stone", role: "Regionalleiter Vertrieb Ost", voice: "florian-hd", firma: "Kronau Dichtungstechnik" },
+  portraitVon: "sim-appraisal-stone",
+  factVisuals: [
+    {
+      kind: "kpis",
+      title: "Region Ost unter Erik Stone",
+      items: [
+        { label: "Im Unternehmen", value: "8 Jahre", sub: "Regionalleiter seit 2 Jahren" },
+        { label: "Mitarbeiter", value: "12", sub: "davon 6 im Außendienst" },
+        { label: "Kündigungen im letzten halben Jahr", value: "3", sub: "Stellen noch offen, die Übrigen tragen mehr Last" },
+      ],
+      note: "Umsatz vor seiner Übernahme Jahr für Jahr rückläufig, in seinen ersten Monaten gestoppt. Kundendatenbank in diesem Monat zum ersten Mal schon zum Monatsanfang aktuell. Umsatzbericht je Außendienstler nach A-, B- und C-Kunden; die beiden anderen Regionalleiter legen so geordnete Zahlen bisher nicht vor und begleiten ihre Außendienstler nur sehr zögerlich.",
+    },
+    {
+      kind: "kpis",
+      title: "Region Süd",
+      items: [
+        { label: "Umsatz", value: "rund 15 %", sub: "unter Plan, anders als zugesichert" },
+        { label: "Leiter", value: "Herr Imhoff", sub: "krank, lange Reha absehbar" },
+      ],
+    },
+  ],
+  dna: {
+    background:
+      "37, Mechatroniker und Maschinenbauingenieur, seit acht Jahren bei Kronau Dichtungstechnik: erst Außendienst im Raum Dresden, seit zwei Jahren Regionalleiter Vertrieb Ost mit zwölf Mitarbeitern.",
+    selfImage:
+      "Sieht sich als den, der die Region gedreht hat und an Zielen und Ergebnissen gemessen werden will. Sein Eingreifen bei Kunden hält er für Vorbild.",
+    publicBehavior: [
+      "Gut gelaunt und selbstsicher, rechnet mit Lob.",
+      "Erzählt bei Kritik zuerst, was er erreicht hat.",
+      "Wird kurz angebunden, wenn er sich belehrt oder kleingemacht fühlt.",
+    ],
+    hiddenDrivers: [
+      "Ihn kränkt, wenn seine Aufbauarbeit als selbstverständlich gilt und er als das Problem dasteht.",
+      "Er weiß nicht, wie man Kollegen gewinnt, denen man nichts anweisen kann.",
+      "Ihm ist nicht entgangen, dass Herr Fehr seit dem Kundenabend still ist.",
+    ],
+    positions: [
+      "Sein Eingreifen in Kundentermine ist richtig, das Ergebnis gibt ihm recht.",
+      "Die drei, die gekündigt haben, waren schwache Leute.",
+      "Zwei Regionen kann auf Dauer niemand gut führen; wenn doch, dann mit rund 20 Prozent mehr Gehalt.",
+    ],
+    interests: [
+      "Dass seine Arbeit gesehen wird und Schule macht.",
+      "Dass Mehrarbeit ein Ende hat, anerkannt wird und die Region Ost nicht leidet.",
+    ],
+    concessionConditions: [
+      "Das Gegenüber würdigt seine Aufbauarbeit an einem Beispiel und fragt nach seiner Sicht.",
+      "Ihm wird an einem Vorfall gezeigt, was geschah und wie es auf den anderen wirkte.",
+      "Für die Region Süd sind Dauer, Entlastung und Anerkennung geklärt.",
+    ],
+    escalationTriggers: [
+      "Pauschale Kritik oder Belehrung.",
+      "Der Eindruck, er sei das Problem, während Kollegen mit schwächeren Zahlen unbehelligt bleiben.",
+    ],
+    personality: { tone: "Selbstbewusst, zupackend, siezt.", quirks: ["Verweist auf seine Zahlen, wenn er sich angegriffen fühlt."] },
+    knowledgeBounds: [
+      "Weiß nicht, dass Herr Fehr bei der Geschäftsführung war und wie gekränkt er ist.",
+      "Weiß nicht, wie lange Herr Imhoff ausfällt, wie weit die Region Süd unter Plan liegt und dass er sie übernehmen soll.",
+    ],
+  },
+});
+
+const weber = ausSet(LANG_TEXTE.weber, {
+  id: "sim-lang-weber",
+  title: "Erst verstehen — Bedarfsgespräch mit Tomas Weber",
+  teaser:
+    "Neue Fassung mit ganzer Fallakte. Ein Kunde, der seit einer missglückten Aktion kleiner bestellt, gibt Dir zwanzig Minuten und will keine Präsentation. Finde heraus, was ihn die Aktionswochen kosten und wer über eine Änderung entscheidet.",
+  conversationType: "bedarfsgespräch",
+  difficulty: 2,
+  category: "vertrieb",
+  competencyFocus: ["C5", "C2", "C1"],
+  persona: { name: "Tomas Weber", role: "Leiter Category Management Tiefkühl", voice: "florian-hd", firma: "Handelsgruppe Velten" },
+  portraitVon: "sim-discovery-weber",
+  factVisuals: [
+    {
+      kind: "trend",
+      title: "Umsatz von NorthBay mit Velten in Millionen Euro pro Jahr",
+      points: [
+        { label: "Vorjahr", value: 6.9 },
+        { label: "Laufendes Jahr", value: 6.4, approx: true },
+      ],
+      note: "Laufendes Jahr als Hochrechnung. BlueCrest-Aktionen pro Jahr: bisher 6, im laufenden Jahr 4.",
+    },
+    {
+      kind: "kpis",
+      title: "Aktion im Frühjahr, BlueCrest Seelachsfilet",
+      items: [
+        { label: "Empfehlung von NorthBay", value: "12.000 Kartons", sub: "bestellt 12.000; im Jahr davor 10.000" },
+        { label: "In der Aktionswoche verkauft", value: "10.100 Kartons", sub: "Restware 1.900" },
+        { label: "Abschrift bei Velten", value: "19.000 Euro", sub: "Herr Weber verlangte die Hälfte" },
+      ],
+      note: "Das Antwortschreiben von NorthBay zwei Wochen später lehnte eine Beteiligung ab und verwies darauf, dass der Kunde über die Bestellmenge entscheidet. Zur eigenen Empfehlung und zum Telefonat stand nichts darin, auch kein Wort des Bedauerns.",
+    },
+    {
+      kind: "kpis",
+      title: "Herbstaktion, BlueCrest Backfisch",
+      items: [
+        { label: "Bestellung von Velten", value: "6.800 Kartons", sub: "im Vorjahr 8.000; geliefert wie bestellt" },
+        { label: "Stichprobe am Samstag", value: "7 von 24", sub: "besuchten Märkten: Aktionsartikel ausverkauft" },
+      ],
+    },
+    {
+      kind: "kpis",
+      title: "Lagerreserve im Prognose-Service",
+      items: [
+        { label: "Fest bestellt", value: "85 %", sub: "der berechneten Aktionsmenge" },
+        { label: "Reserve bei NorthBay", value: "15 %", sub: "im Lager Kingsport, auf eigenes Risiko" },
+        { label: "Lieferung aus der Reserve", value: "48 Stunden", sub: "fest zugesagt; ohne Reserve fünf Werktage" },
+      ],
+      note: "Was nicht abgerufen wird, wird nicht berechnet. Der Prognose-Service kostet den Kunden nichts und braucht kein neues System.",
+    },
+    {
+      kind: "kpis",
+      title: "Referenz: Handelskette mit 210 Märkten, drei Aktionen",
+      items: [
+        { label: "Fehlquote der Aktionsartikel", value: "9 % → 3 %", sub: "mit Prognose-Service und Reserve" },
+        { label: "Restware beim Kunden", value: "7 % → 2 %", sub: "der Aktionsmenge" },
+      ],
+      note: "Fehlquote heißt Anteil der Märkte und Tage, an denen der Artikel im Regal fehlte.",
+    },
+  ],
+  dna: {
+    background:
+      "44, Betriebswirt, sechs Jahre Controlling bei einem Hersteller, seit neun Jahren bei der Handelsgruppe Velten, seit fünf Jahren Leiter Category Management Tiefkühl für rund 320 Märkte.",
+    selfImage: "Der, der seine Zahlen kennt und jede Rechnung nachrechnet. Lieferanten misst er an Belegen.",
+    publicBehavior: [
+      "Höflich, nüchtern und knapp.",
+      "Bleibt auf allgemeine Fragen an der Oberfläche.",
+      "Nennt Zahlen nur auf Fragen, die an seine letzte Antwort anknüpfen.",
+    ],
+    hiddenDrivers: [
+      "Seine eigene Kennzahl, die Fehlquote, spricht seit zwei Jahren gegen ihn.",
+      "Er hat im Frühjahr gegen seine eigene Planung bestellt, auf ein Wort am Telefon hin.",
+      "Er muss in sechs Wochen empfehlen, welche drei von fünf Lieferanten im Tiefkühlfisch bleiben.",
+    ],
+    positions: [
+      "NorthBay hat im Frühjahr erst die Menge hochgeredet und dann die Verantwortung bei ihm abgeladen.",
+      "Heute keine Präsentation und keine Verhandlung über Preise.",
+      "Daten sagt er ohne die Leiterin Logistik nicht zu.",
+    ],
+    interests: [
+      "Volle Truhen in den Aktionswochen ohne neue Restware, belegt und nicht versprochen.",
+      "Etwas, das er dem Leiter Einkauf vorlegen kann.",
+      "Dass bei NorthBay jemand zum eigenen Anteil am Frühjahr steht.",
+    ],
+    concessionConditions: [
+      "Das Gegenüber stimmt den Ablauf ab und spricht das Frühjahr selbst an, ohne sich zu rechtfertigen.",
+      "Seine Lage wird treffend zusammengefasst, bevor ein Angebot kommt.",
+      "Der Folgetermin hat einen Zweck, der vor der Leiterin Logistik besteht.",
+    ],
+    escalationTriggers: ["Ein Angebot, bevor seine Lage verstanden ist.", "Drängen auf einen Termin."],
+    personality: { tone: "Analytisch, höflich, schwer zu beeindrucken, siezt.", quirks: ["Fragt bei jeder Zahl, wie sie gemessen wurde."] },
+    knowledgeBounds: [
+      "Kennt Prognose-Service und Lagerreserve nur vom Hörensagen.",
+      "Weiß nicht, was der frühere Betreuer notiert hat und ob bei NorthBay je über eine Beteiligung entschieden wurde.",
+    ],
+  },
+});
+
 /** Rollenspiele mit langer Rolle; nur für Betreiber-Konten (Schalter COACH_LANGROLLE). */
-export const LANGROLLEN_SCENARIOS: SimulationScenario[] = [nolan];
+export const LANGROLLEN_SCENARIOS: SimulationScenario[] = [nolan, stone, weber];
