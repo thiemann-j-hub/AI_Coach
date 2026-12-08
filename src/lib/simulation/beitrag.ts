@@ -24,3 +24,19 @@ export function einzeilig(text: string): string {
     .replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ')
     .trim();
 }
+
+/** Ab so vielen eigenen Beiträgen ist ein Gespräch auswertbar (vorher ist kein faires Urteil möglich). */
+export const MIN_BEITRAEGE = 3;
+
+/**
+ * Eigene Beiträge der übenden Person (08.12.2026). Im Sprechweg kommt ein Satz manchmal in Stücken an: Die Person
+ * holt Luft, die Antwort der Rolle darauf wird ungehört verworfen, und im Verlauf stehen zwei Stücke der Person
+ * hintereinander. Stücke ohne Antwort der Rolle dazwischen sind EIN Beitrag. Rein, getestet.
+ */
+export function zaehleBeitraege(turns: ReadonlyArray<{ role: string }>): number {
+  let n = 0;
+  for (let i = 0; i < turns.length; i++) {
+    if (turns[i].role === 'user' && turns[i - 1]?.role !== 'user') n++;
+  }
+  return n;
+}

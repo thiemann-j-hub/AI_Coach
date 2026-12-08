@@ -5,11 +5,11 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { getApiMessages } from "@/lib/server/get-request-locale";
 import { checkAndConsumeBudget, estimateTokens } from "@/lib/server/cost-cap";
 import { creditGateEnabled, type EntitlementGrant } from "@/lib/server/credits/entitlement";
+import { MIN_BEITRAEGE, zaehleBeitraege } from "@/lib/simulation/beitrag";
 import { simulationEnabled } from "@/lib/simulation/flags";
 import { getScenarioForUser } from "@/lib/server/scenario-store";
 import {
   assembleTranscript,
-  countUserTurns,
   getSimulation,
   type SimulationDoc,
 } from "@/lib/server/simulation-store";
@@ -23,8 +23,11 @@ export const dynamic = "force-dynamic";
 // dauerhaften Node-Prozess weiter und zählt nicht zu dieser Frist.
 export const maxDuration = 30;
 
-/** Mindestens so viele eigene Beiträge, bevor eine Auswertung sinnvoll (und bezahlbar) ist. */
-const MIN_USER_TURNS = 3;
+/**
+ * Mindestens so viele eigene Beiträge, bevor eine Auswertung sinnvoll (und bezahlbar) ist. Seit 08.12.2026 zählen
+ * Satzstücke ohne Antwort der Rolle dazwischen als EIN Beitrag (Sprechweg).
+ */
+const MIN_USER_TURNS = MIN_BEITRAEGE;
 
 // Paket 3, S8: Der Körper nimmt kein `selfAssessment` mehr — der Check-in hat seine eigene Route
 // (/api/simulation/checkin) und läuft, während hier schon gerechnet wird.
@@ -98,7 +101,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, code: "NOT_FOUND" }, { status: 404 });
     }
     if (doc.status !== "active") return statusResponse(doc);
-    if (countUserTurns(doc.turns) < MIN_USER_TURNS) {
+    if (zaehleBeitraege(doc.turns) < MIN_USER_TURNS) {
       return NextResponse.json(
         { ok: false, code: "NOT_ENOUGH_TURNS", minUserTurns: MIN_USER_TURNS },
         { status: 400 }

@@ -79,6 +79,22 @@ describe("Abbruch /api/simulation/abort", () => {
     expect(lauf().turns).toHaveLength(2);
   });
 
+  it("verworfen nach einem auswertbaren Gespräch: zählt weiter als Start des Tages (08.12.2026)", async () => {
+    const zug = (role: string, i: number) => ({ role, text: `Satz ${i}`, ts: `t${i}` });
+    db.seed({ turns: [zug("persona", 0), zug("user", 1), zug("persona", 2), zug("user", 3), zug("persona", 4), zug("user", 5)] });
+    expect((await abbruch()).status).toBe(200);
+    expect(lauf().status).toBe("aborted");
+    expect(lauf().countsAsStart).toBe(true);
+  });
+
+  it("verworfen nach einem kurzen Test: zählt nicht; Satzstücke hintereinander sind ein Beitrag", async () => {
+    const zug = (role: string, i: number) => ({ role, text: `Satz ${i}`, ts: `t${i}` });
+    db.seed({ turns: [zug("persona", 0), zug("user", 1), zug("user", 2), zug("user", 3), zug("persona", 4)] });
+    expect((await abbruch()).status).toBe(200);
+    expect(lauf().status).toBe("aborted");
+    expect(lauf().countsAsStart).toBeUndefined();
+  });
+
   it("unbekannter Lauf: 404; Begrenzung je angemeldeter Person (C5)", async () => {
     expect((await abbruch("sim-unbekannt1")).status).toBe(404);
     expect(h.rateKeys).toEqual(["sim-abort:u1"]);

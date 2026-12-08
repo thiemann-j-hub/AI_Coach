@@ -408,7 +408,10 @@
     "nochmalAgain": "Un altre intent",
     "nochmalHint": "Fins a tres intents nous, sense crèdit. La puntuació no canvia.",
     "nochmalLimit": "Han estat tres intents nous. La puntuació es queda com està.",
-    "nochmalError": "No ha funcionat. Torneu-ho a provar."
+    "nochmalError": "No ha funcionat. Torneu-ho a provar.",
+    "endTitle": "Voleu acabar la conversa?",
+    "endDiscardCta": "Acaba sense avaluació",
+    "endDiscardHint": "Sense avaluació, la conversa es descarta. No costa cap crèdit i no apareix al vostre historial."
   },
   "auth": {
     "signIn": "Inicia la sessió",

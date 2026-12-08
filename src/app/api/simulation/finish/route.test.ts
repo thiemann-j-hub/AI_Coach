@@ -352,6 +352,26 @@ describe("POST /api/simulation/finish — Auftrag mit Status (C4)", () => {
     expect(rateLimit.mock.calls[0][0]).toBe("sim-finish:u1");
   });
 
+  it("Satzstücke hintereinander sind ein Beitrag: drei Stücke ohne Antwort reichen nicht (08.12.2026)", async () => {
+    const ts = "2026-12-08T08:00:00.000Z";
+    store.set(
+      SIM,
+      lauf({
+        turns: [
+          { role: "persona", text: "Guten Morgen.", ts },
+          { role: "user", text: "Ich würde gerne mit Ihnen über", ts },
+          { role: "user", text: "das Projekt in der IT", ts },
+          { role: "user", text: "sprechen.", ts },
+          { role: "persona", text: "Bitte.", ts },
+        ],
+      })
+    );
+    const res = await finish();
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe("NOT_ENOUGH_TURNS");
+    expect(ledger.spendKeys).toEqual([]);
+  });
+
   it("zu wenige Züge: 400, kein Anspruch, kein Vermerk, keine Buchung, kein Richter", async () => {
     store.set(SIM, lauf({ turns: lauf().turns.slice(0, 3) }));
     const res = await finish();

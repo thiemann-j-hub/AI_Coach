@@ -42,6 +42,8 @@ export interface SimulationDoc {
    * Ein Lauf in `finishing` nimmt keine Züge mehr an und zählt in keiner Abfrage als abgeschlossen.
    */
   status: "active" | "finishing" | "finished" | "aborted";
+  /** 08.12.2026: abgebrochen NACH einem auswertbaren Gespräch; zählt weiter zu den Starts des Tages. */
+  countsAsStart?: boolean;
   turns: SimulationTurn[];
   feedbackJson?: unknown | null;
   competencyRatings?: unknown | null;
@@ -476,12 +478,15 @@ export async function latestFinishedForScenario(
 }
 
 /** Anzahl abgeschlossener Versuche eines Szenarios (für attempt = n+1). */
-/** Go-Live S3 (15.10.2026): Rollenspiel-Starts einer Person seit Tagesbeginn (UTC), abgebrochene zählen nicht. */
+/**
+ * Go-Live S3 (15.10.2026): Rollenspiel-Starts einer Person seit Tagesbeginn (UTC). Abgebrochene zählen nicht,
+ * außer das Gespräch war schon auswertbar (`countsAsStart`, 08.12.2026).
+ */
 export async function countSimulationsStartedToday(uid: string, now: Date = new Date()): Promise<number> {
   const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
   const rows = await queryItems<number>(
     runsContainer(),
-    "SELECT VALUE COUNT(1) FROM c WHERE c.sessionId = @pk AND c.docType = @dt AND c.createdAt >= @from AND c.status != 'aborted'",
+    "SELECT VALUE COUNT(1) FROM c WHERE c.sessionId = @pk AND c.docType = @dt AND c.createdAt >= @from AND (c.status != 'aborted' OR c.countsAsStart = true)",
     [
       { name: "@pk", value: simPartitionKey(uid) },
       { name: "@dt", value: SIM_DOC_TYPE },

@@ -408,7 +408,10 @@
     "nochmalAgain": "Ještě jeden pokus",
     "nochmalHint": "Až tři nové pokusy, bez kreditu. Skóre se nemění.",
     "nochmalLimit": "To byly tři nové pokusy. Skóre zůstává, jak je.",
-    "nochmalError": "Nepodařilo se. Zkuste to prosím znovu."
+    "nochmalError": "Nepodařilo se. Zkuste to prosím znovu.",
+    "endTitle": "Ukončit rozhovor?",
+    "endDiscardCta": "Ukončit bez vyhodnocení",
+    "endDiscardHint": "Bez vyhodnocení se rozhovor zahodí. Nestojí žádný kredit a neobjeví se ve vaší historii."
   },
   "auth": {
     "signIn": "Přihlásit se",

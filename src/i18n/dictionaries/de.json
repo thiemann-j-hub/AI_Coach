@@ -408,7 +408,10 @@
     "nochmalAgain": "Noch ein Versuch",
     "nochmalHint": "Bis zu drei neue Versuche, ohne Credit. Die Punktzahl ändert sich nicht.",
     "nochmalLimit": "Das waren drei neue Versuche. Die Punktzahl bleibt, wie sie ist.",
-    "nochmalError": "Das hat nicht geklappt. Bitte versuch es noch einmal."
+    "nochmalError": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
+    "endTitle": "Gespräch beenden?",
+    "endDiscardCta": "Ohne Auswertung beenden",
+    "endDiscardHint": "Ohne Auswertung wird das Gespräch verworfen. Es kostet keinen Credit und erscheint nicht in Deinem Verlauf."
   },
   "auth": {
     "signIn": "Anmelden",

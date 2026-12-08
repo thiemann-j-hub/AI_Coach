@@ -408,7 +408,10 @@
     "nochmalAgain": "Vielä yksi yritys",
     "nochmalHint": "Enintään kolme uutta yritystä, ilman krediittiä. Pistemäärä ei muutu.",
     "nochmalLimit": "Siinä oli kolme uutta yritystä. Pistemäärä pysyy ennallaan.",
-    "nochmalError": "Se ei onnistunut. Yritä uudelleen."
+    "nochmalError": "Se ei onnistunut. Yritä uudelleen.",
+    "endTitle": "Lopetetaanko keskustelu?",
+    "endDiscardCta": "Lopeta ilman arviointia",
+    "endDiscardHint": "Ilman arviointia keskustelu hylätään. Se ei maksa krediittiä eikä näy historiassasi."
   },
   "auth": {
     "signIn": "Kirjaudu sisään",

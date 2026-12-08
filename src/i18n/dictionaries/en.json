@@ -408,7 +408,10 @@
     "nochmalAgain": "One more attempt",
     "nochmalHint": "Up to three new attempts, no credit. Your score does not change.",
     "nochmalLimit": "That was three new attempts. Your score stays as it is.",
-    "nochmalError": "That did not work. Please try again."
+    "nochmalError": "That did not work. Please try again.",
+    "endTitle": "End this conversation?",
+    "endDiscardCta": "End without evaluation",
+    "endDiscardHint": "Without an evaluation, the conversation is discarded. It costs no credit and does not appear in your history."
   },
   "auth": {
     "signIn": "Sign In",

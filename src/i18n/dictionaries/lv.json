@@ -408,7 +408,10 @@
     "nochmalAgain": "Vēl viens mēģinājums",
     "nochmalHint": "Līdz trim jauniem mēģinājumiem, bez kredīta. Punktu skaits nemainās.",
     "nochmalLimit": "Tie bija trīs jauni mēģinājumi. Punktu skaits paliek, kāds ir.",
-    "nochmalError": "Neizdevās. Lūdzu, mēģiniet vēlreiz."
+    "nochmalError": "Neizdevās. Lūdzu, mēģiniet vēlreiz.",
+    "endTitle": "Beigt sarunu?",
+    "endDiscardCta": "Beigt bez novērtējuma",
+    "endDiscardHint": "Bez novērtējuma saruna tiek atmesta. Tā nemaksā nevienu kredītu un neparādās jūsu vēsturē."
   },
   "auth": {
     "signIn": "Pierakstīties",

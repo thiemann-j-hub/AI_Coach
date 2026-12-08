@@ -79,6 +79,7 @@ import {
 import { decideApiFailure, type ApiFailureBody } from '@/lib/simulation/api-failure';
 import type { VoiceMessage } from '@/lib/simulation/live-failure';
 import { uhrStand } from '@/lib/simulation/gespraechs-uhr';
+import { MIN_BEITRAEGE, zaehleBeitraege } from '@/lib/simulation/beitrag';
 import { rolleZustand } from '@/lib/simulation/sprech-zustand';
 import { liveSimliSupported } from '@/lib/live-simli';
 import { liveVideoSupported } from '@/lib/live-video';
@@ -1504,7 +1505,10 @@ export default function SimulationClient() {
     }
   }
 
-  const userTurnCount = turns.filter((x) => x.role === 'user').length;
+  // 08.12.2026: Satzstücke ohne Antwort der Rolle dazwischen (Sprechweg) sind EIN Beitrag, wie auf dem Server.
+  const userTurnCount = zaehleBeitraege(turns);
+  /** Ab drei eigenen Beiträgen ist das Gespräch auswertbar. */
+  const auswertbar = userTurnCount >= MIN_BEITRAEGE;
 
   /* ---------- Teil-Ansichten ---------- */
 
@@ -3052,17 +3056,17 @@ export default function SimulationClient() {
                 </span>
               </button>
             )}
-            {/* W2-3: erst ab 3 eigenen Beiträgen aktiv. Nach Zeitablauf übernimmt das Banner — kein doppelter
-                Auswerten-Knopf. U11: Hat die Rolle beendet, gibt es nichts mehr zu beenden — nur „Auswerten“. */}
+            {/* 08.12.2026 (Owner-Befund): „Beenden“ ist immer aktiv. Der Dialog bietet beides an: ohne Auswertung
+                beenden (kein Credit) oder auswerten (ab drei eigenen Beiträgen). Nach Zeitablauf übernimmt das
+                Banner — kein doppelter Knopf. U11: Hat die Rolle beendet, heißt der Knopf „Auswerten“. */}
             {!imSprechen && !effTimeUp && (
               <button
                 onClick={auswerten}
-                disabled={finishing || userTurnCount < 3}
+                disabled={finishing}
                 className="pn-none text-sm font-semibold rounded-lg px-2.5 py-2 border border-primary/40 text-primary hover:bg-primary/10 transition-colors flex items-center gap-1.5 disabled:opacity-50"
-                title={userTurnCount < 3 ? ts.finishNeedsTurns : undefined}
-                aria-label={personaEnded ? ts.evaluateCta : ts.finishCta}
+                aria-label={personaEnded ? ts.evaluateCta : ts.endShort}
               >
-                <Flag className="h-4 w-4" /> <span className="hidden sm:inline">{personaEnded ? ts.evaluateCta : ts.finishCta}</span>
+                <Flag className="h-4 w-4" /> <span className="hidden sm:inline">{personaEnded ? ts.evaluateCta : ts.endShort}</span>
               </button>
             )}
             {menue}
@@ -3117,8 +3121,7 @@ export default function SimulationClient() {
             beenden={{
               label: inputClosed ? ts.evaluateCta : ts.endShort,
               onClick: auswerten,
-              disabled: finishing || userTurnCount < 3,
-              title: userTurnCount < 3 ? ts.finishNeedsTurns : undefined,
+              disabled: finishing,
             }}
           />
         ) : (
@@ -3468,38 +3471,53 @@ export default function SimulationClient() {
           </DialogContent>
         </Dialog>
 
-        {/* Auswerten-Bestätigung (Kostenhinweis). Paket 3: „Ja, auswerten“ startet die Auswertung sofort. */}
+        {/* Gespräch beenden (08.12.2026, Owner-Befund „ich kann nichts abbrechen“): ein Dialog, zwei Ausgänge.
+            „Ohne Auswertung beenden“ verwirft den Lauf (kein Credit, kein Eintrag im Verlauf). „Ja, auswerten“
+            startet die Auswertung sofort (Paket 3) und ist erst ab drei eigenen Beiträgen aktiv; der Grund steht
+            dann im Dialog. Ist das Gespräch schon zu Ende (Zeit um, Rolle hat beendet), fragt der Titel nach der
+            Auswertung. */}
         <Dialog
           open={confirmOpen}
           onOpenChange={(open) => {
-            if (!open && !finishing) setConfirmOpen(false);
+            if (!open && !finishing && !aborting) setConfirmOpen(false);
           }}
         >
           <DialogContent className={DIALOG_BOX} data-testid="finish-confirm">
-            <DialogTitle className={DIALOG_TITLE}>{ts.confirmTitle}</DialogTitle>
-            <DialogDescription className="leading-relaxed">{freeEval ? ts.confirmBodyFree : ts.confirmBody}</DialogDescription>
+            <DialogTitle className={DIALOG_TITLE}>{inputClosed ? ts.confirmTitle : ts.endTitle}</DialogTitle>
+            <DialogDescription className="leading-relaxed">
+              {!auswertbar ? ts.finishNeedsTurns : freeEval ? ts.confirmBodyFree : ts.confirmBody}
+            </DialogDescription>
             {/* Preis vor dem Klick (29.09.): die Auswertung ist der einzige kostenpflichtige Schritt.
                 U23: Den Eurobetrag sehen nur Admins und Selbstzahler; sonst entfällt die Zeile. */}
-            {finishCost && !freeEval && (
+            {finishCost && !freeEval && auswertbar && (
               <p className="text-xs text-muted-foreground" data-testid="finish-cost-note">
                 {finishCost}
               </p>
             )}
-            {userTurnCount < 3 && (
-              <p className="text-sm text-amber-800 dark:text-amber-400">{ts.notEnoughTurns}</p>
-            )}
+            <p className="text-sm text-muted-foreground leading-relaxed" data-testid="finish-discard-note">
+              {ts.endDiscardHint}
+            </p>
             {error && errorBanner}
-            <div className="flex gap-2 justify-end">
+            <div className="flex flex-wrap gap-2 justify-end">
               <button
                 onClick={() => setConfirmOpen(false)}
-                disabled={finishing}
+                disabled={finishing || aborting}
                 className="pn-none rounded-lg px-4 py-2 text-sm border border-border hover:bg-muted transition-colors disabled:opacity-50"
               >
-                {t.common.cancel}
+                {inputClosed ? t.common.cancel : ts.leaveStay}
+              </button>
+              <button
+                onClick={() => void abortSimulation()}
+                disabled={finishing || aborting}
+                className="pn-none rounded-lg px-4 py-2 text-sm border border-border hover:bg-muted transition-colors disabled:opacity-50 flex items-center gap-2"
+                data-testid="finish-discard"
+              >
+                {aborting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {ts.endDiscardCta}
               </button>
               <button
                 onClick={() => void startEvaluation()}
-                disabled={finishing || userTurnCount < 3}
+                disabled={finishing || aborting || !auswertbar}
                 className="btn-gradient text-white font-semibold rounded-lg px-4 py-2 text-sm flex items-center gap-2 disabled:opacity-50"
               >
                 {finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}

@@ -408,7 +408,10 @@
     "nochmalAgain": "Iarracht amháin eile",
     "nochmalHint": "Suas le trí iarracht nua, gan chreidmheas. Ní athraíonn an scór.",
     "nochmalLimit": "Sin trí iarracht nua. Fanann an scór mar atá.",
-    "nochmalError": "Níor éirigh leis. Bain triail eile as, le do thoil."
+    "nochmalError": "Níor éirigh leis. Bain triail eile as, le do thoil.",
+    "endTitle": "Críoch a chur leis an gcomhrá?",
+    "endDiscardCta": "Críochnaigh gan mheasúnú",
+    "endDiscardHint": "Gan mheasúnú, caitear an comhrá i leataobh. Ní chosnaíonn sé aon chreidmheas agus ní thaispeántar i do stair é."
   },
   "auth": {
     "signIn": "Sínigh isteach",

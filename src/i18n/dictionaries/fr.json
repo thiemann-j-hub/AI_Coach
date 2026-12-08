@@ -408,7 +408,10 @@
     "nochmalAgain": "Encore une tentative",
     "nochmalHint": "Jusqu'à trois nouvelles tentatives, sans crédit. Le score ne change pas.",
     "nochmalLimit": "C'étaient trois nouvelles tentatives. Le score reste tel quel.",
-    "nochmalError": "Cela n'a pas fonctionné. Veuillez réessayer."
+    "nochmalError": "Cela n'a pas fonctionné. Veuillez réessayer.",
+    "endTitle": "Terminer la conversation ?",
+    "endDiscardCta": "Terminer sans évaluation",
+    "endDiscardHint": "Sans évaluation, la conversation est abandonnée. Elle ne coûte aucun crédit et n'apparaît pas dans votre historique."
   },
   "auth": {
     "signIn": "Se connecter",

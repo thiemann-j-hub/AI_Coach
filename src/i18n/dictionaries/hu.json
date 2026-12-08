@@ -408,7 +408,10 @@
     "nochmalAgain": "Még egy próbálkozás",
     "nochmalHint": "Legfeljebb három új próbálkozás, kredit nélkül. A pontszám nem változik.",
     "nochmalLimit": "Ez három új próbálkozás volt. A pontszám marad, ahogy van.",
-    "nochmalError": "Nem sikerült. Kérjük, próbálja újra."
+    "nochmalError": "Nem sikerült. Kérjük, próbálja újra.",
+    "endTitle": "Befejezi a beszélgetést?",
+    "endDiscardCta": "Befejezés kiértékelés nélkül",
+    "endDiscardHint": "Kiértékelés nélkül a beszélgetés elvész. Nem kerül kreditbe, és nem jelenik meg az Ön előzményei között."
   },
   "auth": {
     "signIn": "Bejelentkezés",

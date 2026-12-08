@@ -408,7 +408,10 @@
     "nochmalAgain": "Încă o încercare",
     "nochmalHint": "Până la trei încercări noi, fără credit. Punctajul nu se schimbă.",
     "nochmalLimit": "Au fost trei încercări noi. Punctajul rămâne cum este.",
-    "nochmalError": "Nu a funcționat. Vă rugăm să încercați din nou."
+    "nochmalError": "Nu a funcționat. Vă rugăm să încercați din nou.",
+    "endTitle": "Încheiați conversația?",
+    "endDiscardCta": "Încheiați fără evaluare",
+    "endDiscardHint": "Fără evaluare, conversația este abandonată. Nu costă niciun credit și nu apare în istoricul dvs."
   },
   "auth": {
     "signIn": "Conectare",

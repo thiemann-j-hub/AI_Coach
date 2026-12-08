@@ -168,7 +168,9 @@ export async function POST(req: NextRequest) {
             simId: d.simId,
             ersterTextMs: r.strom.ersterTextMs,
             ms: r.strom.ms,
+            ein: r.strom.tokens.prompt ?? 0,
             cacheLesen: r.strom.tokens.cacheLesen ?? 0,
+            cacheSchreiben: r.strom.tokens.cacheSchreiben ?? 0,
             aus: r.strom.tokens.output ?? 0,
           });
         } catch (e) {

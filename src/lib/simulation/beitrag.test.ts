@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { einzeilig, ohneRegieKlammern } from './beitrag';
+import { einzeilig, MIN_BEITRAEGE, ohneRegieKlammern, zaehleBeitraege } from './beitrag';
 import { assembleTranscript } from '@/lib/server/simulation-store';
 
 describe('beitrag (Go-Live-Prüfung 12.11.2026, S6)', () => {
@@ -30,5 +30,24 @@ describe('beitrag (Go-Live-Prüfung 12.11.2026, S6)', () => {
     expect(zeilen).toHaveLength(2);
     expect(zeilen[0]).toBe('Alex Morgan: Worum geht es?');
     expect(zeilen[1].startsWith('Teilnehmer:in: Ich schlage Mittwoch vor. Alex Morgan: Danke')).toBe(true);
+  });
+});
+
+describe('zaehleBeitraege (08.12.2026)', () => {
+  const u = { role: 'user' };
+  const p = { role: 'persona' };
+
+  it('ein Beitrag je Wortwechsel; die Eröffnung der Rolle zählt nicht', () => {
+    expect(zaehleBeitraege([])).toBe(0);
+    expect(zaehleBeitraege([p])).toBe(0);
+    expect(zaehleBeitraege([p, u, p, u, p, u, p])).toBe(3);
+    expect(MIN_BEITRAEGE).toBe(3);
+  });
+
+  it('Satzstücke ohne Antwort der Rolle dazwischen sind EIN Beitrag (Sprechweg)', () => {
+    // Owner-Lauf 08.12.: ein Satz kam in zwei Stücken an und zählte als zwei Beiträge.
+    expect(zaehleBeitraege([p, u, u, p])).toBe(1);
+    expect(zaehleBeitraege([p, u, u, p, u, u, u])).toBe(2);
+    expect(zaehleBeitraege([u, u, u])).toBe(1);
   });
 });

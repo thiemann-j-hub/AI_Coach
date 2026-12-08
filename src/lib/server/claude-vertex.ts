@@ -127,7 +127,7 @@ export interface ClaudeStromErgebnis {
   ersterTextMs: number | null;
   ms: number;
   stop: string;
-  tokens: { prompt?: number; cacheLesen?: number; output?: number };
+  tokens: { prompt?: number; cacheLesen?: number; cacheSchreiben?: number; output?: number };
   model: string;
   region: string;
 }
@@ -157,7 +157,13 @@ export async function claudeStrom(p: {
     max_tokens: p.maxTokens ?? 600,
     stream: true,
     system: [{ type: "text", text: p.system, cache_control: { type: "ephemeral" } }],
-    messages: p.messages,
+    // 08.12.2026: zweite Cache-Marke am letzten Beitrag. So wird ab dem nächsten Zug auch der bisherige Verlauf aus
+    // dem Cache gelesen statt jedes Mal voll verrechnet (langes Gespräch: der Verlauf ist der größte Posten).
+    messages: p.messages.map((m, i) =>
+      i === p.messages.length - 1
+        ? { role: m.role, content: [{ type: "text", text: m.content, cache_control: { type: "ephemeral" } }] }
+        : m
+    ),
     thinking: { type: "between_tools" },
     output_config: { effort: "low" },
   });
@@ -182,7 +188,7 @@ export async function claudeStrom(p: {
     let text = "";
     let ersterTextMs: number | null = null;
     let stop = "";
-    let usage: { input_tokens?: number; cache_read_input_tokens?: number; output_tokens?: number } = {};
+    let usage: { input_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number; output_tokens?: number } = {};
     let puffer = "";
     const dec = new TextDecoder();
     for await (const stueck of res.body as unknown as AsyncIterable<Uint8Array>) {
@@ -220,7 +226,12 @@ export async function claudeStrom(p: {
       ersterTextMs,
       ms: Date.now() - t0,
       stop,
-      tokens: { prompt: usage.input_tokens, cacheLesen: usage.cache_read_input_tokens, output: usage.output_tokens },
+      tokens: {
+        prompt: usage.input_tokens,
+        cacheLesen: usage.cache_read_input_tokens,
+        cacheSchreiben: usage.cache_creation_input_tokens,
+        output: usage.output_tokens,
+      },
       model: p.model,
       region,
     };

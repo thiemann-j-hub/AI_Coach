@@ -408,7 +408,10 @@
     "nochmalAgain": "Ett forsøk til",
     "nochmalHint": "Opptil tre nye forsøk, uten credit. Poengsummen endrer seg ikke.",
     "nochmalLimit": "Det var tre nye forsøk. Poengsummen blir som den er.",
-    "nochmalError": "Det gikk ikke. Prøv igjen."
+    "nochmalError": "Det gikk ikke. Prøv igjen.",
+    "endTitle": "Avslutte samtalen?",
+    "endDiscardCta": "Avslutt uten evaluering",
+    "endDiscardHint": "Uten evaluering forkastes samtalen. Den koster ingen kreditt og vises ikke i historikken din."
   },
   "auth": {
     "signIn": "Logg inn",

@@ -408,7 +408,10 @@
     "nochmalAgain": "Un altro tentativo",
     "nochmalHint": "Fino a tre nuovi tentativi, senza credito. Il punteggio non cambia.",
     "nochmalLimit": "Erano tre nuovi tentativi. Il punteggio resta com'è.",
-    "nochmalError": "Non ha funzionato. Riprovi."
+    "nochmalError": "Non ha funzionato. Riprovi.",
+    "endTitle": "Terminare la conversazione?",
+    "endDiscardCta": "Termina senza valutazione",
+    "endDiscardHint": "Senza valutazione, la conversazione viene scartata. Non costa alcun credito e non compare nel suo storico."
   },
   "auth": {
     "signIn": "Accedi",

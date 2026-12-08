@@ -408,7 +408,10 @@
     "nochmalAgain": "Veel üks katse",
     "nochmalHint": "Kuni kolm uut katset, ilma krediidita. Punktisumma ei muutu.",
     "nochmalLimit": "Need olid kolm uut katset. Punktisumma jääb samaks.",
-    "nochmalError": "See ei õnnestunud. Palun proovige uuesti."
+    "nochmalError": "See ei õnnestunud. Palun proovige uuesti.",
+    "endTitle": "Lõpetada vestlus?",
+    "endDiscardCta": "Lõpeta ilma hindamiseta",
+    "endDiscardHint": "Ilma hindamiseta jäetakse vestlus kõrvale. See ei maksa krediiti ja seda ei kuvata teie ajaloos."
   },
   "auth": {
     "signIn": "Logi sisse",

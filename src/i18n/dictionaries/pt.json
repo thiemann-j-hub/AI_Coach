@@ -408,7 +408,10 @@
     "nochmalAgain": "Mais uma tentativa",
     "nochmalHint": "Até três novas tentativas, sem crédito. A pontuação não muda.",
     "nochmalLimit": "Foram três novas tentativas. A pontuação fica como está.",
-    "nochmalError": "Não funcionou. Tente novamente."
+    "nochmalError": "Não funcionou. Tente novamente.",
+    "endTitle": "Terminar a conversa?",
+    "endDiscardCta": "Terminar sem avaliação",
+    "endDiscardHint": "Sem avaliação, a conversa é descartada. Não custa nenhum crédito e não aparece no seu histórico."
   },
   "auth": {
     "signIn": "Iniciar sessão",

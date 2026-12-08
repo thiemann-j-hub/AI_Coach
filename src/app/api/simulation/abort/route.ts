@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAuth } from "@/lib/api-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getApiMessages } from "@/lib/server/get-request-locale";
+import { MIN_BEITRAEGE, zaehleBeitraege } from "@/lib/simulation/beitrag";
 import { simulationEnabled } from "@/lib/simulation/flags";
 import {
   abortDecision,
@@ -58,6 +59,9 @@ export async function POST(req: NextRequest) {
       decision = abortDecision(lauf.status);
       if (decision !== "abort") return false;
       lauf.status = "aborted";
+      // 08.12.2026: „Ohne Auswertung beenden“ steht jetzt jederzeit im Dialog. Ein verworfenes Gespräch, das schon
+      // auswertbar war, zählt weiter zu den Starts des Tages (sonst wäre Verwerfen der Weg zu unbegrenztem Üben).
+      if (zaehleBeitraege(lauf.turns) >= MIN_BEITRAEGE) lauf.countsAsStart = true;
     });
     if (!doc) {
       return NextResponse.json({ ok: false, code: "NOT_FOUND" }, { status: 404 });

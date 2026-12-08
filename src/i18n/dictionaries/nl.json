@@ -408,7 +408,10 @@
     "nochmalAgain": "Nog een poging",
     "nochmalHint": "Maximaal drie nieuwe pogingen, zonder credit. De score verandert niet.",
     "nochmalLimit": "Dat waren drie nieuwe pogingen. De score blijft zoals hij is.",
-    "nochmalError": "Dat is niet gelukt. Probeer het opnieuw."
+    "nochmalError": "Dat is niet gelukt. Probeer het opnieuw.",
+    "endTitle": "Gesprek beëindigen?",
+    "endDiscardCta": "Beëindigen zonder beoordeling",
+    "endDiscardHint": "Zonder beoordeling wordt het gesprek verwijderd. Het kost geen credit en verschijnt niet in uw geschiedenis."
   },
   "auth": {
     "signIn": "Aanmelden",
