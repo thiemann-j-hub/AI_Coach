@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/lib/server/claude-vertex', () => ({ claudeStrom: vi.fn() }));
 
 import { claudeStrom } from '@/lib/server/claude-vertex';
-import { getScenario, publicScenario, publicScenarios, SIMULATION_SCENARIOS } from '@/lib/simulation/scenarios';
-import { LANGROLLEN_SCENARIOS } from '@/lib/simulation/scenarios-ac';
+import { getScenario, publicLangrollen, publicScenario, publicScenarios, SIMULATION_SCENARIOS } from '@/lib/simulation/scenarios';
+import { LANGROLLEN_KATALOG, LANGROLLEN_SCENARIOS } from '@/lib/simulation/scenarios-ac';
 import { coachLangrolle } from '@/lib/simulation/flags';
 import { szenarioFaktenText } from '@/lib/simulation/tatsachen';
 import {
@@ -102,11 +102,19 @@ describe('lange Rolle: das Rollenspiel Nolan', () => {
   });
 });
 
-describe('lange Rolle: Übungen aus dem Zwölfer-Set (Stone, Weber)', () => {
+describe('lange Rolle: die zwölf Übungen aus dem Set', () => {
   const set = LANGROLLEN_SCENARIOS.filter((s) => s.id.startsWith('sim-lang-'));
+  const mit = (id: string) => set.find((s) => s.id === id)!;
 
-  it('es sind zwei, nur für Betreiber-Konten, 15 Minuten, mit eigener Kennung neben dem Katalog', () => {
-    expect(set.map((s) => s.id)).toEqual(['sim-lang-stone', 'sim-lang-weber']);
+  it('es sind zwölf, nur für Betreiber-Konten, 15 Minuten, mit eigener Kennung neben dem Katalog', () => {
+    expect(set.map((s) => s.id)).toEqual(
+      ['nolan', 'falk', 'roth', 'engel', 'stone', 'morgan', 'lang', 'weber', 'marten', 'hartmann', 'jansen', 'rieger'].map((k) => `sim-lang-${k}`)
+    );
+    // Der Katalog der Betreiber-Konten sind genau diese zwölf; die erste, lange Fassung von Dr. Nolan bleibt nur auffindbar.
+    expect(LANGROLLEN_KATALOG).toEqual(set);
+    expect(publicLangrollen().map((s) => s.id)).not.toContain('sim-ac-nolan');
+    expect(getScenario('sim-ac-nolan')?.durationMin).toBe(30);
+    expect(new Set(set.map((s) => s.title)).size).toBe(12);
     for (const s of set) {
       expect(s.nurBetreiber).toBe(true);
       expect(s.durationMin).toBe(15);
@@ -130,6 +138,44 @@ describe('lange Rolle: Übungen aus dem Zwölfer-Set (Stone, Weber)', () => {
       expect(s.assessment.competencies.reduce((a, c) => a + (c.weight ?? 0), 0)).toBe(100);
       expect(s.candidateBriefing.goals.length).toBe(3);
       expect(s.candidateBriefing.incidents.length).toBe(3);
+      expect(s.personaDna.openingLine.length).toBeGreaterThan(11);
+      const ids = s.assessment.checkpoints.map((c) => c.id);
+      expect(ids.length).toBeGreaterThanOrEqual(5);
+      expect(new Set(ids).size).toBe(ids.length);
+      // Der Richter bekommt Spielraum und Belege ganz (Grenze für lange Rollen: 5.000 Zeichen).
+      const fakten = s.candidateBriefing.factSheet!.join(' ');
+      expect(fakten.length).toBeLessThanOrEqual(5000);
+      expect(szenarioFaktenText(s, 5000)).toContain(s.candidateBriefing.factSheet!.at(-1)!.slice(0, 40));
+    }
+  });
+
+  it('die Kacheln des Faktenblatts zeigen nur Zahlen, die auch in Fallakte, Kurzkarte oder Belegen stehen (09.12.2026)', () => {
+    // Zahl in eine Form bringen: Tausenderpunkte weg, Dezimalkomma als Punkt („12.000“ → „12000“, „6,9“ → „6.9“).
+    const zahlen = (text: string) =>
+      (text.match(/\d+(?:[.,]\d+)*/g) ?? []).map((z) => z.replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+    // Die Fallakten schreiben kleine Zahlen oft als Wort („sechs Wochen“); auf der Kachel darf dann die Ziffer stehen.
+    const WORT: Record<string, string> = {
+      ein: '1', eine: '1', einen: '1', einem: '1', einer: '1', zwei: '2', drei: '3', vier: '4', fünf: '5', sechs: '6', sieben: '7', acht: '8',
+      neun: '9', zehn: '10', elf: '11', zwölf: '12', dreizehn: '13', vierzehn: '14', fünfzehn: '15', sechzehn: '16', achtzehn: '18',
+      zwanzig: '20', dreißig: '30', vierzig: '40', fünfzig: '50', sechzig: '60', hundert: '100', anderthalb: '1.5', zweiten: '2', zweite: '2',
+      ersten: '1', erste: '1', dritten: '3', dritte: '3',
+    };
+    for (const s of set) {
+      const b = s.candidateBriefing;
+      const text = [b.yourRole, b.relationship, ...b.incidents, ...b.goals, ...(b.langtext ?? []).flatMap((a) => a.absaetze), ...(b.factSheet ?? [])].join(' ');
+      const sichtbar = new Set(zahlen(text));
+      for (const w of text.toLowerCase().split(/[^a-zäöüß]+/)) if (WORT[w]) sichtbar.add(WORT[w]);
+      expect(b.factVisuals!.length, s.id).toBeGreaterThanOrEqual(2);
+      for (const v of b.factVisuals!) {
+        const texte: string[] = [v.title, v.note ?? ''];
+        if (v.kind === 'kpis') for (const it of v.items) texte.push(it.label, it.value, it.sub ?? '');
+        else if (v.kind === 'trend') for (const p of v.points) texte.push(p.label, String(p.value));
+        else for (const it of v.items) texte.push(it.label, String(it.value), String(v.max), String(v.min ?? ''));
+        for (const z of zahlen(texte.join(' '))) expect(sichtbar.has(z), `${s.id}: ${z} in „${v.title}“`).toBe(true);
+      }
+      // Was die lernende Person zusagen darf, steht in der Fallakte, nicht auf dem Faktenblatt im Gespräch (Owner 09.12.).
+      expect(JSON.stringify(b.factVisuals), s.id).not.toContain('Spielraum');
+      expect(s.teaser, s.id).not.toContain('Neue Fassung');
     }
   });
 
@@ -148,7 +194,8 @@ describe('lange Rolle: Übungen aus dem Zwölfer-Set (Stone, Weber)', () => {
   });
 
   it('die Rolle eröffnet mit dem Satz der Arbeitsfassung und kennt die Zahlen der Kurzkarte', () => {
-    const [stone, weber] = set;
+    const stone = mit('sim-lang-stone');
+    const weber = mit('sim-lang-weber');
     expect(stone.personaDna.openingLine).toBe('Guten Morgen. Sie wollten mich sprechen.');
     expect(weber.personaDna.openingLine).toBe('Guten Tag, schön, dass es klappt. Ich habe zwanzig Minuten. Womit wollen Sie anfangen?');
     for (const tatsache of ['Herr Fehr', 'Kronadicht', 'Herr Imhoff', 'zwölf Mitarbeiter', 'rund 20 Prozent']) {
@@ -168,18 +215,19 @@ describe('lange Rolle: Übungen aus dem Zwölfer-Set (Stone, Weber)', () => {
       expect(pub).toContain('"sprechweg":"kette"');
     }
     // Was nur die Rolle weiß, steht nicht im Briefing.
-    expect(JSON.stringify(publicScenario(set[0]))).not.toContain('20 Prozent');
-    expect(JSON.stringify(publicScenario(set[1]))).not.toContain('140.000');
-    expect(JSON.stringify(publicScenario(set[1]))).not.toContain('fünf auf drei');
+    expect(JSON.stringify(publicScenario(mit('sim-lang-stone')))).not.toContain('20 Prozent');
+    expect(JSON.stringify(publicScenario(mit('sim-lang-weber')))).not.toContain('140.000');
+    expect(JSON.stringify(publicScenario(mit('sim-lang-weber')))).not.toContain('fünf auf drei');
   });
 
   it('nennt den Arbeitgeber nicht', () => {
     const alles = JSON.stringify(set);
-    for (const verboten of ['Storch', 'Ciret', 'Profil M']) expect(alles).not.toContain(verboten);
+    for (const verboten of ['Storch', 'Ciret', 'Profil M', 'Grey', 'Näther', 'Canadian Meat', 'Stark Foods', 'Stauch']) expect(alles).not.toContain(verboten);
   });
 
   it('der Richter bekommt den Spielraum und alle Belege, auch die letzten', () => {
-    const [stone, weber] = set;
+    const stone = mit('sim-lang-stone');
+    const weber = mit('sim-lang-weber');
     const fStone = szenarioFaktenText(stone, 5000);
     const fWeber = szenarioFaktenText(weber, 5000);
     expect(fStone).toContain('Zulage von bis zu 10 Prozent');

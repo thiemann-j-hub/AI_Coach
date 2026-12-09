@@ -411,7 +411,9 @@
     "nochmalError": "Dat is niet gelukt. Probeer het opnieuw.",
     "endTitle": "Gesprek beëindigen?",
     "endDiscardCta": "Beëindigen zonder beoordeling",
-    "endDiscardHint": "Zonder beoordeling wordt het gesprek verwijderd. Het kost geen credit en verschijnt niet in uw geschiedenis."
+    "endDiscardHint": "Zonder beoordeling wordt het gesprek verwijderd. Het kost geen credit en verschijnt niet in uw geschiedenis.",
+    "factSheetShow": "Factsheet tonen",
+    "factSheetHide": "Factsheet verbergen"
   },
   "auth": {
     "signIn": "Aanmelden",

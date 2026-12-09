@@ -411,7 +411,9 @@
     "nochmalError": "Nu a funcționat. Vă rugăm să încercați din nou.",
     "endTitle": "Încheiați conversația?",
     "endDiscardCta": "Încheiați fără evaluare",
-    "endDiscardHint": "Fără evaluare, conversația este abandonată. Nu costă niciun credit și nu apare în istoricul dvs."
+    "endDiscardHint": "Fără evaluare, conversația este abandonată. Nu costă niciun credit și nu apare în istoricul dvs.",
+    "factSheetShow": "Afișați fișa informativă",
+    "factSheetHide": "Ascundeți fișa informativă"
   },
   "auth": {
     "signIn": "Conectare",

@@ -411,7 +411,9 @@
     "nochmalError": "Non ha funzionato. Riprovi.",
     "endTitle": "Terminare la conversazione?",
     "endDiscardCta": "Termina senza valutazione",
-    "endDiscardHint": "Senza valutazione, la conversazione viene scartata. Non costa alcun credito e non compare nel suo storico."
+    "endDiscardHint": "Senza valutazione, la conversazione viene scartata. Non costa alcun credito e non compare nel suo storico.",
+    "factSheetShow": "Mostra scheda dati",
+    "factSheetHide": "Nascondi scheda dati"
   },
   "auth": {
     "signIn": "Accedi",

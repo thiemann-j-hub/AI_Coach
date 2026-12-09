@@ -411,7 +411,9 @@
     "nochmalError": "Neizdevās. Lūdzu, mēģiniet vēlreiz.",
     "endTitle": "Beigt sarunu?",
     "endDiscardCta": "Beigt bez novērtējuma",
-    "endDiscardHint": "Bez novērtējuma saruna tiek atmesta. Tā nemaksā nevienu kredītu un neparādās jūsu vēsturē."
+    "endDiscardHint": "Bez novērtējuma saruna tiek atmesta. Tā nemaksā nevienu kredītu un neparādās jūsu vēsturē.",
+    "factSheetShow": "Rādīt faktu lapu",
+    "factSheetHide": "Paslēpt faktu lapu"
   },
   "auth": {
     "signIn": "Pierakstīties",

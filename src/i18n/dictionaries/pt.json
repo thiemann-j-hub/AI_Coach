@@ -411,7 +411,9 @@
     "nochmalError": "Não funcionou. Tente novamente.",
     "endTitle": "Terminar a conversa?",
     "endDiscardCta": "Terminar sem avaliação",
-    "endDiscardHint": "Sem avaliação, a conversa é descartada. Não custa nenhum crédito e não aparece no seu histórico."
+    "endDiscardHint": "Sem avaliação, a conversa é descartada. Não custa nenhum crédito e não aparece no seu histórico.",
+    "factSheetShow": "Mostrar folha de factos",
+    "factSheetHide": "Ocultar folha de factos"
   },
   "auth": {
     "signIn": "Iniciar sessão",

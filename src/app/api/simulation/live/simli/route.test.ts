@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   email: "chef@example.com" as string | null,
   status: "active",
   liveVoice: "Gacrux",
+  /** Zusätze am Szenario (lange Rolle, geliehenes Porträt). */
+  zusatz: {} as Record<string, unknown>,
   sitzung: vi.fn(),
   warn: vi.fn(),
   api: vi.fn(),
@@ -26,7 +28,7 @@ vi.mock("@/lib/server/simulation-store", () => ({
   getSimulation: async () => ({ scenarioId: "sc-1", status: h.status, turns: [] }),
 }));
 vi.mock("@/lib/server/scenario-store", () => ({
-  getScenarioForUser: async () => ({ id: "sc-1", persona: { name: "Katja Brenner", voice: "female", liveVoice: h.liveVoice } }),
+  getScenarioForUser: async () => ({ id: "sc-1", persona: { name: "Katja Brenner", voice: "female", liveVoice: h.liveVoice }, ...h.zusatz }),
 }));
 
 import { POST } from "./route";
@@ -44,12 +46,13 @@ beforeEach(() => {
   h.email = "chef@example.com";
   h.status = "active";
   h.liveVoice = "Gacrux";
+  h.zusatz = {};
   for (const m of [h.sitzung, h.warn, h.api]) m.mockReset();
   h.sitzung.mockResolvedValue({ ok: true, sessionToken: "sitzungskarte-1" });
 });
 
 afterEach(() => {
-  for (const k of ["SIMULATION_ENABLED", "COACH_LIVE", "ADMIN_EMAILS", "SIMLI_API_KEY", "COACH_AVATAR", "SIMLI_FACES"]) delete process.env[k];
+  for (const k of ["SIMULATION_ENABLED", "COACH_LIVE", "ADMIN_EMAILS", "SIMLI_API_KEY", "COACH_AVATAR", "SIMLI_FACES", "AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION"]) delete process.env[k];
 });
 
 describe("Sitzungskarte von Simli", () => {
@@ -83,6 +86,32 @@ describe("Sitzungskarte von Simli", () => {
     process.env.SIMLI_API_KEY = "x";
     process.env.COACH_AVATAR = "off";
     expect((await karte()).status).toBe(404);
+    expect(h.sitzung).not.toHaveBeenCalled();
+  });
+
+  it("lange Rolle (Sprechweg Kette): Karte auch ohne Live-Schalter, Gesicht nach dem geliehenen Porträt", async () => {
+    process.env.COACH_LIVE = "off";
+    process.env.AZURE_SPEECH_KEY = "nur-im-test";
+    process.env.AZURE_SPEECH_REGION = "westeurope";
+    h.zusatz = { rolleLang: { ansprache: "", rolle: "", verhalten: [] }, portraitVon: "sim-critique-vance" };
+    const res = await karte();
+    expect(res.status).toBe(200);
+    expect((await res.json()).gesicht).toBe("Hank");
+    expect(h.sitzung).toHaveBeenCalledWith(SIMLI_MUSTER.Hank);
+  });
+
+  it("lange Rolle ohne eingerichtete Sprachdienste: kein Gesicht (404 LIVE_OFF)", async () => {
+    h.zusatz = { rolleLang: { ansprache: "", rolle: "", verhalten: [] } };
+    const res = await karte();
+    expect(res.status).toBe(404);
+    expect((await res.json()).code).toBe("LIVE_OFF");
+    expect(h.sitzung).not.toHaveBeenCalled();
+  });
+
+  it("ohne Live-Schalter gibt es für die übrigen Rollenspiele kein Gesicht (404 LIVE_OFF)", async () => {
+    process.env.COACH_LIVE = "off";
+    const res = await karte();
+    expect(res.status).toBe(404);
     expect(h.sitzung).not.toHaveBeenCalled();
   });
 

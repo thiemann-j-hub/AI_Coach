@@ -411,7 +411,9 @@
     "nochmalError": "Nie udało się. Spróbuj ponownie.",
     "endTitle": "Zakończyć rozmowę?",
     "endDiscardCta": "Zakończ bez oceny",
-    "endDiscardHint": "Bez oceny rozmowa zostanie odrzucona. Nie kosztuje żadnego kredytu i nie pojawi się w Twojej historii."
+    "endDiscardHint": "Bez oceny rozmowa zostanie odrzucona. Nie kosztuje żadnego kredytu i nie pojawi się w Twojej historii.",
+    "factSheetShow": "Pokaż arkusz danych",
+    "factSheetHide": "Ukryj arkusz danych"
   },
   "auth": {
     "signIn": "Zaloguj się",

@@ -411,7 +411,9 @@
     "nochmalError": "That did not work. Please try again.",
     "endTitle": "End this conversation?",
     "endDiscardCta": "End without evaluation",
-    "endDiscardHint": "Without an evaluation, the conversation is discarded. It costs no credit and does not appear in your history."
+    "endDiscardHint": "Without an evaluation, the conversation is discarded. It costs no credit and does not appear in your history.",
+    "factSheetShow": "Show fact sheet",
+    "factSheetHide": "Hide fact sheet"
   },
   "auth": {
     "signIn": "Sign In",

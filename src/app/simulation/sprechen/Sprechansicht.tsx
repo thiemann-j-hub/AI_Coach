@@ -10,6 +10,9 @@
  *   - unten drei Knöpfe in Daumenhöhe: Coach-Pause, Mikrofon an/aus (groß, mittig), Beenden,
  *   - Banner (Stille-Warnung, Verbindung, Zeit um, Rolle hat beendet) über den Knöpfen, nie über dem Porträt,
  *   - die Mitschrift ist eingeklappt und per Tipp da; am Rechner (ab 1024 px) klappt sie neben der Spalte auf.
+ * 09.12.2026 (Owner nach dem ersten gesprochenen Test): Hat das Rollenspiel ein Faktenblatt, steht es von Anfang an
+ * an derselben Stelle wie die Mitschrift (Rechner: neben der Spalte, Handy: unter dem Porträt). Faktenblatt und
+ * Mitschrift sind zwei Reiter derselben Seitenleiste; beide lassen sich wie bisher ein- und ausblenden.
  * Der Zustand kommt als reine Entscheidung aus src/lib/simulation/sprech-zustand.ts. Die Bewegung des Rings
  * respektiert `prefers-reduced-motion` (motion-safe); die Form unterscheidet die Zustände auch ohne Bewegung.
  */
@@ -52,6 +55,8 @@ export function Sprechansicht(props: {
   /** Mitlaufende Mitschrift des laufenden Zugs. */
   laufendDu: string;
   laufendRolle: string;
+  /** Faktenblatt des Rollenspiels (Kacheln oder Liste); fehlt es, gibt es nur die Mitschrift. */
+  faktenblatt?: React.ReactNode;
   /** Banner über den Knöpfen: Stille-Warnung, Verbindung, Zeit um, Rolle hat beendet, Meldungen. */
   banner?: React.ReactNode;
   /** Coach-Pause; fehlt in der Prüfung. */
@@ -62,7 +67,11 @@ export function Sprechansicht(props: {
   const { t } = useTranslation();
   const ts = t.simulation;
   const { zustand, pause, mikro, beenden } = props;
-  const [mitschrift, setMitschrift] = useState(false);
+  const hatFakten = Boolean(props.faktenblatt);
+  // Welche Seite der Leiste offen ist; null = eingeklappt. Mit Faktenblatt steht es von Anfang an offen.
+  const [seite, setSeite] = useState<'fakten' | 'mitschrift' | null>(hatFakten ? 'fakten' : null);
+  const mitschrift = seite !== null;
+  const umschalten = (s: 'fakten' | 'mitschrift') => setSeite((v) => (v === s ? null : s));
   const [bildFehlt, setBildFehlt] = useState(false);
 
   const zustandText =
@@ -76,6 +85,8 @@ export function Sprechansicht(props: {
             ? ts.liveConnecting
             : ts.stateMicOff;
 
+  const knopfLeiste =
+    'pn-none inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors';
   const knopfSeite =
     'pn-none flex min-h-[3rem] items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-sm font-semibold transition-colors disabled:opacity-50';
 
@@ -83,8 +94,11 @@ export function Sprechansicht(props: {
     <div
       className={cx(
         'grid h-full min-h-0 grid-cols-1',
+        // Mit Faktenblatt ist die Leiste am Rechner breiter: Die Kacheln sollen ohne viel Rollen zu sehen sein.
         mitschrift
-          ? 'grid-rows-[minmax(0,1fr)_minmax(0,45%)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:grid-rows-[minmax(0,1fr)_auto]'
+          ? hatFakten
+            ? 'grid-rows-[minmax(0,1fr)_minmax(0,45%)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(360px,540px)] lg:grid-rows-[minmax(0,1fr)_auto]'
+            : 'grid-rows-[minmax(0,1fr)_minmax(0,45%)_auto] lg:grid-cols-[minmax(0,1fr)_minmax(320px,420px)] lg:grid-rows-[minmax(0,1fr)_auto]'
           : 'grid-rows-[minmax(0,1fr)_auto]'
       )}
       data-testid="sprechansicht"
@@ -143,34 +157,73 @@ export function Sprechansicht(props: {
           {zustand === 'verbindet' && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
           {zustandText}
         </div>
-        <button
-          type="button"
-          onClick={() => setMitschrift((v) => !v)}
-          aria-expanded={mitschrift}
-          className="pn-none mt-auto inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
-        >
-          {mitschrift ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronUp className="h-4 w-4" aria-hidden />}
-          {mitschrift ? ts.transcriptHide : ts.transcriptShow}
-        </button>
+        <div className="mt-auto flex flex-wrap items-center justify-center gap-2">
+          {hatFakten && (
+            <button
+              type="button"
+              onClick={() => umschalten('fakten')}
+              aria-expanded={seite === 'fakten'}
+              className={knopfLeiste}
+              data-testid="faktenblatt-umschalten"
+            >
+              {seite === 'fakten' ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronUp className="h-4 w-4" aria-hidden />}
+              {seite === 'fakten' ? ts.factSheetHide : ts.factSheetShow}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => umschalten('mitschrift')}
+            aria-expanded={seite === 'mitschrift'}
+            className={knopfLeiste}
+          >
+            {seite === 'mitschrift' ? <ChevronDown className="h-4 w-4" aria-hidden /> : <ChevronUp className="h-4 w-4" aria-hidden />}
+            {seite === 'mitschrift' ? ts.transcriptHide : ts.transcriptShow}
+          </button>
+        </div>
       </section>
 
-      {/* ── Mitschrift: dieselben Blasen wie im Chat. Handy: unter der Bühne. Rechner: neben der Spalte. ── */}
-      {mitschrift && (
+      {/* ── Leiste: Faktenblatt und Mitschrift (dieselben Blasen wie im Chat). Handy: unter der Bühne.
+          Rechner: neben der Spalte. Mit Faktenblatt sind es zwei Reiter. ── */}
+      {seite && (
         <aside
           className="col-start-1 row-start-2 flex min-h-0 flex-col border-t border-border bg-muted/20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-l lg:border-t-0"
-          aria-label={ts.transcriptTitle}
+          aria-label={seite === 'fakten' ? ts.factSheet : ts.transcriptTitle}
         >
-          <div className="hidden px-4 pt-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground lg:block">
-            {ts.transcriptTitle}
-          </div>
+          {hatFakten ? (
+            <div className="flex gap-1 border-b border-border px-3 pt-2" role="tablist">
+              {(['fakten', 'mitschrift'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="tab"
+                  aria-selected={seite === s}
+                  onClick={() => setSeite(s)}
+                  className={cx(
+                    'pn-none -mb-px border-b-2 px-3 py-2 text-xs font-semibold transition-colors',
+                    seite === s ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {s === 'fakten' ? ts.factSheet : ts.transcriptTitle}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="hidden px-4 pt-3 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground lg:block">
+              {ts.transcriptTitle}
+            </div>
+          )}
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto custom-scrollbar px-4 py-3">
-            <GespraechsBlasen
-              turns={props.turns}
-              personaName={props.name}
-              portrait={props.portrait}
-              laufendDu={props.laufendDu}
-              laufendRolle={props.laufendRolle}
-            />
+            {seite === 'fakten' ? (
+              <div data-testid="faktenblatt-gespraech">{props.faktenblatt}</div>
+            ) : (
+              <GespraechsBlasen
+                turns={props.turns}
+                personaName={props.name}
+                portrait={props.portrait}
+                laufendDu={props.laufendDu}
+                laufendRolle={props.laufendRolle}
+              />
+            )}
           </div>
         </aside>
       )}

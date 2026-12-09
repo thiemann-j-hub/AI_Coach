@@ -411,7 +411,9 @@
     "nochmalError": "Se ei onnistunut. Yritä uudelleen.",
     "endTitle": "Lopetetaanko keskustelu?",
     "endDiscardCta": "Lopeta ilman arviointia",
-    "endDiscardHint": "Ilman arviointia keskustelu hylätään. Se ei maksa krediittiä eikä näy historiassasi."
+    "endDiscardHint": "Ilman arviointia keskustelu hylätään. Se ei maksa krediittiä eikä näy historiassasi.",
+    "factSheetShow": "Näytä faktat",
+    "factSheetHide": "Piilota faktat"
   },
   "auth": {
     "signIn": "Kirjaudu sisään",

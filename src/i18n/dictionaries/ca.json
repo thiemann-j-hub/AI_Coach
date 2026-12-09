@@ -411,7 +411,9 @@
     "nochmalError": "No ha funcionat. Torneu-ho a provar.",
     "endTitle": "Voleu acabar la conversa?",
     "endDiscardCta": "Acaba sense avaluació",
-    "endDiscardHint": "Sense avaluació, la conversa es descarta. No costa cap crèdit i no apareix al vostre historial."
+    "endDiscardHint": "Sense avaluació, la conversa es descarta. No costa cap crèdit i no apareix al vostre historial.",
+    "factSheetShow": "Mostra el full de dades",
+    "factSheetHide": "Amaga el full de dades"
   },
   "auth": {
     "signIn": "Inicia la sessió",

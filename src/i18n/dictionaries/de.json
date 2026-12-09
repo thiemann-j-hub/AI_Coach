@@ -411,7 +411,9 @@
     "nochmalError": "Das hat nicht geklappt. Bitte versuch es noch einmal.",
     "endTitle": "Gespräch beenden?",
     "endDiscardCta": "Ohne Auswertung beenden",
-    "endDiscardHint": "Ohne Auswertung wird das Gespräch verworfen. Es kostet keinen Credit und erscheint nicht in Deinem Verlauf."
+    "endDiscardHint": "Ohne Auswertung wird das Gespräch verworfen. Es kostet keinen Credit und erscheint nicht in Deinem Verlauf.",
+    "factSheetShow": "Faktenblatt zeigen",
+    "factSheetHide": "Faktenblatt ausblenden"
   },
   "auth": {
     "signIn": "Anmelden",

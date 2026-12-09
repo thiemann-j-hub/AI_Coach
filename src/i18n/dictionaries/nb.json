@@ -411,7 +411,9 @@
     "nochmalError": "Det gikk ikke. Prøv igjen.",
     "endTitle": "Avslutte samtalen?",
     "endDiscardCta": "Avslutt uten evaluering",
-    "endDiscardHint": "Uten evaluering forkastes samtalen. Den koster ingen kreditt og vises ikke i historikken din."
+    "endDiscardHint": "Uten evaluering forkastes samtalen. Den koster ingen kreditt og vises ikke i historikken din.",
+    "factSheetShow": "Vis faktaark",
+    "factSheetHide": "Skjul faktaark"
   },
   "auth": {
     "signIn": "Logg inn",

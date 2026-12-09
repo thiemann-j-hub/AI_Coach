@@ -315,12 +315,15 @@ function ScaleBars({ v }: { v: Extract<FactVisual, { kind: 'bars' }> }) {
   );
 }
 
-function KpiTiles({ v }: { v: Extract<FactVisual, { kind: 'kpis' }> }) {
+function KpiTiles({ v, dicht }: { v: Extract<FactVisual, { kind: 'kpis' }>; dicht?: boolean }) {
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className={cx('flex flex-wrap', dicht ? 'gap-2' : 'gap-3')}>
       {v.items.map((it, i) => (
-        <div key={i} className="pn-none min-w-[110px] flex-1 rounded-lg border border-border bg-background/40 px-3 py-2.5">
-          <div className="text-xl font-bold tabular-nums leading-tight">{it.value}</div>
+        <div
+          key={i}
+          className={cx('pn-none flex-1 rounded-lg border border-border bg-background/40', dicht ? 'min-w-[96px] px-2.5 py-2' : 'min-w-[110px] px-3 py-2.5')}
+        >
+          <div className={cx('font-bold tabular-nums leading-tight', dicht ? 'text-base' : 'text-xl')}>{it.value}</div>
           <div className="mt-0.5 text-[11px] text-muted-foreground">{it.label}</div>
           {it.sub && <div className="text-[10px] text-muted-foreground">{it.sub}</div>}
         </div>
@@ -329,13 +332,14 @@ function KpiTiles({ v }: { v: Extract<FactVisual, { kind: 'kpis' }> }) {
   );
 }
 
-function FactChart({ v }: { v: FactVisual }) {
+/** `dicht` (09.12.2026): engere Fassung fürs Faktenblatt neben dem Gegenüber, damit beim Sprechen mehr auf einen Blick passt. */
+export function FactChart({ v, dicht }: { v: FactVisual; dicht?: boolean }) {
   return (
-    <div className="pn-tile rounded-xl border border-border bg-muted/30 p-4">
+    <div className={cx('pn-tile rounded-xl border border-border bg-muted/30', dicht ? 'p-3' : 'p-4')}>
       <div className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
         {v.title}
       </div>
-      {v.kind === 'trend' ? <TrendChart v={v} /> : v.kind === 'bars' ? <ScaleBars v={v} /> : <KpiTiles v={v} />}
+      {v.kind === 'trend' ? <TrendChart v={v} /> : v.kind === 'bars' ? <ScaleBars v={v} /> : <KpiTiles v={v} dicht={dicht} />}
       {v.note && <div className="mt-2 text-[10px] leading-snug text-muted-foreground">{v.note}</div>}
     </div>
   );
@@ -578,15 +582,17 @@ export default function SimulationClient() {
   const [avatarWahl, setAvatarWahl] = useState<'aus' | 'google' | 'simli'>('aus');
   useEffect(() => setAvatarWahl(liesAvatarWunsch()), []);
   /** Der Weg, der für dieses Konto und diesen Browser wirklich geht (null = ohne Gesicht). */
-  // 07.12.2026: Auf dem Sprechweg „Kette“ (lange Rolle) gibt es das Gesicht noch nicht; das Menü bietet es dort nicht an.
-  const avatarMoeglich = avatarVerfuegbar && scenario?.sprechweg !== 'kette';
+  // 08.12.2026 (Blueprint Nachtrag 6, Station A): Auf dem Sprechweg „Kette“ (lange Rolle) gibt es das Gesicht nur
+  // über Simli; das Gesicht von Google hängt am Live-Modell.
+  const aufKette = scenario?.sprechweg === 'kette';
+  const avatarMoeglich = avatarVerfuegbar && (!aufKette || avatarSimliDa);
   const avatarWeg: 'google' | 'simli' | null = !avatarMoeglich
     ? null
     : avatarWahl === 'simli'
       ? avatarSimliDa
         ? 'simli'
         : null
-      : avatarWahl === 'google'
+      : avatarWahl === 'google' && !aufKette
         ? 'google'
         : null;
   // ── W2-1 sichtbare Uhr; der Server bleibt Wahrheit. Paket 4, C13: Sie rechnet mit Start UND Pausen des Laufs
@@ -2853,6 +2859,23 @@ export default function SimulationClient() {
         <span>{g}</span>
       </li>
     ));
+    // 09.12.2026 (Owner): das Faktenblatt während des Sprechens neben dem Gegenüber, ohne Umweg über das Menü.
+    const faktenblattGespraech =
+      b.factVisuals && b.factVisuals.length > 0 ? (
+        <div className="space-y-2.5">
+          {b.factVisuals.map((v, idx) => (
+            <FactChart key={idx} v={v} dicht />
+          ))}
+        </div>
+      ) : b.factSheet && b.factSheet.length > 0 ? (
+        <ul className="space-y-2">
+          {b.factSheet.map((f, idx) => (
+            <li key={idx} className="pn-tile rounded-lg border border-border bg-card/60 px-3 py-2 text-sm leading-relaxed">
+              {f}
+            </li>
+          ))}
+        </ul>
+      ) : null;
     const briefingInhalt = (
       <div className="space-y-3 text-sm">
         <div>
@@ -2975,7 +2998,7 @@ export default function SimulationClient() {
                     <VideoOff /> {ts.menuAvatarOff}
                   </DropdownMenuItem>
                 )}
-                {avatarMoeglich && avatarWeg !== 'google' && liveVideoSupported() && (
+                {avatarMoeglich && !aufKette && avatarWeg !== 'google' && liveVideoSupported() && (
                   <DropdownMenuItem onSelect={() => schalteAvatar('google')} className={menuePunkt} data-testid="menue-avatar">
                     <Video /> {avatarSimliDa ? ts.menuAvatarOn1 : ts.menuAvatarOn}
                   </DropdownMenuItem>
@@ -2983,7 +3006,7 @@ export default function SimulationClient() {
                 {/* Zweiter Weg (Simli, Owner am 05.12.2026): nur, wenn sein Schlüssel auf dem Server liegt. */}
                 {avatarMoeglich && avatarSimliDa && avatarWeg !== 'simli' && liveSimliSupported() && (
                   <DropdownMenuItem onSelect={() => schalteAvatar('simli')} className={menuePunkt} data-testid="menue-avatar-2">
-                    <Video /> {ts.menuAvatarOn2}
+                    <Video /> {aufKette ? ts.menuAvatarOn : ts.menuAvatarOn2}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onSelect={() => setBriefingOpen(true)} className={menuePunkt}>
@@ -3099,6 +3122,7 @@ export default function SimulationClient() {
             turns={turns}
             laufendDu={live.you}
             laufendRolle={live.persona}
+            faktenblatt={faktenblattGespraech}
             banner={
               endeKarte || liveZeile || fehlerZeile ? (
                 <>

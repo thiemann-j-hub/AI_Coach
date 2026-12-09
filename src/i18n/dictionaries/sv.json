@@ -411,7 +411,9 @@
     "nochmalError": "Det gick inte. Försök igen.",
     "endTitle": "Avsluta samtalet?",
     "endDiscardCta": "Avsluta utan utvärdering",
-    "endDiscardHint": "Utan utvärdering kasseras samtalet. Det kostar ingen kredit och visas inte i din historik."
+    "endDiscardHint": "Utan utvärdering kasseras samtalet. Det kostar ingen kredit och visas inte i din historik.",
+    "factSheetShow": "Visa faktablad",
+    "factSheetHide": "Dölj faktablad"
   },
   "auth": {
     "signIn": "Logga in",

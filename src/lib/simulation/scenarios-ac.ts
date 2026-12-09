@@ -20,6 +20,17 @@
  */
 import { anker } from "./faehigkeiten";
 import { LANG_TEXTE, type LangText } from "./scenarios-lang-texte";
+import { engel as zEngel } from "./lang-zusatz/engel";
+import { falk as zFalk } from "./lang-zusatz/falk";
+import { hartmann as zHartmann } from "./lang-zusatz/hartmann";
+import { jansen as zJansen } from "./lang-zusatz/jansen";
+import { lang as zLang } from "./lang-zusatz/lang";
+import { marten as zMarten } from "./lang-zusatz/marten";
+import { morgan as zMorgan } from "./lang-zusatz/morgan";
+import { nolan as zNolan } from "./lang-zusatz/nolan";
+import { rieger as zRieger } from "./lang-zusatz/rieger";
+import { roth as zRoth } from "./lang-zusatz/roth";
+import type { LangZusatz } from "./lang-zusatz/typ";
 import type { CompetencyKey, FactVisual, PersonaDna, ScenarioCategory, SimulationDifficulty, SimulationScenario } from "./types";
 
 const nolan: SimulationScenario = {
@@ -433,7 +444,7 @@ const weber = ausSet(LANG_TEXTE.weber, {
   id: "sim-lang-weber",
   title: "Erst verstehen — Bedarfsgespräch mit Tomas Weber",
   teaser:
-    "Neue Fassung mit ganzer Fallakte. Ein Kunde, der seit einer missglückten Aktion kleiner bestellt, gibt Dir zwanzig Minuten und will keine Präsentation. Finde heraus, was ihn die Aktionswochen kosten und wer über eine Änderung entscheidet.",
+    "Ein Kunde, der seit einer missglückten Aktion kleiner bestellt, gibt Dir wenig Zeit und will keine Präsentation. Finde heraus, was ihn die Aktionswochen kosten und wer über eine Änderung entscheidet. Ausführliche Übung mit ganzer Fallakte.",
   conversationType: "bedarfsgespräch",
   difficulty: 2,
   category: "vertrieb",
@@ -446,7 +457,7 @@ const weber = ausSet(LANG_TEXTE.weber, {
       title: "Umsatz von NorthBay mit Velten in Millionen Euro pro Jahr",
       points: [
         { label: "Vorjahr", value: 6.9 },
-        { label: "Laufendes Jahr", value: 6.4, approx: true },
+        { label: "Aktuell", value: 6.4, approx: true },
       ],
       note: "Laufendes Jahr als Hochrechnung. BlueCrest-Aktionen pro Jahr: bisher 6, im laufenden Jahr 4.",
     },
@@ -527,4 +538,183 @@ const weber = ausSet(LANG_TEXTE.weber, {
 });
 
 /** Rollenspiele mit langer Rolle; nur für Betreiber-Konten (Schalter COACH_LANGROLLE). */
-export const LANGROLLEN_SCENARIOS: SimulationScenario[] = [nolan, stone, weber];
+/**
+ * 09.12.2026 (Owner: alle zwölf einstellen): die zehn weiteren Übungen des Zwölfer-Sets. Stammdaten stehen hier,
+ * Kartentext, Kacheln und Charakterbogen je Übung in lang-zusatz/<schlüssel>.ts. Stimme und Bild kommen vom
+ * bisherigen Rollenspiel mit derselben Figur; Tobias Engel ist neu und leiht sich ein Bild.
+ */
+type SetStamm = Omit<SetZusatz, "teaser" | "factVisuals" | "dna">;
+const mitZusatz = (t: LangText, s: SetStamm, z: LangZusatz): SimulationScenario => ausSet(t, { ...s, ...z });
+
+const nolanSet = mitZusatz(
+  LANG_TEXTE.nolan,
+  {
+    id: "sim-lang-nolan",
+    title: "Zusagen und Zahlen — Mitarbeitergespräch mit Dr. Nolan",
+    conversationType: "mitarbeitergespräch",
+    difficulty: 3,
+    category: "mitarbeiterfuehrung",
+    competencyFocus: ["C5", "C2"],
+    persona: { name: "Dr. A. Nolan", role: "Gesamtleiter IT", voice: "florian-hd", firma: "Redwater Foods" },
+    portraitVon: "sim-critique-vance",
+  },
+  zNolan
+);
+
+const falk = mitZusatz(
+  LANG_TEXTE.falk,
+  {
+    id: "sim-lang-falk",
+    title: "Neue Linie, bewährtes Geschäft — Gespräch in der Doppelspitze mit Ruben Falk",
+    conversationType: "kollegengespräch",
+    difficulty: 3,
+    category: "zusammenarbeit",
+    competencyFocus: ["C1", "C5", "C2"],
+    persona: { name: "Ruben Falk", role: "Leiter Produktlinie Stammsortiment", voice: "florian-hd", firma: "Ardenta Schmierstoffe AG" },
+    portraitVon: "sim-peer-falk",
+  },
+  zFalk
+);
+
+const roth = mitZusatz(
+  LANG_TEXTE.roth,
+  {
+    id: "sim-lang-roth",
+    title: "Fair bleiben unter Azubis — Kollegengespräch mit Deniz Roth",
+    conversationType: "kollegengespräch",
+    difficulty: 2,
+    category: "zusammenarbeit",
+    competencyFocus: ["C5", "C2", "C6"],
+    persona: { name: "Deniz Roth", role: "Auszubildender im dritten Jahr, Einkauf", voice: "florian-hd", firma: "Tannwald Outdoor GmbH" },
+    portraitVon: "sim-azubi-roth",
+  },
+  zRoth
+);
+
+const engel = mitZusatz(
+  LANG_TEXTE.engel,
+  {
+    id: "sim-lang-engel",
+    title: "Zurück aus der Weiterbildung — Mitarbeitergespräch mit Tobias Engel",
+    conversationType: "mitarbeitergespräch",
+    difficulty: 2,
+    category: "mitarbeiterfuehrung",
+    competencyFocus: ["C5", "C3", "C4"],
+    persona: { name: "Tobias Engel", role: "Mitarbeiter im Controlling", voice: "florian-hd", firma: "Sedura GmbH" },
+    portraitVon: "sim-performance-reed",
+  },
+  zEngel
+);
+
+const morgan = mitZusatz(
+  LANG_TEXTE.morgan,
+  {
+    id: "sim-lang-morgan",
+    title: "Harmonie und Steuerung — Coaching-Gespräch mit Hanna Morgan",
+    conversationType: "mitarbeitergespräch",
+    difficulty: 2,
+    category: "mitarbeiterfuehrung",
+    competencyFocus: ["C3", "C5", "C6"],
+    persona: { name: "Hanna Morgan", role: "Kundenverantwortliche Sparte Logistik", voice: "seraphina-hd", firma: "Corvin Gruppe" },
+    portraitVon: "sim-coaching-morgan",
+  },
+  zMorgan
+);
+
+const lang = mitZusatz(
+  LANG_TEXTE.lang,
+  {
+    id: "sim-lang-lang",
+    title: "Der frühere Chef im Nachbarwerk — Kollegengespräch mit Viktor Lang",
+    conversationType: "kollegengespräch",
+    difficulty: 3,
+    category: "zusammenarbeit",
+    competencyFocus: ["C1", "C5", "C8"],
+    persona: { name: "Viktor Lang", role: "Werksleiter Brevik 2", voice: "florian-hd", firma: "Halvik Seafood AG" },
+    portraitVon: "sim-peer-lang",
+  },
+  zLang
+);
+
+const marten = mitZusatz(
+  LANG_TEXTE.marten,
+  {
+    id: "sim-lang-marten",
+    title: "Zu teuer — Preisgespräch mit Yvonne Marten",
+    conversationType: "preisverhandlung",
+    difficulty: 2,
+    category: "vertrieb",
+    competencyFocus: ["C2", "C1", "C5"],
+    persona: { name: "Yvonne Marten", role: "Leiterin Einkauf", voice: "seraphina-hd", firma: "Mensano" },
+    portraitVon: "sim-price-marten",
+  },
+  zMarten
+);
+
+const hartmann = mitZusatz(
+  LANG_TEXTE.hartmann,
+  {
+    id: "sim-lang-hartmann",
+    title: "Die verpasste Lieferung — Beschwerdegespräch mit Lena Hartmann",
+    conversationType: "kundengespräch",
+    difficulty: 2,
+    category: "stakeholder",
+    competencyFocus: ["C5", "C6", "C1"],
+    persona: { name: "Lena Hartmann", role: "Marktleiterin Nordkauf Northport-Hafen", voice: "seraphina-hd", firma: "Nordkauf" },
+    portraitVon: "sim-complaint-hartmann",
+  },
+  zHartmann
+);
+
+const jansen = mitZusatz(
+  LANG_TEXTE.jansen,
+  {
+    id: "sim-lang-jansen",
+    title: "Die leise Kritik — Gespräch mit Merle Jansen",
+    conversationType: "mitarbeitergespräch",
+    difficulty: 2,
+    category: "mitarbeiterfuehrung",
+    competencyFocus: ["C8", "C5", "C4"],
+    persona: { name: "Merle Jansen", role: "Produktentwicklerin", voice: "seraphina-hd", firma: "Kontura Software GmbH" },
+    portraitVon: "sim-feedback-jansen",
+  },
+  zJansen
+);
+
+const rieger = mitZusatz(
+  LANG_TEXTE.rieger,
+  {
+    id: "sim-lang-rieger",
+    title: "Über meinen Kopf hinweg — Feedbackgespräch mit Stefan Rieger",
+    conversationType: "feedbackgespräch",
+    difficulty: 2,
+    category: "zusammenarbeit",
+    competencyFocus: ["C5", "C1", "C2"],
+    persona: { name: "Stefan Rieger", role: "Leiter Vertriebsinnendienst", voice: "florian-hd", firma: "Hollberg Antriebstechnik" },
+    portraitVon: "sim-upward-rieger",
+  },
+  zRieger
+);
+
+/** Die zwölf Übungen des Sets in der Reihenfolge 01 bis 12: Das ist der Katalog der Betreiber-Konten. */
+export const LANGROLLEN_KATALOG: SimulationScenario[] = [
+  nolanSet,
+  falk,
+  roth,
+  engel,
+  stone,
+  morgan,
+  lang,
+  weber,
+  marten,
+  hartmann,
+  jansen,
+  rieger,
+];
+
+/**
+ * Alles, was über die Kennung auffindbar bleibt: die zwölf und davor die erste, 30 Minuten lange Fassung von
+ * Dr. Nolan (`sim-ac-nolan`, 06.12.2026). Sie steht nicht mehr im Katalog, damit es nur einen Dr. Nolan gibt,
+ * bleibt aber für die Läufe und Auswertungen da, die mit ihr geführt wurden.
+ */
+export const LANGROLLEN_SCENARIOS: SimulationScenario[] = [nolan, ...LANGROLLEN_KATALOG];

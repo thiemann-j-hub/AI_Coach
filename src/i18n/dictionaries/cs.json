@@ -411,7 +411,9 @@
     "nochmalError": "Nepodařilo se. Zkuste to prosím znovu.",
     "endTitle": "Ukončit rozhovor?",
     "endDiscardCta": "Ukončit bez vyhodnocení",
-    "endDiscardHint": "Bez vyhodnocení se rozhovor zahodí. Nestojí žádný kredit a neobjeví se ve vaší historii."
+    "endDiscardHint": "Bez vyhodnocení se rozhovor zahodí. Nestojí žádný kredit a neobjeví se ve vaší historii.",
+    "factSheetShow": "Zobrazit datový list",
+    "factSheetHide": "Skrýt datový list"
   },
   "auth": {
     "signIn": "Přihlásit se",

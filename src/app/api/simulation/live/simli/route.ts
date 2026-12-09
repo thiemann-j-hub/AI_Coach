@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/api-auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { kiSchalterBlockt } from "@/lib/server/credits/entitlement";
 import { isCostCapAdmin } from "@/lib/server/cost-cap";
+import { azureTtsConfigured } from "@/lib/server/azure-tts";
 import { liveVoiceFor } from "@/lib/server/live/live-voice";
 import { simliSitzung } from "@/lib/server/live/simli";
 import { sprachaufnahmeEinwilligungFehlt } from "@/lib/server/live/sprachaufnahme-gate";
@@ -21,6 +22,9 @@ import { logger } from "@/lib/logger";
  * Das Gesicht wählt der Server: ein eigenes Gesicht des Szenarios, sonst das Mustergesicht, das dem Porträt der
  * Rolle am nächsten kommt, sonst eins nach der Stimme.
  * Antworten, bei denen der Browser still ohne Gesicht weitermacht: 404 NOT_AVAILABLE, 404 NO_FACE, 502 AVATAR_DOWN.
+ *
+ * 08.12.2026 (Blueprint Nachtrag 6, Station A): gilt auch für den Sprechweg „Kette“ (Rollenspiele mit langer Rolle).
+ * Dort zählt statt des Live-Schalters, ob die Sprachdienste der Kette eingerichtet sind.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -54,17 +58,19 @@ export async function POST(req: NextRequest) {
 
   const doc = await getSimulation(auth.uid, simId);
   if (!doc) return NextResponse.json({ ok: false, code: "NOT_FOUND" }, { status: 404 });
-  if (!coachLiveEnabledFor(doc.scenarioId)) return NextResponse.json({ ok: false, code: "LIVE_OFF" }, { status: 404 });
   if (doc.status !== "active") return NextResponse.json({ ok: false, code: "ALREADY_FINISHED" }, { status: 409 });
   const scenario = await getScenarioForUser(auth.uid, doc.scenarioId, auth.oid);
   if (!scenario) return NextResponse.json({ ok: false, code: "UNKNOWN_SCENARIO" }, { status: 410 });
+  // Wie `liveAvailable` am Lauf: Die lange Rolle spricht über die Kette, alle anderen über das Live-Modell.
+  const sprechenDa = scenario.rolleLang ? azureTtsConfigured() : coachLiveEnabledFor(doc.scenarioId);
+  if (!sprechenDa) return NextResponse.json({ ok: false, code: "LIVE_OFF" }, { status: 404 });
   if (await sprachaufnahmeEinwilligungFehlt(auth.oid)) {
     return NextResponse.json({ ok: false, code: "EINWILLIGUNG" }, { status: 403 });
   }
 
   const stimme = liveVoiceFor(scenario.persona.voice, scenario.id, scenario.persona.liveVoice);
-  // Varianten teilen das Porträt ihres Grundszenarios, also auch dessen Gesicht.
-  const gesicht = simliGesichtFuer({ szenarioId: scenario.id, portraet: scenario.variante?.von ?? scenario.id, stimme });
+  // Varianten teilen das Porträt ihres Grundszenarios, also auch dessen Gesicht; ebenso Rollen mit geliehenem Porträt.
+  const gesicht = simliGesichtFuer({ szenarioId: scenario.id, portraet: scenario.portraitVon ?? scenario.variante?.von ?? scenario.id, stimme });
   if (!gesicht) return NextResponse.json({ ok: false, code: "NO_FACE" }, { status: 404 });
 
   const sitzung = await simliSitzung(gesicht.faceId);

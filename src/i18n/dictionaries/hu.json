@@ -411,7 +411,9 @@
     "nochmalError": "Nem sikerült. Kérjük, próbálja újra.",
     "endTitle": "Befejezi a beszélgetést?",
     "endDiscardCta": "Befejezés kiértékelés nélkül",
-    "endDiscardHint": "Kiértékelés nélkül a beszélgetés elvész. Nem kerül kreditbe, és nem jelenik meg az Ön előzményei között."
+    "endDiscardHint": "Kiértékelés nélkül a beszélgetés elvész. Nem kerül kreditbe, és nem jelenik meg az Ön előzményei között.",
+    "factSheetShow": "Tényösszefoglaló megjelenítése",
+    "factSheetHide": "Tényösszefoglaló elrejtése"
   },
   "auth": {
     "signIn": "Bejelentkezés",

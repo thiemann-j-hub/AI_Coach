@@ -411,7 +411,9 @@
     "nochmalError": "See ei õnnestunud. Palun proovige uuesti.",
     "endTitle": "Lõpetada vestlus?",
     "endDiscardCta": "Lõpeta ilma hindamiseta",
-    "endDiscardHint": "Ilma hindamiseta jäetakse vestlus kõrvale. See ei maksa krediiti ja seda ei kuvata teie ajaloos."
+    "endDiscardHint": "Ilma hindamiseta jäetakse vestlus kõrvale. See ei maksa krediiti ja seda ei kuvata teie ajaloos.",
+    "factSheetShow": "Näita faktilehte",
+    "factSheetHide": "Peida faktileht"
   },
   "auth": {
     "signIn": "Logi sisse",

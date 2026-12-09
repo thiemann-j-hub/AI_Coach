@@ -133,6 +133,20 @@ describe('Sprechansicht (U2, S4, S5)', () => {
     // Reihenfolge im Dokument: Porträt, dann Banner, dann die Knöpfe.
     expect(html.indexOf('/personas/')).toBeLessThan(html.indexOf('data-testid="banner"'));
     expect(html.indexOf('data-testid="banner"')).toBeLessThan(html.indexOf(`aria-label="${ts.micOff}"`));
+    // Ohne Faktenblatt gibt es keinen Knopf und keinen Reiter dafür.
+    expect(html).not.toContain('Faktenblatt');
+  });
+
+  it('zeigt ein vorhandenes Faktenblatt von Anfang an, mit der Mitschrift als zweitem Reiter (09.12.2026)', () => {
+    const html = render('hoert', { faktenblatt: createElement('div', null, 'Restware 1.900 Kartons') });
+    expect(html).toContain('data-testid="faktenblatt-gespraech"');
+    expect(html).toContain('Restware 1.900 Kartons');
+    expect(html).toContain(ts.factSheetHide);
+    expect(html).toContain('Mitschrift zeigen');
+    expect(html).toMatch(/role="tab" aria-selected="true"[^>]*>Faktenblatt/);
+    expect(html).toMatch(/role="tab" aria-selected="false"[^>]*>Mitschrift/);
+    // Die Mitschrift bleibt hinter ihrem Reiter, bis man ihn wählt.
+    expect(html).not.toContain('Hallo, schön dass Du Zeit hast.');
   });
 });
 

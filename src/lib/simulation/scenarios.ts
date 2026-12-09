@@ -15,7 +15,7 @@ import { anker } from "./faehigkeiten";
 import { WELLE3_SCENARIOS } from "./scenarios-welle3";
 import { WELLE3_VARIANTEN, altVarianten } from "./scenarios-varianten";
 import { WELLE4_SCENARIOS } from "./scenarios-welle4";
-import { LANGROLLEN_SCENARIOS } from "./scenarios-ac";
+import { LANGROLLEN_KATALOG, LANGROLLEN_SCENARIOS } from "./scenarios-ac";
 import { coachFaehigkeitenOn } from "./flags";
 import type {
   PublicSimulationScenario,
@@ -1371,7 +1371,7 @@ export function getScenario(id: string): SimulationScenario | null {
 
 /** 06.12.2026: Rollenspiele mit langer Rolle für den Katalog der Betreiber-Konten (öffentliche Projektion). */
 export function publicLangrollen(): PublicSimulationScenario[] {
-  return LANGROLLEN_SCENARIOS.map(publicScenario);
+  return LANGROLLEN_KATALOG.map(publicScenario);
 }
 
 /** Einzige erlaubte Client-Projektion: personaDna wird hart entfernt. */

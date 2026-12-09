@@ -411,7 +411,9 @@
     "nochmalError": "Níor éirigh leis. Bain triail eile as, le do thoil.",
     "endTitle": "Críoch a chur leis an gcomhrá?",
     "endDiscardCta": "Críochnaigh gan mheasúnú",
-    "endDiscardHint": "Gan mheasúnú, caitear an comhrá i leataobh. Ní chosnaíonn sé aon chreidmheas agus ní thaispeántar i do stair é."
+    "endDiscardHint": "Gan mheasúnú, caitear an comhrá i leataobh. Ní chosnaíonn sé aon chreidmheas agus ní thaispeántar i do stair é.",
+    "factSheetShow": "Taispeáin an bhileog fíricí",
+    "factSheetHide": "Folaigh an bhileog fíricí"
   },
   "auth": {
     "signIn": "Sínigh isteach",
