@@ -139,6 +139,39 @@ export interface ClaudeStromErgebnis {
  * mit geringem Aufwand; ganz abschalten lässt es sich dort nicht). Bei 429/5xx VOR dem ersten Text ein zweiter
  * Versuch; danach wirft die Funktion.
  */
+/**
+ * PURE (getestet): Anfragekörper des Stroms. Mit `mitCache` tragen die Anweisung und der letzte Beitrag eine
+ * Cache-Marke; ohne sie geht dieselbe Anfrage ohne Zwischenspeicher hinaus.
+ */
+export function stromKoerper(
+  p: { system: string; messages: Array<{ role: "user" | "assistant"; content: string }>; maxTokens?: number },
+  mitCache: boolean
+): Record<string, unknown> {
+  const marke = mitCache ? { cache_control: { type: "ephemeral" } } : {};
+  return {
+    anthropic_version: "vertex-2023-10-16",
+    max_tokens: p.maxTokens ?? 600,
+    stream: true,
+    system: [{ type: "text", text: p.system, ...marke }],
+    // 08.12.2026: zweite Cache-Marke am letzten Beitrag. So wird ab dem nächsten Zug auch der bisherige Verlauf aus
+    // dem Cache gelesen statt jedes Mal voll verrechnet (langes Gespräch: der Verlauf ist der größte Posten).
+    messages: p.messages.map((m, i) =>
+      mitCache && i === p.messages.length - 1 ? { role: m.role, content: [{ type: "text", text: m.content, ...marke }] } : m
+    ),
+    thinking: { type: "between_tools" },
+    output_config: { effort: "low" },
+  };
+}
+
+/**
+ * PURE (getestet): Lehnt Vertex die Anfrage nur wegen der Cache-Marken ab? Beobachtet am 11.12.2026 in sechs von
+ * zehn Probeläufen, jeweils über eine Minute lang: HTTP 400 „Prompt caching has been disabled for this
+ * organization. Please try again without the cache_control …“. Dieselbe Anfrage ohne Marken geht durch.
+ */
+export function cacheAbgelehnt(status: number, roh: string): boolean {
+  return status === 400 && /cache_control|prompt caching/i.test(roh);
+}
+
 export async function claudeStrom(p: {
   system: string;
   messages: Array<{ role: "user" | "assistant"; content: string }>;
@@ -152,21 +185,9 @@ export async function claudeStrom(p: {
   const project = (process.env.VERTEX_PROJECT ?? "").trim();
   if (!project) throw new Error("VERTEX_PROJECT fehlt (Claude über Vertex)");
   const url = `https://${claudeHost(region)}/v1/projects/${project}/locations/${region}/publishers/anthropic/models/${p.model}:streamRawPredict`;
-  const body = JSON.stringify({
-    anthropic_version: "vertex-2023-10-16",
-    max_tokens: p.maxTokens ?? 600,
-    stream: true,
-    system: [{ type: "text", text: p.system, cache_control: { type: "ephemeral" } }],
-    // 08.12.2026: zweite Cache-Marke am letzten Beitrag. So wird ab dem nächsten Zug auch der bisherige Verlauf aus
-    // dem Cache gelesen statt jedes Mal voll verrechnet (langes Gespräch: der Verlauf ist der größte Posten).
-    messages: p.messages.map((m, i) =>
-      i === p.messages.length - 1
-        ? { role: m.role, content: [{ type: "text", text: m.content, cache_control: { type: "ephemeral" } }] }
-        : m
-    ),
-    thinking: { type: "between_tools" },
-    output_config: { effort: "low" },
-  });
+  // 11.12.2026: Lehnt Vertex die Cache-Marken ab, geht dieselbe Anfrage sofort ohne sie hinaus. Die Rolle antwortet
+  // dann trotzdem, nur ohne Zwischenspeicher (teurer und etwas langsamer); im Gespräch bliebe sie sonst stumm.
+  let mitCache = true;
   let lastError = "";
   for (let attempt = 1; attempt <= 3; attempt++) {
     const t0 = Date.now();
@@ -174,12 +195,17 @@ export async function claudeStrom(p: {
     const res = await fetch(url, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body,
+      body: JSON.stringify(stromKoerper(p, mitCache)),
       signal: p.signal,
     });
     if (!res.ok || !res.body) {
       const raw = await res.text().catch(() => "");
       lastError = `HTTP ${res.status}: ${raw.replace(/\s+/g, " ").slice(0, 200)}`;
+      if (mitCache && cacheAbgelehnt(res.status, raw)) {
+        mitCache = false;
+        attempt--;
+        continue;
+      }
       const retryable = res.status === 429 || res.status >= 500;
       if (!retryable || attempt === 3) break;
       await new Promise((r) => setTimeout(r, 1500 * attempt));

@@ -76,6 +76,8 @@ export const SimulationFeedbackInputSchema = z.object({
   tatsachen: z.string(),
   /** S13: Fakten des Szenarios (Faktenanker der Rolle, Faktenblatt) für die Faktenprüfung; leer = keine. */
   fakten: z.string(),
+  /** 11.12.2026: Die Beiträge der lernenden Person stammen aus der Spracherkennung (Sprechweg). */
+  gesprochen: z.boolean().optional(),
 });
 export type SimulationFeedbackInput = z.infer<typeof SimulationFeedbackInputSchema>;
 
@@ -238,7 +240,20 @@ Ein sehr kurzes Gespräch mit wenigen Beiträgen kann viele null-Werte haben —
 
 CHECKPOINTS: hit = true NUR, wenn der Moment nachweislich stattfand. Im comment nenne konkret,
 woran du es festmachst — oder was stattdessen passiert ist. Kein Pauschal-Lob.
-${block(
+${
+  // 11.12.2026 (Owner-Test Weber): Die Spracherkennung machte aus einem Satz „die 0,05 € für Prozent“; der Richter
+  // wertete es als falsche Tatsache, obwohl die Person es auf Nachfrage der Rolle nicht als eigene Aussage erkannte.
+  i.gesprochen
+    ? `
+MITSCHRIFT AUS SPRACHERKENNUNG: Das Gespräch wurde gesprochen; die Beiträge der/des Übenden hat eine Spracherkennung mitgeschrieben.
+Sie verhört sich bei Zahlen, Namen und Fachwörtern und teilt einen Satz manchmal auf mehrere Zeilen. Lies aufeinanderfolgende
+Zeilen der/des Übenden als einen Beitrag. Eine Stelle, die für sich keinen Sinn ergibt, zum übrigen Gesagten nicht passt oder die
+die/der Übende auf Nachfrage der Rolle nicht als eigene Aussage erkennt, ist ein Hörfehler: kein Eintrag in sachlichNichtGedeckt,
+kein Beleg gegen die/den Übenden, kein Zitat in evidence und kein Thema im summary. Falsch geschriebene Namen gelten als richtig gesagt.
+Eine klar und verständlich gesagte Zahl oder Zusage, die den Fakten widerspricht, bleibt ein Widerspruch.
+`
+    : ''
+}${block(
   i.gespraechsende,
   `
 GESPRÄCHSENDE (Kontext, kein Beleg für Scores): ${i.gespraechsende}
@@ -561,6 +576,7 @@ export async function judgeSimulation(
     // 08.12.2026: Rollenspiele mit langer Rolle haben mehr Belege und nennen den Spielraum der lernenden Person;
     // mit der üblichen Grenze fielen die letzten Belege weg.
     fakten: szenarioFaktenText(scenario, scenario.rolleLang ? 5000 : 2400),
+    gesprochen: turns.some((t) => t.role === 'user' && t.gesprochen === true),
   };
   const promptText = buildFeedbackPrompt(input);
 

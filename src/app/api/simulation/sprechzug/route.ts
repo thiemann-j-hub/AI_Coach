@@ -195,7 +195,7 @@ export async function POST(req: NextRequest) {
                 if (vorigeEntfaellt) lauf.turns.pop();
                 else if (gekuerzt) vorige.text = gekuerzt + " …";
               }
-              lauf.turns.push({ role: "user", text: d.message, ts: now });
+              lauf.turns.push({ role: "user", text: d.message, ts: now, gesprochen: true });
               if (reply) lauf.turns.push({ role: "persona", text: reply, ts: antwortTs });
               pauseSetzen(lauf, false, eingangMs);
               if (timeSignal === "closing") lauf.timeWarned = true;

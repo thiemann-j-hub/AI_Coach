@@ -102,6 +102,13 @@ describe("Auswertungs-Prompt (Welle 1)", () => {
     expect(ohne).not.toContain("FAKTENPRÜFUNG");
 
     const p = buildFeedbackPrompt({ ...base, fakten: "- Vereinbarte Reaktionszeit: 24 Stunden.\n- Abgabe war am Freitag." });
+    // 11.12.2026: Ohne gesprochene Beiträge steht nichts von Spracherkennung im Auftrag.
+    expect(p).not.toContain("SPRACHERKENNUNG");
+    const gesprochen = buildFeedbackPrompt({ ...base, fakten: "- Abgabe war am Freitag.", gesprochen: true });
+    expect(gesprochen).toContain("MITSCHRIFT AUS SPRACHERKENNUNG");
+    expect(gesprochen).toContain("ist ein Hörfehler: kein Eintrag in sachlichNichtGedeckt");
+    expect(gesprochen).toContain("bleibt ein Widerspruch");
+    expect(gesprochen.indexOf("MITSCHRIFT AUS SPRACHERKENNUNG")).toBeLessThan(gesprochen.indexOf("FAKTENPRÜFUNG"));
     expect(p).toContain("FAKTEN DES SZENARIOS");
     expect(p).toContain("- Vereinbarte Reaktionszeit: 24 Stunden.");
     expect(p).toContain("höchstens drei Aussagen");

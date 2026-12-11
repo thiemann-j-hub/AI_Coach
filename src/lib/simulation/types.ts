@@ -287,4 +287,9 @@ export interface SimulationTurn {
   role: "user" | "persona";
   text: string;
   ts: string;
+  /**
+   * 11.12.2026: Der Beitrag wurde gesprochen und von der Spracherkennung mitgeschrieben (Sprechweg Kette).
+   * Der Richter erfährt es, damit ein Hörfehler nicht als falsche Aussage der lernenden Person zählt.
+   */
+  gesprochen?: boolean;
 }
